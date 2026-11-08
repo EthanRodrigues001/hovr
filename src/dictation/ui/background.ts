@@ -16,6 +16,8 @@ export interface BackgroundDrawer {
   reset(): void
 }
 
+/** The pattern lives in the top-left corner and fades out by this many pixels. */
+const REACH = 105
 const frac = (x: number): number => x - Math.floor(x)
 
 /** Cheap smooth terrain from a few sines (no noise library). */
@@ -56,8 +58,7 @@ export function createBackground(): BackgroundDrawer {
       const px = img.data
       px.fill(0)
       const tile = tileFor(dither)
-      const diag = Math.hypot(w, h)
-      const lines = kind === 'contoursFine' ? 9 : 5
+            const lines = kind === 'contoursFine' ? 9 : 5
 
       if (kind === 'ripples') {
         // A ring on each voice peak, and a steady drip so it never looks dead.
@@ -75,7 +76,7 @@ export function createBackground(): BackgroundDrawer {
 
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-          const d = Math.hypot(x, y) / diag // 0 at the corner
+          const d = Math.min(1, Math.hypot(x, y) / REACH) // 0 at the corner, 1 at the edge of the pattern
           let v = 0
           if (kind === 'ripples') {
             const dist = Math.hypot(x, y)
@@ -94,7 +95,7 @@ export function createBackground(): BackgroundDrawer {
             const f = terrain(x, y, t, level) * 0.5 + 0.5
             const band = frac(f * lines + level * 0.6)
             const line = Math.max(0, 1 - Math.abs(band - 0.5) * 7) // thin line
-            v = line * (1 - d) ** 1.25 * (0.55 + level * 0.9)
+            v = line * (1 - d) ** 1.6 * (0.5 + level * 0.6)
           }
           v *= intensity
           if (v > 0 && lit(tile, x, y, v)) {

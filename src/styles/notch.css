@@ -1050,8 +1050,8 @@ kbd {
 }
 .dict-anim {
   position: relative;
-  width: 184px;
-  height: 32px;
+  width: 170px;
+  height: 24px;
   mix-blend-mode: screen;
   transition: opacity 0.15s;
 }
@@ -1137,13 +1137,13 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   overflow: hidden;
 }
 .ap-notch {
   position: relative;
   background: #000;
-  border-radius: 0 0 22px 22px;
+  border-radius: 0 0 17px 17px;
   overflow: hidden;
   flex: none;
 }

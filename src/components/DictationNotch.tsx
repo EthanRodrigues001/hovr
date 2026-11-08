@@ -9,9 +9,9 @@ import { createBackground } from '../dictation/ui/background'
 import { stepLevel, type NotchMode } from '../dictation/ui/levelBus'
 import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
 
-export const DICT_NOTCH = { width: 250, height: 46 } as const
-const ANIM_W = 184
-const ANIM_H = 32
+export const DICT_NOTCH = { width: 250, height: 34 } as const
+const ANIM_W = 170
+const ANIM_H = 24
 const FRAME_MS = 1000 / 30
 
 interface Props {
@@ -59,7 +59,7 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
         t,
         level,
         color: stateColor,
-        intensity: m === 'recording' ? 0.55 + level * 0.45 : 0.45,
+        intensity: m === 'recording' ? 0.4 + level * 0.35 : 0.35,
         dither: lk.dither,
         kind: rm ? 'none' : lk.notchBackground
       })
@@ -86,7 +86,7 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
       <canvas ref={bgRef} className="dict-bg" width={DICT_NOTCH.width} height={DICT_NOTCH.height} />
       <canvas ref={animRef} className="dict-anim" width={ANIM_W} height={ANIM_H} style={{ opacity: ending ? 0 : 1 }} />
       {ending && (
-        <svg className="dict-end" width="26" height="26" viewBox="0 0 26 26">
+        <svg className="dict-end" width="22" height="22" viewBox="0 0 26 26">
           <circle cx="13" cy="13" r="11" fill="none" stroke={mode === 'done' ? STATE_HEX.done : STATE_HEX.failed} strokeWidth="1.5" />
           {mode === 'done' ? (
             <path d="M8 13.5l3.6 3.6L18 10" fill="none" stroke={STATE_HEX.done} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

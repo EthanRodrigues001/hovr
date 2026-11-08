@@ -59,7 +59,7 @@ export interface DictationSettings {
 export const DEFAULT_DICTATION: DictationSettings = {
   enabled: false,
   mode: 'hold-or-tap',
-  shortcut: 'Control+Alt+D',
+  shortcut: 'Alt+Space',
   holdThresholdMs: 300,
   tailMs: 200,
   modelId: DEFAULT_MODEL_ID,

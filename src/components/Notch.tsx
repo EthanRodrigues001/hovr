@@ -198,7 +198,7 @@ export function Notch() {
   const dictating = !open && dictMode !== 'off'
   const collapsedW = collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)
   const target = dictating
-    ? { width: DICT_NOTCH.width, height: DICT_NOTCH.height, radius: 22 }
+    ? { width: DICT_NOTCH.width, height: DICT_NOTCH.height, radius: 17 }
     : !open
     ? { width: collapsedW, height: NOTCH.collapsedHeight, radius: NOTCH.collapsedHeight / 2 }
     : view === 'settings'
