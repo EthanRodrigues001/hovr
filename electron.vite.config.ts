@@ -7,7 +7,11 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'electron/main/index.ts') }
+        input: {
+          index: resolve(__dirname, 'electron/main/index.ts'),
+          // Speech engine worker (utilityProcess entry): out/main/engine.js
+          engine: resolve(__dirname, 'electron/engine/worker.ts')
+        }
       }
     }
   },

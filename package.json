@@ -58,7 +58,9 @@
       "deleteAppDataOnUninstall": false
     },
     "asarUnpack": [
-      "resources/toast.png"
+      "resources/toast.png",
+      "**/node_modules/transcribe-cpp/**",
+      "**/node_modules/@transcribe-cpp/**"
     ],
     "publish": [
       {
@@ -97,6 +99,7 @@
     "recharts": "^3.10.1",
     "sql.js": "^1.15.2",
     "svg-path-bbox": "^2.1.0",
+    "transcribe-cpp": "^0.4.1",
     "zustand": "^5.0.16"
   },
   "homepage": "https://github.com/EthanRodrigues001/hovr",
