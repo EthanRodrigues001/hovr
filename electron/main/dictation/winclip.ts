@@ -50,6 +50,7 @@ interface Api {
   GetClipboardData(f: number): unknown
   SetClipboardData(f: number, h: unknown): unknown
   GetClipboardSequenceNumber(): number
+  RegisterClipboardFormatW(name: string): number
   GlobalSize(h: unknown): number
   GlobalLock(h: unknown): unknown
   GlobalUnlock(h: unknown): boolean
@@ -99,6 +100,7 @@ function load(): Api {
     GetClipboardData: user32.func('void *__stdcall GetClipboardData(uint32 format)'),
     SetClipboardData: user32.func('void *__stdcall SetClipboardData(uint32 format, void *hMem)'),
     GetClipboardSequenceNumber: user32.func('uint32 __stdcall GetClipboardSequenceNumber()'),
+    RegisterClipboardFormatW: user32.func('uint32 __stdcall RegisterClipboardFormatW(str16 name)'),
     GlobalSize: kernel32.func('uintptr_t __stdcall GlobalSize(void *hMem)'),
     GlobalLock: kernel32.func('void *__stdcall GlobalLock(void *hMem)'),
     GlobalUnlock: kernel32.func('bool __stdcall GlobalUnlock(void *hMem)'),
@@ -175,6 +177,31 @@ function allocFrom(a: Api, data: Buffer): unknown {
   return h
 }
 
+/**
+ * Tell Windows (clipboard history, cloud clipboard) and clipboard managers to ignore what we put on the clipboard.
+ * Our paste writes the dictated text and later restores yours; without this both show up in Win+V history
+ * (and the restored item appears a second time). Must be called while the clipboard is open, after Empty.
+ */
+function markPrivate(a: Api): void {
+  const flags: Array<[string, number]> = [
+    ['ExcludeClipboardContentFromMonitorProcessing', 1],
+    ['CanIncludeInClipboardHistory', 0],
+    ['CanUploadToCloudClipboard', 0]
+  ]
+  for (const [name, value] of flags) {
+    try {
+      const fmt = a.RegisterClipboardFormatW(name)
+      if (!fmt) continue
+      const dword = Buffer.alloc(4)
+      dword.writeUInt32LE(value)
+      const h = allocFrom(a, dword)
+      if (!a.SetClipboardData(fmt, h)) a.GlobalFree(h)
+    } catch {
+      // best effort: a clipboard that cannot take the marker still works
+    }
+  }
+}
+
 /** Replace the clipboard with plain text. Returns the clipboard sequence number after the write. */
 export async function setClipboardText(text: string): Promise<number> {
   const a = await openClipboard()
@@ -186,6 +213,7 @@ export async function setClipboardText(text: string): Promise<number> {
       a.GlobalFree(h)
       throw new Error('Could not write to the clipboard.')
     }
+    markPrivate(a)
   } finally {
     a.CloseClipboard()
   }
@@ -201,6 +229,7 @@ export async function restoreClipboard(s: Snapshot): Promise<void> {
       const h = allocFrom(a, f.data)
       if (!a.SetClipboardData(f.format, h)) a.GlobalFree(h)
     }
+    if (s.formats.length > 0) markPrivate(a)
   } finally {
     a.CloseClipboard()
   }

@@ -17,7 +17,7 @@ import { DictationPill, type PillStatus, type PillWord } from '../DictationPill'
 import { IdleBackground } from '../IdleBackground'
 import { CollapsedPill, collapsedWidthFor, useChips } from '../Notch'
 import { ProviderPicker } from '../ProviderPicker'
-import { Row, Segmented } from '../ui'
+import { Row, Segmented, Switch } from '../ui'
 
 const ANIMS: ReadonlyArray<{ id: NotchAnimation; label: string }> = [
   { id: 'bolt', label: 'Bolt' },
@@ -288,6 +288,9 @@ export function AppearanceTab() {
       </Row>
       <Row title="Dither style" hint="How every background pattern is built.">
         <Segmented<DitherMethod> value={d.dither} onChange={(dither) => set({ dither })} options={DITHERS} />
+      </Row>
+      <Row title="Show the pill" hint="The bar near the bottom that shows your words live. Off means it is never created, which saves a little memory and work.">
+        <Switch checked={d.showPill} onChange={(showPill) => set({ showPill })} label="Show the pill" />
       </Row>
       <Row title="Pill layout" hint="Just the words, or the words with an Esc hint.">
         <Segmented<PillLayout>

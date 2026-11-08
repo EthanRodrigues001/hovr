@@ -111,3 +111,8 @@ export function destroy(): void {
   win = null
   ready = false
 }
+
+/** Create the (hidden) window ahead of time. */
+export function warm(): void {
+  if (!win || win.isDestroyed()) win = create()
+}

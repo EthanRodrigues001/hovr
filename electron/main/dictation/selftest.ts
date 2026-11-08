@@ -9,6 +9,7 @@ import { BrowserWindow, app, clipboard } from 'electron'
 import { loadSettings, saveSettings } from '../../store/settings'
 import { getMainWindow } from '../window'
 import * as dictation from './service'
+import { warm as warmPill } from './pillWindow'
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -17,13 +18,17 @@ export async function runSelfTest(): Promise<void> {
   const win = getMainWindow()
   if (win && win.webContents.isLoading()) await new Promise<void>((r) => win.webContents.once('did-finish-load', () => r()))
   await sleep(500)
-  saveSettings({ dictation: { ...loadSettings().dictation, enabled: true, mode: 'hold', tailMs: 300, vocabulary: ['hovr'] } })
+  saveSettings({ dictation: { ...loadSettings().dictation, enabled: true, mode: 'hold', tailMs: 300, vocabulary: ['hovr'], showPill: process.env.HOVR_SELFTEST_NOPILL !== '1' } })
   await dictation.applySettings()
+  if (process.env.HOVR_SELFTEST_WARM === '1') { warmPill(); await sleep(2500) }
   // A real window with a focused text box to paste into, and a marker on the clipboard that must survive.
-  const target = new BrowserWindow({ width: 500, height: 200, show: true, webPreferences: { sandbox: true } })
+  const external = process.env.HOVR_SELFTEST_EXTERNAL === '1'
+  const target = new BrowserWindow({ width: 500, height: 200, show: !external, webPreferences: { sandbox: true } })
   await target.loadURL('data:text/html,<textarea id=t autofocus style=width:90%25;height:80%25></textarea>')
-  target.focus()
-  target.webContents.focus()
+  if (!external) {
+    target.focus()
+    target.webContents.focus()
+  }
   await sleep(500)
   await clipboard.writeText('MARKER-CLIPBOARD-BEFORE')
   console.log('[selftest] foreground window focused:', target.isFocused())
