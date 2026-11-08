@@ -5,6 +5,7 @@
  * With dictation off nothing here starts a process or a timer. The engine is only spawned the first time
  * it is needed (a device probe from Settings, or a dictation).
  */
+import { basename } from 'node:path'
 import { app, dialog, globalShortcut, ipcMain, net } from 'electron'
 import type { DeviceInfo } from '../../../shared/dictation/engineProtocol'
 import type {
@@ -183,6 +184,17 @@ export async function listModels(): Promise<DictationModelRow[]> {
       custom: true,
       quants: [{ quant: 'Q8_0', size: imp.size, install: 'installed', received: 0 }]
     })
+  }
+  // Dev runs load the model straight from a file (HOVR_MODEL_PATH); show it as installed and in use.
+  const devFile = !app.isPackaged ? process.env.HOVR_MODEL_PATH : undefined
+  if (devFile) {
+    const row = rows.find((r) => r.id === settings().modelId)
+    if (row) {
+      row.devFile = basename(devFile)
+      const q = row.quants.find((x) => devFile.includes(x.quant)) ?? row.quants.find((x) => x.quant === row.recommendedQuant)
+      if (q) q.install = 'installed'
+      else row.quants.push({ quant: row.recommendedQuant, size: 0, install: 'installed', received: 0 })
+    }
   }
   return rows
 }

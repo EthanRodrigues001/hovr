@@ -9,7 +9,7 @@ import { formatBytes, type Quant } from '../../../shared/dictation/models'
 import type { DictationSettings, PasteMethod } from '../../../shared/dictation/settings'
 import { edge } from '../../lib/edge'
 import { useStore } from '../../store/appStore'
-import { Row, Segmented, Switch } from '../ui'
+import { Row, Segmented, Select, Switch } from '../ui'
 
 const SHORTCUTS: ReadonlyArray<{ value: string; label: string }> = [
   { value: 'Control+Space', label: 'Ctrl Space' },
@@ -36,7 +36,7 @@ function useMicrophones(): Array<{ id: string; label: string }> {
         ?.enumerateDevices()
         .then((list) => {
           if (!alive) return
-          setMics(list.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId, label: d.label || `Microphone ${i + 1}` })))
+          setMics(list.filter((d) => d.kind === 'audioinput' && d.deviceId !== '' && d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId, label: d.label || `Microphone ${i + 1}` })))
         })
         .catch(() => undefined)
     }
@@ -66,7 +66,7 @@ function ModelCard({ row, inUse, progress, onUse, onChanged }: { row: DictationM
             {inUse && installed && <span className="dl-tag dl-use">in use</span>}
           </div>
           <div className="dl-desc">
-            {row.description} · {row.languages.length > 3 ? `${row.languages.length} languages` : row.languages.join(', ')} · {q ? formatBytes(q.size) : ''}
+            {row.devFile ? `Loaded from ${row.devFile} (dev build)` : row.description} · {row.languages.length > 3 ? `${row.languages.length} languages` : row.languages.join(', ')} · {q ? formatBytes(q.size) : ''}
           </div>
         </div>
         <div className="dl-actions">
@@ -81,7 +81,7 @@ function ModelCard({ row, inUse, progress, onUse, onChanged }: { row: DictationM
                   Use
                 </button>
               )}
-              {!row.custom || true ? (
+              {!row.devFile ? (
                 <button className="btn btn-ghost" onClick={() => void Promise.all(row.quants.filter((x) => x.install !== 'missing').map((x) => edge.removeDictationModel(row.id, x.quant))).then(onChanged)}>
                   Remove
                 </button>
@@ -174,15 +174,12 @@ export function DictationTab() {
       {gpus.length === 0 && status?.engineRunning === false && <p className="muted ds-note">The graphics card is checked the first time you dictate.</p>}
 
       <h3 className="sgroup">Microphone</h3>
-      <Row title="Input" hint="Which microphone to listen to.">
-        <select className="ds-select" value={d.microphoneId} onChange={(e) => set({ microphoneId: e.target.value })}>
-          <option value="">System default</option>
-          {mics.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
+      <Row title="Input" hint={mics.length === 0 ? "Uses the system default. Other microphones are listed after your first dictation." : "Which microphone to listen to."}>
+        <Select
+          value={d.microphoneId}
+          onChange={(microphoneId) => set({ microphoneId })}
+          options={[{ value: '', label: 'System default' }, ...mics.map((m) => ({ value: m.id, label: m.label }))]}
+        />
       </Row>
 
       <h3 className="sgroup">Text</h3>

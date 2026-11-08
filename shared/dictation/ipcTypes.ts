@@ -21,6 +21,8 @@ export interface DictationModelRow {
   recommendedQuant: Quant
   /** Imported GGUF files appear as extra rows with this set. */
   custom?: boolean
+  /** Dev builds only: the model is loaded straight from this file name. */
+  devFile?: string
 }
 
 export interface DictationModelProgress {
