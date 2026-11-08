@@ -17,6 +17,7 @@ import { remainingTone } from '../lib/providers'
 import { useStore } from '../store/appStore'
 import { Logo } from './Logo'
 import { ProviderRing } from './ProviderRing'
+import { DICT_NOTCH, DictationNotch } from './DictationNotch'
 import { ScrollArea } from './ScrollArea'
 import { SettingsSheet } from './SettingsSheet'
 import { AnalyticsView } from './analytics/AnalyticsView'
@@ -193,8 +194,12 @@ export function Notch() {
   }, [])
 
   const loaded = useStore((s) => s.providers.length > 0)
+  const dictMode = useStore((s) => s.dictMode)
+  const dictating = !open && dictMode !== 'off'
   const collapsedW = collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)
-  const target = !open
+  const target = dictating
+    ? { width: DICT_NOTCH.width, height: DICT_NOTCH.height, radius: 22 }
+    : !open
     ? { width: collapsedW, height: NOTCH.collapsedHeight, radius: NOTCH.collapsedHeight / 2 }
     : view === 'settings'
       ? { width: NOTCH.settingsWidth, height: NOTCH.settingsHeight, radius: 26 }
@@ -234,7 +239,12 @@ export function Notch() {
 
         <div className="clip">
           <AnimatePresence initial={false}>
-            {!open && (
+            {dictating && (
+              <motion.div key="dictation" className="layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
+                <DictationNotch mode={dictMode as Exclude<typeof dictMode, 'off'>} look={settings.dictation} reduceMotion={settings.reduceMotion} />
+              </motion.div>
+            )}
+            {!open && !dictating && (
               <motion.div key="collapsed" className="layer layer-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
                 <CollapsedPill chips={chips} style={settings.collapsedStyle} />
               </motion.div>

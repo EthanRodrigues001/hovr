@@ -8,6 +8,7 @@ import { create } from 'zustand'
 import { edge } from '../lib/edge'
 import type { Settings, UpdateStatus } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
+import type { NotchMode } from '../dictation/ui/levelBus'
 import type { ProviderId, ProviderStatus, UsageLimits, UsageState } from '../../shared/usage'
 
 /** A transient user-facing notice shown as a toast. */
@@ -40,6 +41,9 @@ interface AppState {
 
   toasts: ToastMsg[]
   updateStatus: UpdateStatus
+  /** What the notch shows for dictation ('off' = the normal chips). */
+  dictMode: NotchMode
+  setDictMode: (mode: NotchMode) => void
 
   hydrate: () => Promise<void>
   setSettings: (next: Settings) => void
@@ -80,6 +84,8 @@ export const useStore = create<AppState>((set, get) => ({
 
   toasts: [],
   updateStatus: { phase: 'idle' },
+  dictMode: 'off',
+  setDictMode: (dictMode) => set({ dictMode }),
 
   async hydrate() {
     const [{ settings, version }, usage, updateStatus] = await Promise.all([edge.loadState(), edge.getUsage(), edge.getUpdateStatus()])

@@ -1031,3 +1031,30 @@ kbd {
 .heat-tip.float span {
   color: rgba(255, 255, 255, 0.6);
 }
+
+/* ---------- dictation (notch while speaking) ---------- */
+.dict-notch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dict-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.dict-anim {
+  position: relative;
+  width: 184px;
+  height: 32px;
+  mix-blend-mode: screen;
+  transition: opacity 0.15s;
+}
+.dict-end {
+  position: absolute;
+}

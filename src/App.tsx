@@ -7,6 +7,7 @@
 import { useEffect } from 'react'
 import { Notch } from './components/Notch'
 import { useDictationCapture } from './hooks/useDictationCapture'
+import { useDictationUi } from './hooks/useDictationUi'
 import { useNotchHover } from './hooks/useNotchHover'
 import { edge } from './lib/edge'
 import { applyReduceMotion } from './lib/theme'
@@ -17,6 +18,7 @@ export default function App() {
 
   useNotchHover()
   useDictationCapture()
+  useDictationUi()
 
   useEffect(() => {
     const { hydrate, setSettings, setUsageState, pushToast, setUpdateStatus } =

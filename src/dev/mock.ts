@@ -154,4 +154,32 @@ if (import.meta.env.DEV && params.get('mock')) {
       setTimeout(set, 400) // after hydrate()
     })
   }
+  // Dictation preview: ?dmode=recording|transcribing|done|failed&anim=bolt&accent=ice&bg=contours&dither=bayer4
+  const dmode = params.get('dmode')
+  if (dmode) {
+    void Promise.all([import('../store/appStore'), import('../dictation/ui/levelBus')]).then(([{ useStore }, { bus }]) => {
+      const apply = () => {
+        const st = useStore.getState()
+        useStore.setState({
+          dictMode: dmode as 'recording',
+          settings: {
+            ...st.settings,
+            dictation: {
+              ...st.settings.dictation,
+              notchAnimation: (params.get('anim') ?? st.settings.dictation.notchAnimation) as never,
+              accent: (params.get('accent') ?? st.settings.dictation.accent) as never,
+              notchBackground: (params.get('bg') ?? st.settings.dictation.notchBackground) as never,
+              dither: (params.get('dither') ?? st.settings.dictation.dither) as never
+            }
+          }
+        })
+      }
+      apply()
+      setTimeout(apply, 400)
+      setInterval(() => {
+        const t = performance.now() / 1000
+        bus.target = Math.max(0, Math.sin(t * 5.1) * Math.sin(t * 1.3) * 0.5 + 0.45)
+      }, 80)
+    })
+  }
 }
