@@ -1,6 +1,6 @@
 /**
  * Optional dither background behind the everyday (collapsed) notch. Anchored top-left like the dictation one.
- * Kept cheap: a slow 8 fps drift, a single still frame with reduced motion, nothing at all when set to None.
+ * Kept cheap: a slow 10 fps drift, a single still frame with reduced motion, nothing at all when set to None.
  */
 import { useEffect, useRef } from 'react'
 import type { Background, DictationSettings } from '../../shared/dictation/settings'
@@ -25,14 +25,15 @@ export function IdleBackground({ kind, look, reduceMotion }: Props) {
     if (kind === 'none') return
     const bg = createBackground()
     // Nothing is being said here, so a gentle fake pulse every ~1.6 s keeps ripples and the contour drift visible.
+    // For ripples a steady level fires a new ring every ~0.35 s.
     const draw = (t: number): void => {
       const pulse = Math.max(0, Math.sin(t * 3.9)) ** 6
-      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: 0.35 + pulse * 0.5, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 1, pattern: 1.7, tone: 0.8, dither: look.dither, kind })
+      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: kind === 'ripples' ? 0.5 : 0.35 + pulse * 0.5, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.85, pattern: 1.7, tone: 0.6, dither: look.dither, kind })
     }
     draw(0)
     if (reduceMotion) return
     const start = performance.now()
-    const id = window.setInterval(() => draw((performance.now() - start) / 1000), 1000 / 8)
+    const id = window.setInterval(() => draw((performance.now() - start) / 1000), 1000 / 10)
     return () => window.clearInterval(id)
   }, [kind, look.accent, look.dither, reduceMotion])
   if (kind === 'none') return null

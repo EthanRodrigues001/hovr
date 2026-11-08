@@ -71,6 +71,8 @@ export function createBackground(): BackgroundDrawer {
           rings.push({ born: t, strength: 0.4 })
         }
         rings = rings.filter((r) => t - r.born < 1.9)
+        const wide = Math.sqrt(pattern) // a fuller pattern also means bolder rings
+        const gain = 0.8 + pattern * 0.5
         for (let j = 0; j < h; j++) {
           for (let i = 0; i < w; i++) {
             const d = Math.hypot(i, j)
@@ -79,10 +81,10 @@ export function createBackground(): BackgroundDrawer {
               const a = t - r.born
               const rad = a * 76
               const life = Math.pow(1 - a / 1.9, 1.3)
-              s += Math.max(0, 1 - Math.abs(d - rad) / 1.5) * life * r.strength
-              s += Math.max(0, 1 - Math.abs(d - (rad - 8)) / 1.1) * life * r.strength * 0.4
+              s += Math.max(0, 1 - Math.abs(d - rad) / (1.5 * wide)) * life * r.strength
+              s += Math.max(0, 1 - Math.abs(d - (rad - 8)) / (1.1 * wide)) * life * r.strength * 0.4
             }
-            field[j * w + i] = s
+            field[j * w + i] = Math.min(1, s * gain)
           }
         }
       } else {
