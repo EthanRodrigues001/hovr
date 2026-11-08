@@ -23,6 +23,8 @@ import { defaultModelsDir, importModel, installState, listImported, ModelManager
 import { pushState } from '../state'
 import { CAPTURE_CHANNELS, type UiEvent } from '../../../shared/dictation/ipcTypes'
 import { DictationSession } from './session'
+import { PasteService } from './paste'
+import * as win from './winclip'
 import { ChordTracker, acceleratorToVks, createWindowsKeyReader } from './keys'
 
 let manager: ModelManager | null = null
@@ -209,6 +211,7 @@ export async function importModelDialog(): Promise<string | null> {
 }
 
 export function shutdown(): void {
+  void pasteSvc?.flushPendingRestore()
   chord?.stop()
   if (registeredShortcut) globalShortcut.unregister(registeredShortcut)
   setEscape(false)
@@ -227,9 +230,39 @@ let registeredShortcut: string | null = null
 let escapeRegistered = false
 let captureIpcReady = false
 
-/** Where the last finished dictation text went. Paste is added next; for now the text is only reported. */
+/** The last finished dictation text (for tests and a future Paste Last). */
 let lastResult: string | null = null
 export const lastDictationText = (): string | null => lastResult
+
+let pasteSvc: PasteService<win.Snapshot> | null = null
+let keyReader: ((vk: number) => boolean) | null = null
+let hotkeyVks: number[] = []
+
+function pasteService(): PasteService<win.Snapshot> {
+  if (pasteSvc) return pasteSvc
+  pasteSvc = new PasteService<win.Snapshot>({
+    snapshot: () => win.snapshotClipboard(),
+    setText: (t) => win.setClipboardText(t),
+    restore: (s) => win.restoreClipboard(s),
+    sequence: () => win.clipboardSequence(),
+    sendCtrlV: win.sendCtrlV,
+    sendCtrlShiftV: win.sendCtrlShiftV,
+    sendEnter: win.sendEnter,
+    foreground: () => {
+      try {
+        return win.foregroundProcessName()
+      } catch {
+        return null
+      }
+    },
+    hotkeyDown: () => (keyReader ? hotkeyVks.some((vk) => keyReader?.(vk)) : false),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+    now: () => Date.now()
+  })
+  return pasteSvc
+}
 
 function getSession(): DictationSession {
   if (session) return session
@@ -252,6 +285,8 @@ function getSession(): DictationSession {
       stop: (id) => pushState.captureStop({ session: id })
     },
     paste: async (text) => {
+      const d = settings()
+      await pasteService().paste(text, { method: d.pasteMethod, restoreClipboard: d.restoreClipboard, autoSubmit: d.autoSubmit })
       lastResult = text
     },
     ui: onUi,
@@ -301,6 +336,8 @@ function syncInput(): void {
   const vks = acceleratorToVks(want)
   if (!vks) return
   const isDown = createWindowsKeyReader()
+  keyReader = isDown
+  hotkeyVks = vks
   const s = getSession()
   chord = new ChordTracker({
     vks,
