@@ -1,0 +1,317 @@
+/**
+ * DictationSession: runs one dictation at a time by executing the Effects of the pure controller.
+ *
+ * It knows nothing about Electron. Its collaborators (engine, microphone capture, paste, UI, timers) are
+ * injected, so the whole flow (key down -> mic -> live text -> key up -> final text -> paste) is unit-tested
+ * with fakes.
+ *
+ * Audio flow: capture chunks (100 ms) arrive via `onChunk`. Until the engine stream is ready they are held
+ * and then flushed in order. After a stop request the microphone keeps running for `tailMs` so the last
+ * word is not cut, then capture is stopped and the stream finalized.
+ */
+import { SAMPLE_RATE, concat, isDigitalSilence, level, splitForBatch } from '../../../shared/dictation/audio'
+import {
+  DEFAULT_CONFIG,
+  initialState,
+  reduce,
+  uiPhase,
+  type ControllerConfig,
+  type ControllerEvent,
+  type ControllerState,
+  type Effect
+} from '../../../shared/dictation/controller'
+import type { UiEvent } from '../../../shared/dictation/ipcTypes'
+import type { DictationSettings } from '../../../shared/dictation/settings'
+import { StreamTextTracker } from '../../../shared/dictation/streamText'
+
+export interface EngineLike {
+  /** Starts the engine / loads the model if needed. */
+  ensureReady(): Promise<{ streaming: boolean }>
+  beginStream(session: number): Promise<void>
+  feed(session: number, pcm: Float32Array): void
+  endStream(session: number): Promise<string>
+  cancelStream(session: number): void
+  transcribe(pcm: Float32Array): Promise<string>
+  onText(cb: (session: number, full: string) => void): () => void
+}
+
+export interface CaptureLike {
+  /** Start the microphone; chunks come back through `session.onChunk`, then `onCaptureStopped`. */
+  start(session: number, deviceId: string): void
+  stop(session: number): void
+}
+
+export interface SessionDeps {
+  engine: EngineLike
+  capture: CaptureLike
+  /** Put the text into the focused app. */
+  paste(text: string, session: number): Promise<void>
+  /** Clean the raw transcript (fillers, vocabulary...). Must not throw; return the input on any problem. */
+  postProcess?(text: string): string
+  ui(event: UiEvent): void
+  settings(): DictationSettings
+  setTimer(fn: () => void, ms: number): unknown
+  clearTimer(handle: unknown): void
+  now(): number
+  log?(msg: string): void
+}
+
+const MAX_BATCH_SECONDS = 120
+/** How long to wait for the renderer to confirm the microphone stopped, before finalizing anyway. */
+const CAPTURE_STOP_WAIT_MS = 400
+
+interface Current {
+  id: number
+  chunks: Float32Array[]
+  held: Float32Array[]
+  samples: number
+  streaming: boolean | null // null until the engine answered
+  streamReady: Promise<void>
+  tracker: StreamTextTracker
+  accepting: boolean
+  stopTimer: unknown
+  captureWait: unknown
+  captureStopped: (() => void) | null
+  failed: boolean
+}
+
+export class DictationSession {
+  private state: ControllerState = initialState
+  private cur: Current | null = null
+  private unsubText: () => void
+
+  constructor(private readonly d: SessionDeps) {
+    this.unsubText = d.engine.onText((session, full) => this.onEngineText(session, full))
+  }
+
+  get controller(): ControllerState {
+    return this.state
+  }
+
+  dispose(): void {
+    this.unsubText()
+  }
+
+  // ---- inputs ------------------------------------------------------------------------------
+
+  press(): void {
+    this.dispatch({ type: 'press', at: this.d.now() })
+  }
+  release(): void {
+    this.dispatch({ type: 'release', at: this.d.now() })
+  }
+  cancel(): void {
+    this.dispatch({ type: 'cancel' })
+  }
+
+  /** A microphone chunk arrived from the renderer. */
+  onChunk(session: number, pcm: Float32Array): void {
+    const c = this.cur
+    if (!c || c.id !== session || !c.accepting) return
+    c.chunks.push(pcm)
+    c.samples += pcm.length
+    this.d.ui({ type: 'level', session, level: level(pcm) })
+    if (c.streaming === true && c.held.length === 0) this.d.engine.feed(session, pcm)
+    else c.held.push(pcm)
+    // Hard cap so a stuck key cannot fill memory.
+    if (c.samples > MAX_BATCH_SECONDS * SAMPLE_RATE) this.release()
+  }
+
+  /** The renderer confirms it has stopped the microphone and sent its last chunk. */
+  onCaptureStopped(session: number): void {
+    const c = this.cur
+    if (c && c.id === session) c.captureStopped?.()
+  }
+
+  /** The microphone could not start or died. */
+  onCaptureFailed(session: number, message: string): void {
+    const c = this.cur
+    if (!c || c.id !== session) return
+    c.failed = true
+    this.d.ui({ type: 'phase', phase: 'error', session, message })
+    this.teardown(c)
+    if (this.state.stage === 'recording') this.dispatch({ type: 'startFailed', session })
+  }
+
+  // ---- machine -------------------------------------------------------------------------------
+
+  private dispatch(e: ControllerEvent): void {
+    const cfg = this.config()
+    const r = reduce(this.state, e, cfg)
+    this.state = r.state
+    for (const eff of r.effects) this.run(eff)
+    if (e.type === 'press' || e.type === 'release' || e.type === 'graceElapsed' || e.type === 'cancel') this.emitPhase()
+  }
+
+  private config(): ControllerConfig {
+    const s = this.d.settings()
+    return { ...DEFAULT_CONFIG, mode: s.mode, holdThresholdMs: s.holdThresholdMs }
+  }
+
+  private graceTimer: unknown = null
+
+  private run(eff: Effect): void {
+    switch (eff.type) {
+      case 'startGraceTimer':
+        this.graceTimer = this.d.setTimer(() => this.dispatch({ type: 'graceElapsed', at: this.d.now() }), eff.ms)
+        return
+      case 'clearGraceTimer':
+        if (this.graceTimer) this.d.clearTimer(this.graceTimer)
+        this.graceTimer = null
+        return
+      case 'startRecording':
+        this.begin(eff.session)
+        return
+      case 'stopRecording':
+        this.stopSoon(eff.session)
+        return
+      case 'cancelRecording':
+        this.cancelNow(eff.session)
+        return
+    }
+  }
+
+  private emitPhase(): void {
+    const p = uiPhase(this.state)
+    if (p === 'idle') return
+    // 'starting' is shown until the first audio arrives; the controller does not distinguish it.
+    this.d.ui({ type: 'phase', phase: p, session: this.state.session })
+  }
+
+  // ---- recording -------------------------------------------------------------------------------
+
+  private begin(id: number): void {
+    const s = this.d.settings()
+    const c: Current = {
+      id,
+      chunks: [],
+      held: [],
+      samples: 0,
+      streaming: null,
+      streamReady: Promise.resolve(),
+      tracker: new StreamTextTracker({ agree: 2, holdBack: 1 }),
+      accepting: true,
+      stopTimer: null,
+      captureWait: null,
+      captureStopped: null,
+      failed: false
+    }
+    this.cur = c
+    this.d.ui({ type: 'phase', phase: 'starting', session: id })
+    this.d.capture.start(id, s.microphoneId)
+    // Start the engine at the same time as the microphone: model load overlaps with speaking.
+    c.streamReady = this.d.engine
+      .ensureReady()
+      .then(async (info) => {
+        if (c.failed || this.cur !== c) return
+        c.streaming = info.streaming
+        if (info.streaming) {
+          await this.d.engine.beginStream(id)
+          if (c.failed || this.cur !== c) return
+          for (const h of c.held.splice(0)) this.d.engine.feed(id, h)
+        }
+      })
+      .catch((e: Error) => {
+        if (this.cur !== c) return
+        this.fail(c, e.message)
+      })
+  }
+
+  private fail(c: Current, message: string): void {
+    if (c.failed) return
+    c.failed = true
+    this.d.log?.(`session ${c.id} failed: ${message}`)
+    this.d.ui({ type: 'phase', phase: 'error', session: c.id, message })
+    this.teardown(c)
+    if (this.state.stage === 'recording') this.dispatch({ type: 'startFailed', session: c.id })
+    else if (this.state.stage === 'processing') this.dispatch({ type: 'finished', session: c.id })
+  }
+
+  private teardown(c: Current): void {
+    c.accepting = false
+    if (c.stopTimer) this.d.clearTimer(c.stopTimer)
+    if (c.captureWait) this.d.clearTimer(c.captureWait)
+    this.d.capture.stop(c.id)
+    this.d.engine.cancelStream(c.id)
+  }
+
+  private cancelNow(id: number): void {
+    const c = this.cur
+    if (!c || c.id !== id) return
+    this.teardown(c)
+    this.cur = null
+    this.d.ui({ type: 'phase', phase: 'idle', session: id })
+  }
+
+  private stopSoon(id: number): void {
+    const c = this.cur
+    if (!c || c.id !== id) return
+    const tail = Math.max(0, this.d.settings().tailMs)
+    c.stopTimer = this.d.setTimer(() => void this.finish(c), tail)
+  }
+
+  // ---- finishing -------------------------------------------------------------------------------
+
+  private async finish(c: Current): Promise<void> {
+    if (c.failed) return
+    // 1. stop the microphone and wait (briefly) for its last chunk
+    await new Promise<void>((resolve) => {
+      c.captureStopped = resolve
+      c.captureWait = this.d.setTimer(resolve, CAPTURE_STOP_WAIT_MS)
+      this.d.capture.stop(c.id)
+    })
+    if (c.captureWait) this.d.clearTimer(c.captureWait)
+    c.accepting = false
+    if (c.failed) return
+
+    this.d.ui({ type: 'phase', phase: 'processing', session: c.id })
+    try {
+      await c.streamReady
+      if (c.failed) return
+      let text: string
+      if (c.streaming) {
+        for (const h of c.held.splice(0)) this.d.engine.feed(c.id, h)
+        text = await this.d.engine.endStream(c.id)
+      } else {
+        const all = concat(c.chunks)
+        const parts = []
+        for (const piece of splitForBatch(all, 30)) parts.push((await this.d.engine.transcribe(piece)).trim())
+        text = parts.filter(Boolean).join(' ')
+      }
+      await this.deliver(c, text)
+    } catch (e) {
+      this.fail(c, (e as Error).message)
+      return
+    }
+    if (this.cur === c) this.cur = null
+    this.dispatch({ type: 'finished', session: c.id })
+  }
+
+  private async deliver(c: Current, raw: string): Promise<void> {
+    let text = raw.trim()
+    if (this.d.postProcess && text) {
+      try {
+        text = this.d.postProcess(text).trim() || text
+      } catch {
+        /* a cleanup bug must never discard a good transcript */
+      }
+    }
+    if (!text) {
+      const muted = isDigitalSilence(c.chunks)
+      this.d.ui({ type: 'phase', phase: muted ? 'muted' : 'no-speech', session: c.id })
+      return
+    }
+    this.d.ui({ type: 'text', session: c.id, ...c.tracker.finish(text) })
+    this.d.ui({ type: 'result', session: c.id, text })
+    await this.d.paste(text, c.id)
+    this.d.ui({ type: 'phase', phase: 'idle', session: c.id })
+  }
+
+  private onEngineText(session: number, full: string): void {
+    const c = this.cur
+    if (!c || c.id !== session || c.failed) return
+    this.d.ui({ type: 'text', session, ...c.tracker.update(full) })
+  }
+}
+
+export type { UiEvent, UiPhase } from '../../../shared/dictation/ipcTypes'

@@ -55,3 +55,18 @@ export interface DictationStatus {
   /** Last problem to show in settings, if any. */
   problem: string | null
 }
+
+/** Renderer -> main one-way messages (ipcRenderer.send / ipcMain.on) used by microphone capture. */
+export const CAPTURE_CHANNELS = {
+  chunk: 'dictation:pcm',
+  stopped: 'dictation:capture-stopped',
+  failed: 'dictation:capture-failed'
+} as const
+
+export type UiPhase = 'idle' | 'starting' | 'listening' | 'locked' | 'processing' | 'no-speech' | 'muted' | 'error'
+
+export type UiEvent =
+  | { type: 'phase'; phase: UiPhase; session: number; message?: string }
+  | { type: 'level'; session: number; level: number }
+  | { type: 'text'; session: number; final: string; tentative: string }
+  | { type: 'result'; session: number; text: string }

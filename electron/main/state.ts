@@ -46,6 +46,15 @@ export const pushState = {
   dictationStatus(s: import('../../shared/dictation/ipcTypes').DictationStatus): void {
     send('dictation:status-changed', s)
   },
+  dictationUi(e: import('../../shared/dictation/ipcTypes').UiEvent): void {
+    send('dictation:ui', e)
+  },
+  captureStart(req: { session: number; deviceId: string }): void {
+    send('dictation:capture-start', req)
+  },
+  captureStop(req: { session: number }): void {
+    send('dictation:capture-stop', req)
+  },
   toast(toast: { id: string; message: string; tone: 'info' | 'error' }): void {
     send('ui:toast', toast)
   }

@@ -5,7 +5,7 @@
  * With dictation off nothing here starts a process or a timer. The engine is only spawned the first time
  * it is needed (a device probe from Settings, or a dictation).
  */
-import { dialog, net } from 'electron'
+import { app, dialog, globalShortcut, ipcMain, net } from 'electron'
 import type { DeviceInfo } from '../../../shared/dictation/engineProtocol'
 import type {
   DeviceChoice,
@@ -21,6 +21,9 @@ import { spawnEngineWorker } from '../engine/spawn'
 import { DownloadError, type FetchFn } from '../models/downloader'
 import { defaultModelsDir, importModel, installState, listImported, ModelManager } from '../models/store'
 import { pushState } from '../state'
+import { CAPTURE_CHANNELS, type UiEvent } from '../../../shared/dictation/ipcTypes'
+import { DictationSession } from './session'
+import { ChordTracker, acceleratorToVks, createWindowsKeyReader } from './keys'
 
 let manager: ModelManager | null = null
 let supervisor: EngineSupervisor | null = null
@@ -100,15 +103,19 @@ export async function applySettings(): Promise<void> {
   sup.setIdleMs(d.idleUnloadMinutes * 60_000)
   if (!d.enabled) {
     sup.shutdown()
+    syncInput()
     pushState.dictationStatus(status())
     return
   }
   const target = resolveTarget(d.modelId, d.quant === 'auto' ? undefined : d.quant)
   if (!target) return
   const state = await installState(dir(), target)
-  if (state.state === 'installed') {
+  const devModel = !app.isPackaged ? process.env.HOVR_MODEL_PATH : undefined
+  if (devModel) sup.configure({ modelPath: devModel, backend: d.forceCpu ? 'cpu' : d.backend })
+  else if (state.state === 'installed') {
     sup.configure({ modelPath: state.path, backend: d.forceCpu ? 'cpu' : d.backend })
   }
+  syncInput()
   pushState.dictationStatus(status())
 }
 
@@ -202,8 +209,124 @@ export async function importModelDialog(): Promise<string | null> {
 }
 
 export function shutdown(): void {
+  chord?.stop()
+  if (registeredShortcut) globalShortcut.unregister(registeredShortcut)
+  setEscape(false)
+  session?.dispose()
   manager?.cancel()
   supervisor?.shutdown()
 }
 
 export type { DictationModelProgress }
+
+// ---- dictation session, microphone and hotkey ---------------------------------------------------------
+
+let session: DictationSession | null = null
+let chord: ChordTracker | null = null
+let registeredShortcut: string | null = null
+let escapeRegistered = false
+let captureIpcReady = false
+
+/** Where the last finished dictation text went. Paste is added next; for now the text is only reported. */
+let lastResult: string | null = null
+export const lastDictationText = (): string | null => lastResult
+
+function getSession(): DictationSession {
+  if (session) return session
+  const sup = engine()
+  session = new DictationSession({
+    engine: {
+      ensureReady: async () => {
+        const info = await sup.ensureReady()
+        return { streaming: info.streaming }
+      },
+      beginStream: (id) => sup.beginStream(id),
+      feed: (id, pcm) => sup.feed(id, pcm),
+      endStream: (id) => sup.endStream(id),
+      cancelStream: (id) => sup.cancelStream(id),
+      transcribe: (pcm) => sup.transcribe(pcm),
+      onText: (cb) => sup.onText(cb)
+    },
+    capture: {
+      start: (id, deviceId) => pushState.captureStart({ session: id, deviceId }),
+      stop: (id) => pushState.captureStop({ session: id })
+    },
+    paste: async (text) => {
+      lastResult = text
+    },
+    ui: onUi,
+    settings,
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+    now: () => Date.now(),
+    log: (m) => console.warn('[dictation]', m)
+  })
+  return session
+}
+
+function onUi(e: UiEvent): void {
+  if (process.env.HOVR_DICTATION_SELFTEST && e.type !== 'level') console.log('[ui]', JSON.stringify(e))
+  pushState.dictationUi(e)
+  if (e.type === 'phase') {
+    // Esc is only claimed while a locked (toggle / tapped) recording is running, so no other app loses it.
+    setEscape(e.phase === 'locked')
+    if (e.phase === 'error' && e.message) problem = e.message
+  }
+  if (e.type === 'result') lastResult = e.text
+}
+
+function setEscape(on: boolean): void {
+  if (on === escapeRegistered) return
+  if (on) escapeRegistered = globalShortcut.register('Escape', () => session?.cancel())
+  else {
+    globalShortcut.unregister('Escape')
+    escapeRegistered = false
+  }
+}
+
+/** (Re)register the dictation hotkey to match the settings; unregister everything when disabled. */
+function syncInput(): void {
+  const d = settings()
+  const want = d.enabled ? d.shortcut : null
+  if (want === registeredShortcut) return
+  if (registeredShortcut) {
+    globalShortcut.unregister(registeredShortcut)
+    chord?.stop()
+    registeredShortcut = null
+  }
+  if (!want) {
+    setEscape(false)
+    return
+  }
+  const vks = acceleratorToVks(want)
+  if (!vks) return
+  const isDown = createWindowsKeyReader()
+  const s = getSession()
+  chord = new ChordTracker({
+    vks,
+    isDown,
+    setInterval: (fn, ms) => setInterval(fn, ms),
+    clearInterval: (h) => clearInterval(h as ReturnType<typeof setInterval>),
+    onPress: () => s.press(),
+    onRelease: () => s.release()
+  })
+  const ok = globalShortcut.register(want, () => chord?.trigger())
+  if (ok) registeredShortcut = want
+  else problem = `The shortcut ${want} is already used by another app. Pick a different one in Settings.`
+}
+
+/** Microphone chunks and capture results coming back from the notch window. */
+export function registerCaptureIpc(): void {
+  if (captureIpcReady) return
+  captureIpcReady = true
+  ipcMain.on(CAPTURE_CHANNELS.chunk, (_e, id: number, pcm: Float32Array) => {
+    if (typeof id === 'number' && pcm instanceof Float32Array) session?.onChunk(id, pcm)
+  })
+  ipcMain.on(CAPTURE_CHANNELS.stopped, (_e, id: number) => session?.onCaptureStopped(Number(id)))
+  ipcMain.on(CAPTURE_CHANNELS.failed, (_e, id: number, message: string) => session?.onCaptureFailed(Number(id), String(message)))
+}
+
+/** Dev/test hook: drive a dictation without the keyboard. Used by the self-test only. */
+export function debugSession(): DictationSession {
+  return getSession()
+}

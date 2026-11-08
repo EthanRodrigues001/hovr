@@ -52,6 +52,7 @@ export function isStoreBuild(): boolean {
 }
 
 export function registerIpc(): void {
+  dictation.registerCaptureIpc()
   handle('state:load', () => {
     return {
       settings: loadSettings(),

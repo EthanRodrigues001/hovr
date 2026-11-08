@@ -1,0 +1,34 @@
+/**
+ * Dev-only end-to-end check (never runs in a packaged app): drives one dictation through the real window,
+ * microphone capture, engine process and session code, then prints the result and quits.
+ *
+ *   HOVR_DICTATION_SELFTEST=1 HOVR_MODEL_PATH=<gguf> electron . --user-data-dir=<tmp>
+ *     --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<wav>
+ */
+import { app } from 'electron'
+import { loadSettings, saveSettings } from '../../store/settings'
+import { getMainWindow } from '../window'
+import * as dictation from './service'
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+export async function runSelfTest(): Promise<void> {
+  const secs = Number(process.env.HOVR_SELFTEST_SECS ?? 10)
+  const win = getMainWindow()
+  if (win && win.webContents.isLoading()) await new Promise<void>((r) => win.webContents.once('did-finish-load', () => r()))
+  await sleep(500)
+  saveSettings({ dictation: { ...loadSettings().dictation, enabled: true, mode: 'hold', tailMs: 300 } })
+  await dictation.applySettings()
+  const s = dictation.debugSession()
+  const t0 = Date.now()
+  console.log('[selftest] press')
+  s.press()
+  await sleep(secs * 1000)
+  console.log(`[selftest] release after ${((Date.now() - t0) / 1000).toFixed(1)} s`)
+  s.release()
+  for (let i = 0; i < 100 && s.controller.stage !== 'idle'; i++) await sleep(200)
+  await sleep(300)
+  console.log(`[selftest] RESULT: ${JSON.stringify(dictation.lastDictationText())} (stage ${s.controller.stage}, ${((Date.now() - t0) / 1000).toFixed(1)} s total)`)
+  console.log('[selftest] status', JSON.stringify(dictation.status()))
+  app.quit()
+}

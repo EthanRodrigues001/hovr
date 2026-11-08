@@ -141,8 +141,20 @@ app.whenReady().then(() => {
   registerStartMenuShortcut()
   registerToastIdentity()
 
-  // Lock the renderer session down: deny every permission request.
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
+  // Lock the renderer session down: deny every permission request, except microphone capture for the app's own
+  // window while dictation is switched on.
+  const micAllowed = (wc: Electron.WebContents | null, permission: string, mediaTypes?: string[]): boolean =>
+    permission === 'media' &&
+    wc !== null &&
+    wc === (getMainWindow()?.webContents ?? null) &&
+    readStoredSettings().dictation.enabled &&
+    (mediaTypes === undefined || mediaTypes.every((t) => t === 'audio'))
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) =>
+    cb(micAllowed(wc, perm, (details as { mediaTypes?: string[] }).mediaTypes))
+  )
+  session.defaultSession.setPermissionCheckHandler((wc, perm, _origin, details) =>
+    micAllowed(wc, perm, details.mediaType ? [details.mediaType] : undefined)
+  )
 
   createWindow()
   announceSettingsProblem()
@@ -153,6 +165,7 @@ app.whenReady().then(() => {
   startUsageService()
   prewarmHistory()
   void dictation.applySettings()
+  if (!app.isPackaged && process.env.HOVR_DICTATION_SELFTEST) void import('./dictation/selftest').then((m) => m.runSelfTest())
 
   // Alt+C toggles the notch (throttled so key repeat can't flicker it).
   let lastToggleTime = 0

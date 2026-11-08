@@ -12,7 +12,7 @@
 import type { Settings, UpdateStatus } from './types'
 import type { HistoryReport } from './history'
 import type { UsageState } from './usage'
-import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice } from './dictation/ipcTypes'
+import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice, UiEvent } from './dictation/ipcTypes'
 import type { Quant } from './dictation/models'
 
 /* ------------------------------------------------------------------ */
@@ -99,6 +99,11 @@ export interface EventMap {
   'dictation:model-progress': [p: DictationModelProgress]
   /** Engine / dictation state changed (loaded, idle exit, crashed, fell back to CPU). */
   'dictation:status-changed': [s: DictationStatus]
+  /** Main asks this window to open the microphone and stream chunks for a dictation session. */
+  'dictation:capture-start': [req: { session: number; deviceId: string }]
+  'dictation:capture-stop': [req: { session: number }]
+  /** Live dictation state for the notch / pill (phase, level, text, result). */
+  'dictation:ui': [event: UiEvent]
 }
 
 /* ------------------------------------------------------------------ */

@@ -8,7 +8,7 @@
 import type { Settings, DisplayInfo, UpdateStatus } from './types'
 import type { HistoryReport } from './history'
 import type { UsageState } from './usage'
-import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice } from './dictation/ipcTypes'
+import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice, UiEvent } from './dictation/ipcTypes'
 import type { Quant } from './dictation/models'
 
 export interface EdgeApi {
@@ -45,4 +45,10 @@ export interface EdgeApi {
   onUpdateStatus: (cb: (status: UpdateStatus) => void) => () => void
   onDictationProgress: (cb: (p: DictationModelProgress) => void) => () => void
   onDictationStatus: (cb: (s: DictationStatus) => void) => () => void
+  onDictationUi: (cb: (e: UiEvent) => void) => () => void
+  onCaptureStart: (cb: (req: { session: number; deviceId: string }) => void) => () => void
+  onCaptureStop: (cb: (req: { session: number }) => void) => () => void
+  sendDictationChunk: (session: number, pcm: Float32Array) => void
+  dictationCaptureStopped: (session: number) => void
+  dictationCaptureFailed: (session: number, message: string) => void
 }

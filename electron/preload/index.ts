@@ -11,6 +11,7 @@ import type { IpcRendererEvent } from 'electron'
 import type { EventChannel, EventArgs, InvokeArgs, InvokeChannel, InvokeResult } from '../../shared/ipc'
 import type { EdgeApi } from '../../shared/bridge'
 import type { Settings } from '../../shared/types'
+import { CAPTURE_CHANNELS } from '../../shared/dictation/ipcTypes'
 
 /** Typed invoke wrapper derived from the shared contracts. */
 function invoke<C extends InvokeChannel>(channel: C, ...args: InvokeArgs<C>): Promise<InvokeResult<C>> {
@@ -56,7 +57,13 @@ const api: EdgeApi = {
   onToast: (cb) => on('ui:toast', cb),
   onUpdateStatus: (cb) => on('app:update-status', cb),
   onDictationProgress: (cb) => on('dictation:model-progress', cb),
-  onDictationStatus: (cb) => on('dictation:status-changed', cb)
+  onDictationStatus: (cb) => on('dictation:status-changed', cb),
+  onDictationUi: (cb) => on('dictation:ui', cb),
+  onCaptureStart: (cb) => on('dictation:capture-start', cb),
+  onCaptureStop: (cb) => on('dictation:capture-stop', cb),
+  sendDictationChunk: (session, pcm) => ipcRenderer.send(CAPTURE_CHANNELS.chunk, session, pcm),
+  dictationCaptureStopped: (session) => ipcRenderer.send(CAPTURE_CHANNELS.stopped, session),
+  dictationCaptureFailed: (session, message) => ipcRenderer.send(CAPTURE_CHANNELS.failed, session, message)
 }
 
 contextBridge.exposeInMainWorld('edge', api)

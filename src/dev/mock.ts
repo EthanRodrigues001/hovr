@@ -129,7 +129,13 @@ if (import.meta.env.DEV && params.get('mock')) {
     onToast: none,
     onUpdateStatus: none,
     onDictationProgress: none,
-    onDictationStatus: none
+    onDictationStatus: none,
+    onDictationUi: none,
+    onCaptureStart: none,
+    onCaptureStop: none,
+    sendDictationChunk: () => undefined,
+    dictationCaptureStopped: () => undefined,
+    dictationCaptureFailed: () => undefined
   }
   ;(window as unknown as { edge: EdgeApi }).edge = edge
 
