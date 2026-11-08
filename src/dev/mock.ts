@@ -114,13 +114,22 @@ if (import.meta.env.DEV && params.get('mock')) {
       }
     },
     getSamples: async () => [],
+    getDictationModels: async () => [],
+    downloadDictationModel: async () => undefined,
+    cancelDictationDownload: async () => undefined,
+    removeDictationModel: async () => undefined,
+    importDictationModel: async () => null,
+    getDictationStatus: async () => ({ enabled: false, engineRunning: false, device: null, modelId: null, forcedCpu: false, problem: null }),
+    getDictationDevices: async () => [],
     onUsage: none,
     onSettings: none,
     onToggle: none,
     onOpenSettings: none,
     onCursor: none,
     onToast: none,
-    onUpdateStatus: none
+    onUpdateStatus: none,
+    onDictationProgress: none,
+    onDictationStatus: none
   }
   ;(window as unknown as { edge: EdgeApi }).edge = edge
 

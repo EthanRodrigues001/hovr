@@ -20,7 +20,8 @@ import { initAutoUpdater } from './updater'
 import { startFullscreenMonitor, stopFullscreenMonitor, triggerFullscreenCheck } from './fullscreen'
 import { prewarmHistory } from './history/historyService'
 import { startUsageService, stopUsageService } from './usageService'
-import { loadSettings as readStoredSettings } from '../store/settings'
+import * as dictation from './dictation/service'
+import { loadSettings as readStoredSettings, settingsLoadProblem } from '../store/settings'
 
 function readSmoothAnimation(): boolean {
   try {
@@ -57,6 +58,7 @@ app.on('before-quit', () => {
   stopCursorPoll()
   stopHeartbeat()
   stopFullscreenMonitor()
+  dictation.shutdown()
   stopUsageService()
   globalShortcut.unregisterAll()
 })
@@ -117,6 +119,22 @@ function registerStartMenuShortcut(): void {
   }
 }
 
+/** A settings file we could not read is never overwritten; say so once instead of silently ignoring changes. */
+function announceSettingsProblem(): void {
+  const p = settingsLoadProblem()
+  if (!p.saveBlocked) return
+  const win = getMainWindow()
+  win?.webContents.once('did-finish-load', () => {
+    setTimeout(() => {
+      pushState.toast({
+        id: 'settings-unreadable',
+        tone: 'error',
+        message: 'settings.json could not be read, so changes are not saved. Fix or delete the file and restart.'
+      })
+    }, 1000)
+  })
+}
+
 app.whenReady().then(() => {
   // Branded native notifications on Windows.
   app.setAppUserModelId('com.hovr.app')
@@ -127,12 +145,14 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
 
   createWindow()
+  announceSettingsProblem()
   startCursorPoll()
   startFullscreenMonitor()
   createTray()
   registerIpc()
   startUsageService()
   prewarmHistory()
+  void dictation.applySettings()
 
   // Alt+C toggles the notch (throttled so key repeat can't flicker it).
   let lastToggleTime = 0

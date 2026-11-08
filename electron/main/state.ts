@@ -39,6 +39,15 @@ export const pushState = {
   },
   updateStatus(status: import('../../shared/types').UpdateStatus): void {
     send('app:update-status', status)
+  },
+  dictationProgress(p: import('../../shared/dictation/ipcTypes').DictationModelProgress): void {
+    send('dictation:model-progress', p)
+  },
+  dictationStatus(s: import('../../shared/dictation/ipcTypes').DictationStatus): void {
+    send('dictation:status-changed', s)
+  },
+  toast(toast: { id: string; message: string; tone: 'info' | 'error' }): void {
+    send('ui:toast', toast)
   }
 }
 

@@ -12,6 +12,8 @@
 import type { Settings, UpdateStatus } from './types'
 import type { HistoryReport } from './history'
 import type { UsageState } from './usage'
+import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice } from './dictation/ipcTypes'
+import type { Quant } from './dictation/models'
 
 /* ------------------------------------------------------------------ */
 /* Renderer -> Main  (ipcMain.handle / ipcRenderer.invoke)            */
@@ -54,6 +56,19 @@ export interface InvokeMap {
 
   /** Get the list of connected displays. */
   'displays:list': { args: []; result: import('./types').DisplayInfo[] }
+
+  /* ---- dictation (local speech-to-text) ---- */
+  /** Catalog models with install state. */
+  'dictation:models': { args: []; result: DictationModelRow[] }
+  /** Start (or resume) a model download. Resolves when verified; rejects with a readable message. */
+  'dictation:model-download': { args: [modelId: string, quant?: Quant]; result: void }
+  'dictation:model-cancel': { args: []; result: void }
+  'dictation:model-remove': { args: [modelId: string, quant?: Quant]; result: void }
+  /** Opens a file picker and copies a .gguf into the models folder. Returns null when cancelled. */
+  'dictation:model-import': { args: []; result: string | null }
+  'dictation:status': { args: []; result: DictationStatus }
+  /** Compute devices the engine can use (GPU/CPU), for the settings device picker. */
+  'dictation:devices': { args: []; result: DeviceChoice[] }
 }
 
 /* ------------------------------------------------------------------ */
@@ -80,6 +95,10 @@ export interface EventMap {
    * on Windows transparent windows, which is why this exists.
    */
   'window:cursor': [data: { x: number; y: number; width: number; height: number }]
+  /** Download progress for the model manager. */
+  'dictation:model-progress': [p: DictationModelProgress]
+  /** Engine / dictation state changed (loaded, idle exit, crashed, fell back to CPU). */
+  'dictation:status-changed': [s: DictationStatus]
 }
 
 /* ------------------------------------------------------------------ */

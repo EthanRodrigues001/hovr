@@ -3,6 +3,7 @@
  * Unknown keys are dropped; every field falls back to `base` when missing or the
  * wrong type; numbers are clamped.
  */
+import { sanitizeDictation } from './dictation/settings'
 import type { CollapsedStyle, Settings } from './types'
 
 const COLLAPSED_STYLES: readonly CollapsedStyle[] = ['chips', 'compact']
@@ -44,7 +45,9 @@ export function sanitize(base: Settings, input: Partial<Record<keyof Settings, u
     notifications: pick('notifications', bool),
     showCostEstimates: pick('showCostEstimates', bool),
     usageRefreshMinutes: Math.min(60, Math.max(1, Math.round(pick('usageRefreshMinutes', num)))),
-    lastSeenChangelogVersion: pick('lastSeenChangelogVersion', (v) => typeof v === 'string')
+    lastSeenChangelogVersion: pick('lastSeenChangelogVersion', (v) => typeof v === 'string'),
+    // Partial objects are fine: invalid or missing fields keep the current value, one by one.
+    dictation: 'dictation' in input ? sanitizeDictation(base.dictation, input.dictation) : base.dictation
   }
   return out
 }

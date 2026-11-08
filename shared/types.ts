@@ -14,6 +14,8 @@ export interface DisplayInfo {
   resolution: string
 }
 
+import { DEFAULT_DICTATION, type DictationSettings } from './dictation/settings'
+
 export type CollapsedStyle = 'chips' | 'compact'
 
 export interface Settings {
@@ -54,6 +56,8 @@ export interface Settings {
   showCostEstimates: boolean
   /** Last version whose What's New the user opened. */
   lastSeenChangelogVersion?: string
+  /** Local speech-to-text (dictation). Off by default. */
+  dictation: DictationSettings
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -70,7 +74,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pillHidden: [],
   usageRefreshMinutes: 5,
   showCostEstimates: true,
-  lastSeenChangelogVersion: undefined
+  lastSeenChangelogVersion: undefined,
+  dictation: DEFAULT_DICTATION
 }
 
 /** Where the in-app updater is: shown in Settings -> Updates, the notch header and the tray. */

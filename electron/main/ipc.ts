@@ -17,6 +17,7 @@ import { getHistory } from './history/historyService'
 import { readSamples } from './usageSamples'
 import { sendTestAlert } from './alerts'
 import { getUsageState, onUsageSettingsChanged, refreshUsage } from './usageService'
+import * as dictation from './dictation/service'
 
 /**
  * Type-checked registration helper: guarantees the handler's return matches the
@@ -101,6 +102,7 @@ export function registerIpc(): void {
       repositionWindow()
       popUpAndRetract(1500)
     }
+    if (patch.dictation !== undefined) void dictation.applySettings()
     if (patch.disabledProviders !== undefined || patch.usageRefreshMinutes !== undefined) {
       onUsageSettingsChanged()
     }
@@ -123,6 +125,14 @@ export function registerIpc(): void {
 
   handle('history:get', (days) => getHistory(days))
   handle('usage:samples', (provider, windowId, since) => readSamples(String(provider), String(windowId), Number(since) || 0))
+
+  handle('dictation:models', () => dictation.listModels())
+  handle('dictation:model-download', (modelId, quant) => dictation.downloadModel(String(modelId), quant))
+  handle('dictation:model-cancel', () => dictation.cancelDownload())
+  handle('dictation:model-remove', (modelId, quant) => dictation.removeModelFiles(String(modelId), quant))
+  handle('dictation:model-import', () => dictation.importModelDialog())
+  handle('dictation:status', () => dictation.status())
+  handle('dictation:devices', () => dictation.listDevices())
 
   handle('displays:list', () => {
     return getDisplayListOptions()

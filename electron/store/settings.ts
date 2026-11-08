@@ -1,43 +1,45 @@
 /**
  * Settings persistence.
  *
- * Settings are small (a single flat object) so a plain JSON file is plenty. Files
- * written by older versions (or by hand) are sanitised on load: unknown keys are
- * dropped and every field falls back to its default if missing or the wrong type.
+ * Settings are small (a single object) so a plain JSON file is plenty. The safety rules (never overwrite a
+ * file we could not read, back up invalid fields once, atomic writes) live in settingsFile.ts.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { sanitize } from '../../shared/settingsSanitize'
-import { DEFAULT_SETTINGS, type Settings } from '../../shared/types'
+import type { Settings } from '../../shared/types'
 import { PATHS } from './paths'
+import { readSettingsFile, writeSettingsFile, type LoadedSettings } from './settingsFile'
 
+let loaded: LoadedSettings | null = null
 let cache: Settings | null = null
 
-export function loadSettings(): Settings {
-  if (cache) return cache
-  let file: Partial<Record<keyof Settings, unknown>> = {}
-  try {
-    if (existsSync(PATHS.settingsFile())) {
-      const parsed: unknown = JSON.parse(readFileSync(PATHS.settingsFile(), 'utf8'))
-      if (typeof parsed === 'object' && parsed !== null) file = parsed as typeof file
-    }
-  } catch {
-    file = {}
+function ensure(): LoadedSettings {
+  if (!loaded) {
+    loaded = readSettingsFile(PATHS.settingsFile())
+    cache = loaded.settings
   }
-  cache = sanitize({ ...DEFAULT_SETTINGS }, file)
-  return cache
+  return loaded
+}
+
+export function loadSettings(): Settings {
+  ensure()
+  return cache as Settings
 }
 
 export function saveSettings(patch: Partial<Settings>): Settings {
-  const next = sanitize(loadSettings(), patch)
+  const state = ensure()
+  const next = sanitize(cache as Settings, patch)
   cache = next
-  try {
-    writeFileSync(PATHS.settingsFile(), JSON.stringify(next, null, 2), 'utf8')
-  } catch {
-    /* non-fatal; settings stay in memory */
-  }
+  writeSettingsFile(PATHS.settingsFile(), next, state)
   return next
 }
 
+/** Why settings could not be loaded, for a one-time notice. 'ok' and 'missing' need none. */
+export function settingsLoadProblem(): { status: LoadedSettings['status']; saveBlocked: boolean } {
+  const s = ensure()
+  return { status: s.status, saveBlocked: s.saveBlocked }
+}
+
 export function resetSettingsCache(): void {
+  loaded = null
   cache = null
 }

@@ -269,3 +269,55 @@ describe('EngineSupervisor failures', () => {
     expect(workers[0].killed).toBe(true)
   })
 })
+
+describe('EngineSupervisor devices and idle setting', () => {
+  const devs = [{ id: 'gpu0', name: 'Vulkan0', description: 'RTX', kind: 'gpu' as const, memoryFree: 1 }]
+  const probeBehavior: Behavior = (msg, w) => {
+    if (msg.type === 'devices') w.reply({ id: msg.id, ok: true, result: devs })
+  }
+
+  it('probes devices with a short-lived worker that is stopped afterwards', async () => {
+    const { sup, workers } = setup([probeBehavior])
+    expect(await sup.devices()).toEqual(devs)
+    expect(workers).toHaveLength(1)
+    expect(workers[0].killed).toBe(true)
+    expect(sup.running).toBe(false)
+  })
+
+  it('reuses the running worker for the probe', async () => {
+    const both: Behavior = (msg, w) => (msg.type === 'devices' ? probeBehavior(msg, w) : happy(msg, w))
+    const { sup, workers } = setup([both])
+    await sup.ensureReady()
+    expect(await sup.devices()).toEqual(devs)
+    expect(workers).toHaveLength(1)
+    expect(workers[0].killed).toBe(false)
+  })
+
+  it('a crashing probe rejects instead of hanging', async () => {
+    const die: Behavior = (msg, w) => {
+      if (msg.type === 'devices') w.crash(3)
+    }
+    const { sup } = setup([die])
+    await expect(sup.devices()).rejects.toMatchObject({ kind: 'crashed' })
+  })
+
+  it('a hung probe times out', async () => {
+    const hang: Behavior = () => {}
+    const { sup, workers } = setup([hang])
+    const p = sup.devices()
+    const assertion = expect(p).rejects.toMatchObject({ kind: 'timeout' })
+    await vi.advanceTimersByTimeAsync(61_000)
+    await assertion
+    expect(workers[0].killed).toBe(true)
+  })
+
+  it('idle time 0 means the engine never exits on idle', async () => {
+    const { sup, workers } = setup([], { idleMs: 0 })
+    await sup.transcribe(pcm)
+    vi.advanceTimersByTime(24 * 3600_000)
+    expect(workers[0].killed).toBe(false)
+    sup.setIdleMs(1000)
+    vi.advanceTimersByTime(1001)
+    expect(workers[0].killed).toBe(true)
+  })
+})

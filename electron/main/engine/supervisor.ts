@@ -10,7 +10,7 @@
  * It does not import Electron: the worker is created through an injected `spawn`, so the
  * whole thing is unit-tested with a fake worker.
  */
-import type { EngineBackend, LoadSpec, LoadedInfo, ToMain, ToWorker } from '../../../shared/dictation/engineProtocol'
+import type { DeviceInfo, EngineBackend, LoadSpec, LoadedInfo, ToMain, ToWorker } from '../../../shared/dictation/engineProtocol'
 
 export interface WorkerHandle {
   post(msg: ToWorker): void
@@ -72,10 +72,10 @@ export class EngineSupervisor {
   private ready: Promise<LoadedInfo> | null = null
   private textCbs = new Set<(session: number, full: string) => void>()
   private eventCbs = new Set<(e: EngineEvent) => void>()
-  private readonly idleMs: number
+  private idleMs: number
 
   constructor(private readonly opts: SupervisorOptions) {
-    this.idleMs = opts.idleMs ?? 5 * 60_000
+    this.idleMs = opts.idleMs && opts.idleMs > 0 ? opts.idleMs : opts.idleMs === 0 ? Number.POSITIVE_INFINITY : 5 * 60_000
     this.forceCpu = opts.forceCpu ?? false
   }
 
@@ -98,6 +98,12 @@ export class EngineSupervisor {
     return this.forceCpu
   }
 
+  /** Change the idle-exit time (0 or less = never exit on idle). */
+  setIdleMs(ms: number): void {
+    this.idleMs = ms > 0 ? ms : Number.POSITIVE_INFINITY
+    this.touch()
+  }
+
   /** Choose the model. Does not start the worker; the next call that needs it does. */
   configure(spec: LoadSpec): void {
     const changed = !this.spec || this.spec.modelPath !== spec.modelPath || this.spec.backend !== spec.backend
@@ -118,6 +124,31 @@ export class EngineSupervisor {
     })
     this.ready = p
     return p
+  }
+
+  /**
+   * List compute devices. Uses the running worker if there is one; otherwise starts a short-lived
+   * model-less worker and stops it again, so a hung driver cannot hold up dictation (Handy does the same).
+   */
+  async devices(): Promise<DeviceInfo[]> {
+    if (this.worker) return (await this.request({ type: 'devices' }, LOAD_TIMEOUT_MS)) as DeviceInfo[]
+    const probe = this.opts.spawn()
+    return new Promise<DeviceInfo[]>((resolve, reject) => {
+      const timer = setTimeout(() => finish(new EngineError('timeout', 'Device probe timed out')), 60_000)
+      const finish = (r: DeviceInfo[] | EngineError): void => {
+        clearTimeout(timer)
+        probe.kill()
+        if (r instanceof EngineError) reject(r)
+        else resolve(r)
+      }
+      probe.onMessage((m) => {
+        if (!('id' in m) || m.id !== 0) return
+        if (m.ok) finish(m.result as DeviceInfo[])
+        else finish(new EngineError('engine', m.error.message, { name: m.error.name }))
+      })
+      probe.onExit((code) => finish(new EngineError('crashed', `Device probe exited (code ${code ?? 'null'})`)))
+      probe.post({ id: 0, type: 'devices' })
+    })
   }
 
   async transcribe(pcm: Float32Array): Promise<string> {
@@ -306,6 +337,7 @@ export class EngineSupervisor {
   private touch(): void {
     this.clearIdle()
     if (!this.worker || this.activeSession !== null || this.pending.size > 0) return
+    if (!Number.isFinite(this.idleMs)) return
     this.idleTimer = setTimeout(() => {
       if (this.activeSession !== null || this.pending.size > 0) return this.touch()
       this.killWorker('idle')

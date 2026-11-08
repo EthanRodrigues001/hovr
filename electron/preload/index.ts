@@ -39,6 +39,13 @@ const api: EdgeApi = {
   testAlert: () => invoke('alerts:test'),
   getHistory: (days: number) => invoke('history:get', days),
   getSamples: (provider, windowId, since) => invoke('usage:samples', provider, windowId, since),
+  getDictationModels: () => invoke('dictation:models'),
+  downloadDictationModel: (modelId, quant) => invoke('dictation:model-download', modelId, quant),
+  cancelDictationDownload: () => invoke('dictation:model-cancel'),
+  removeDictationModel: (modelId, quant) => invoke('dictation:model-remove', modelId, quant),
+  importDictationModel: () => invoke('dictation:model-import'),
+  getDictationStatus: () => invoke('dictation:status'),
+  getDictationDevices: () => invoke('dictation:devices'),
 
   /* Main -> Renderer */
   onUsage: (cb) => on('usage:update', cb),
@@ -47,7 +54,9 @@ const api: EdgeApi = {
   onOpenSettings: (cb) => on('window:open-settings', cb),
   onCursor: (cb) => on('window:cursor', cb),
   onToast: (cb) => on('ui:toast', cb),
-  onUpdateStatus: (cb) => on('app:update-status', cb)
+  onUpdateStatus: (cb) => on('app:update-status', cb),
+  onDictationProgress: (cb) => on('dictation:model-progress', cb),
+  onDictationStatus: (cb) => on('dictation:status-changed', cb)
 }
 
 contextBridge.exposeInMainWorld('edge', api)

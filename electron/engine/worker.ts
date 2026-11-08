@@ -6,7 +6,7 @@
  * One request at a time, in arrival order. The supervisor (electron/main/engine) owns timeouts
  * and restarts; this file only does the work and reports errors.
  */
-import type { ToMain, ToWorker } from '../../shared/dictation/engineProtocol'
+import type { DeviceInfo, ToMain, ToWorker } from '../../shared/dictation/engineProtocol'
 
 interface ParentPort {
   postMessage(message: ToMain): void
@@ -44,6 +44,23 @@ async function closeStream(): Promise<void> {
 
 async function handle(m: ToWorker): Promise<void> {
   switch (m.type) {
+    case 'devices': {
+      try {
+        const lib: Lib = await import('transcribe-cpp')
+        const list = await lib.getAvailableBackendsAsync()
+        const devices: DeviceInfo[] = list.map((d) => ({
+          id: d.deviceId ?? d.name,
+          name: d.name,
+          description: d.description,
+          kind: d.deviceType === 'cpu' ? 'cpu' : d.deviceType === 'igpu' ? 'igpu' : 'gpu',
+          memoryFree: d.memoryFree
+        }))
+        send({ id: m.id, ok: true, result: devices })
+      } catch (e) {
+        send({ id: m.id, ok: false, error: errOf(e) })
+      }
+      return
+    }
     case 'load': {
       const t0 = performance.now()
       try {

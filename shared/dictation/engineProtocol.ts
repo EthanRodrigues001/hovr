@@ -19,7 +19,18 @@ export interface LoadedInfo {
   loadMs: number
 }
 
+export interface DeviceInfo {
+  /** Stable id (PCI bus id) when the backend reports one, else the name. */
+  id: string
+  name: string
+  description: string
+  kind: 'gpu' | 'igpu' | 'cpu'
+  /** Free device memory in bytes, 0 when unreported. */
+  memoryFree: number
+}
+
 export type ToWorker =
+  | { id: number; type: 'devices' }
   | { id: number; type: 'load'; spec: LoadSpec }
   | { id: number; type: 'transcribe'; pcm: Float32Array }
   | { id: number; type: 'streamBegin'; session: number }

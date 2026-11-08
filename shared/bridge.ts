@@ -8,6 +8,8 @@
 import type { Settings, DisplayInfo, UpdateStatus } from './types'
 import type { HistoryReport } from './history'
 import type { UsageState } from './usage'
+import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice } from './dictation/ipcTypes'
+import type { Quant } from './dictation/models'
 
 export interface EdgeApi {
   /* Renderer -> Main */
@@ -25,6 +27,13 @@ export interface EdgeApi {
   testAlert: () => Promise<boolean>
   getHistory: (days: number) => Promise<HistoryReport>
   getSamples: (provider: string, windowId: string, since: number) => Promise<import('./usage').UsageSample[]>
+  getDictationModels: () => Promise<DictationModelRow[]>
+  downloadDictationModel: (modelId: string, quant?: Quant) => Promise<void>
+  cancelDictationDownload: () => Promise<void>
+  removeDictationModel: (modelId: string, quant?: Quant) => Promise<void>
+  importDictationModel: () => Promise<string | null>
+  getDictationStatus: () => Promise<DictationStatus>
+  getDictationDevices: () => Promise<DeviceChoice[]>
 
   /* Main -> Renderer. Each returns an unsubscribe function. */
   onUsage: (cb: (state: UsageState) => void) => () => void
@@ -34,4 +43,6 @@ export interface EdgeApi {
   onCursor: (cb: (data: { x: number; y: number; width: number; height: number }) => void) => () => void
   onToast: (cb: (toast: { id: string; message: string; tone: 'info' | 'error' }) => void) => () => void
   onUpdateStatus: (cb: (status: UpdateStatus) => void) => () => void
+  onDictationProgress: (cb: (p: DictationModelProgress) => void) => () => void
+  onDictationStatus: (cb: (s: DictationStatus) => void) => () => void
 }
