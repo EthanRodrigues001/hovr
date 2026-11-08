@@ -1,8 +1,9 @@
 /**
- * The bottom capsule that streams dictated text: grey while tentative, white once final.
- * Pure display (props in, pixels out) so Settings > Appearance previews the exact same thing the real pill window shows.
+ * The bottom capsule: streams dictated text (grey while tentative, white once final) or shows one short status
+ * (icon + bold title + grey detail), following the approved 07 prototype.
+ * Pure display (props in, pixels out) so Settings > Appearance previews exactly what the real pill window shows.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Background, DictationSettings, PillLayout } from '../../shared/dictation/settings'
 import { createBackground } from '../dictation/ui/background'
 import { bus } from '../dictation/ui/levelBus'
@@ -13,27 +14,104 @@ export interface PillWord {
   final: boolean
 }
 
+export type PillIcon = 'spinner' | 'check' | 'quiet' | 'micoff' | 'x' | 'alert'
+
+export interface PillStatus {
+  icon?: PillIcon
+  title: string
+  detail?: string
+  /** Show the Esc keycap (when the layout asks for it). */
+  esc?: boolean
+  shake?: boolean
+  /** Title scrambles through symbols and resolves left to right (Transcribing). */
+  scramble?: boolean
+}
+
 interface Props {
   words: PillWord[]
+  status?: PillStatus
   layout: PillLayout
   background: Background
   look: Pick<DictationSettings, 'accent' | 'dither'>
   reduceMotion: boolean
-  /** Shown when there are no words yet. */
-  placeholder?: string
-  width?: number
 }
 
 export const PILL_H = 34
 
-/** Half-intensity dither behind the text so it stays readable. */
-function PillBackground({ background, look, reduceMotion, width }: Pick<Props, 'background' | 'look' | 'reduceMotion'> & { width: number }) {
+const GLYPHS = '▒░▓#%@&*+=?/<>'.split('')
+
+function Scramble({ text, still }: { text: string; still: boolean }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (still) return
+    const id = window.setInterval(() => tick((n) => n + 1), 70)
+    return () => window.clearInterval(id)
+  }, [still])
+  const p = still ? 1 : Math.min(1, ((performance.now() / 1000) % 3) / 1.5)
+  return <>{[...text].map((c, i) => (i < p * text.length ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('')}</>
+}
+
+const S = { fill: 'none', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
+function Icon({ kind }: { kind: PillIcon }): ReactNode {
+  switch (kind) {
+    case 'spinner':
+      return (
+        <svg className="pi dsp" viewBox="0 0 16 16">
+          {Array.from({ length: 8 }, (_, i) => {
+            const a = (i * Math.PI) / 4
+            return <circle key={i} cx={8 + 5.3 * Math.sin(a)} cy={8 - 5.3 * Math.cos(a)} r="1.25" fill="#8ab4ff" style={{ animationDelay: `${(-0.9 + i * 0.1125).toFixed(3)}s` }} />
+          })}
+        </svg>
+      )
+    case 'check':
+      return (
+        <svg className="pi ckd" viewBox="0 0 16 16" stroke="#6ee7a0" {...S}>
+          <circle cx="8" cy="8" r="6.4" />
+          <path className="c" d="M5.2 8.2l2 2 3.6-4" />
+        </svg>
+      )
+    case 'quiet':
+      return (
+        <svg className="pi fl" viewBox="0 0 16 16" stroke="#ffc46b" strokeWidth="2" strokeLinecap="round" fill="none">
+          {[2.5, 5.25, 8, 10.75, 13.5].map((x) => (
+            <path key={x} d={`M${x} 8v.01`} />
+          ))}
+        </svg>
+      )
+    case 'micoff':
+      return (
+        <svg className="pi" viewBox="0 0 16 16" stroke="#ff7a7a" {...S}>
+          <rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" />
+          <path d="M3 7.75a5 5 0 008.2 3.8M8 12.75v1.75M2.5 2.5l11 11" />
+        </svg>
+      )
+    case 'x':
+      return (
+        <svg className="pi" viewBox="0 0 16 16" stroke="#9a9a9a" {...S}>
+          <circle cx="8" cy="8" r="6.4" />
+          <path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" />
+        </svg>
+      )
+    case 'alert':
+      return (
+        <svg className="pi" viewBox="0 0 16 16" stroke="#ff7a7a" {...S}>
+          <circle cx="8" cy="8" r="6.4" />
+          <path d="M8 4.8v3.8M8 11.2v.01" />
+        </svg>
+      )
+  }
+}
+
+/** Half-intensity dither behind the content so it stays readable. Follows the pill's own size. */
+function PillBackground({ host, background, look, reduceMotion }: Pick<Props, 'background' | 'look' | 'reduceMotion'> & { host: React.RefObject<HTMLDivElement | null> }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const cfg = useRef({ background, look, reduceMotion })
   cfg.current = { background, look, reduceMotion }
   useEffect(() => {
-    const ctx = ref.current?.getContext('2d')
-    if (!ctx) return
+    const cv = ref.current
+    const ctx = cv?.getContext('2d')
+    if (!cv || !ctx) return
     const bg = createBackground()
     let raf = 0
     let last = 0
@@ -42,12 +120,18 @@ function PillBackground({ background, look, reduceMotion, width }: Pick<Props, '
       raf = requestAnimationFrame(frame)
       if (now - last < 1000 / 24) return
       last = now
+      const w = Math.round(host.current?.offsetWidth ?? 0)
+      if (w < 20) return
+      if (cv.width !== w || cv.height !== PILL_H) {
+        cv.width = w
+        cv.height = PILL_H
+      }
       const c = cfg.current
       bg.draw(ctx, {
-        w: width,
+        w,
         h: PILL_H,
         t: c.reduceMotion ? 0 : (now - start) / 1000,
-        level: c.reduceMotion ? 0.2 : Math.max(0.15, bus.level),
+        level: c.reduceMotion ? 0.2 : Math.max(0.2, bus.level),
         color: hexToRgb(ACCENT_HEX[c.look.accent]),
         intensity: 0.5,
         dither: c.look.dither,
@@ -56,18 +140,18 @@ function PillBackground({ background, look, reduceMotion, width }: Pick<Props, '
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [width])
-  return <canvas ref={ref} className="pill-bg" width={width} height={PILL_H} />
+  }, [host])
+  return <canvas ref={ref} className="pill-bg" width={360} height={PILL_H} />
 }
 
-export function DictationPill({ words, layout, background, look, reduceMotion, placeholder = 'Listening', width = 360 }: Props) {
+export function DictationPill({ words, status, layout, background, look, reduceMotion }: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const streaming = words.length > 0
   return (
-    <div className="dpill" style={{ width }}>
-      {background !== 'none' && <PillBackground background={background} look={look} reduceMotion={reduceMotion} width={width} />}
-      <div className="dpill-text">
-        {words.length === 0 ? (
-          <span className="dw dw-hint">{placeholder}</span>
-        ) : (
+    <div ref={host} className={`dpill ${streaming ? 'dpill-stream' : ''}`}>
+      {background !== 'none' && <PillBackground host={host} background={background} look={look} reduceMotion={reduceMotion} />}
+      {streaming ? (
+        <div className="dpill-text">
           <span className="dpill-run">
             {words.map((w, i) => (
               <span key={i} className={`dw ${w.final ? 'dw-final' : 'dw-tent'}`}>
@@ -75,9 +159,17 @@ export function DictationPill({ words, layout, background, look, reduceMotion, p
               </span>
             ))}
           </span>
-        )}
-      </div>
-      {layout === 'escHint' && <kbd className="dpill-esc">Esc</kbd>}
+        </div>
+      ) : (
+        status && (
+          <>
+            {status.icon && <Icon kind={status.icon} />}
+            <span className={`dt ${status.shake && !reduceMotion ? 'shake' : ''}`}>{status.scramble ? <Scramble text={status.title} still={reduceMotion} /> : status.title}</span>
+            {status.detail && <span className="dd">{status.detail}</span>}
+          </>
+        )
+      )}
+      {layout === 'escHint' && (streaming || status?.esc) && <kbd className="dpill-esc">Esc</kbd>}
     </div>
   )
 }

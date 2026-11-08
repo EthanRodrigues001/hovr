@@ -82,7 +82,7 @@ export const DEFAULT_DICTATION: DictationSettings = {
   notchBackground: 'contours',
   dither: 'bayer4',
   pillLayout: 'text',
-  pillBackground: 'none',
+  pillBackground: 'contours',
   baseBackground: 'none'
 }
 

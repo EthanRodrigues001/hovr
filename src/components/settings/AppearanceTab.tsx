@@ -13,7 +13,7 @@ import { ACCENT_HEX, hexToRgb } from '../../dictation/ui/palette'
 import { PROVIDER_META } from '../../lib/providers'
 import { useStore } from '../../store/appStore'
 import { DICT_NOTCH, DictationNotch } from '../DictationNotch'
-import { DictationPill, type PillWord } from '../DictationPill'
+import { DictationPill, type PillStatus, type PillWord } from '../DictationPill'
 import { IdleBackground } from '../IdleBackground'
 import { CollapsedPill, collapsedWidthFor, useChips } from '../Notch'
 import { ProviderPicker } from '../ProviderPicker'
@@ -151,11 +151,19 @@ export function AppearanceTab() {
   const d = settings.dictation
   const set = (change: Partial<DictationSettings>): void => void patch({ dictation: { ...d, ...change } })
 
-  const [state, setState] = useState<PreviewState>('recording')
+  const [state, setState] = useState<PreviewState>(() => (new URLSearchParams(location.search).get('pstate') as PreviewState | null) ?? 'recording')
   const [replay, setReplay] = useState(0)
   useFakeVoice()
   const words = useReplayWords(replay)
   const pillWords = state === 'recording' ? words : state === 'transcribing' ? words.map((w) => ({ ...w, final: true })) : []
+  const pillStatus: PillStatus =
+    state === 'done'
+      ? { icon: 'check', title: 'Pasted into VS Code', detail: '14 words' }
+      : state === 'failed'
+        ? { icon: 'quiet', title: "Didn't catch that", detail: 'move closer', shake: true }
+        : state === 'transcribing'
+          ? { icon: 'spinner', title: 'Transcribing', scramble: true }
+          : { title: 'Listening', detail: 'say something', esc: true }
 
   const chips = useChips()
   const loaded = useStore((s) => s.providers.length > 0)
@@ -197,7 +205,7 @@ export function AppearanceTab() {
             background={d.pillBackground}
             look={d}
             reduceMotion={settings.reduceMotion}
-            placeholder={state === 'transcribing' ? 'Transcribing' : state === 'done' ? 'Pasted into VS Code' : state === 'failed' ? "Didn't catch that" : 'Listening'}
+            status={pillStatus}
           />
         </div>
         <div className="ap-controls">
