@@ -1,0 +1,37 @@
+/**
+ * Optional dither background behind the everyday (collapsed) notch. Anchored top-left like the dictation one.
+ * Kept cheap: a slow 6 fps drift, a single still frame with reduced motion, nothing at all when set to None.
+ */
+import { useEffect, useRef } from 'react'
+import type { Background, DictationSettings } from '../../shared/dictation/settings'
+import { createBackground } from '../dictation/ui/background'
+import { ACCENT_HEX, hexToRgb } from '../dictation/ui/palette'
+
+export const IDLE_W = 320
+export const IDLE_H = 34
+
+interface Props {
+  kind: Background
+  look: Pick<DictationSettings, 'accent' | 'dither'>
+  reduceMotion: boolean
+}
+
+export function IdleBackground({ kind, look, reduceMotion }: Props) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
+    ctx.clearRect(0, 0, IDLE_W, IDLE_H)
+    if (kind === 'none') return
+    const bg = createBackground()
+    const draw = (t: number): void =>
+      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: 0.12, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.5, dither: look.dither, kind })
+    draw(0)
+    if (reduceMotion) return
+    const start = performance.now()
+    const id = window.setInterval(() => draw((performance.now() - start) / 1000), 1000 / 6)
+    return () => window.clearInterval(id)
+  }, [kind, look.accent, look.dither, reduceMotion])
+  if (kind === 'none') return null
+  return <canvas ref={ref} className="idle-bg" width={IDLE_W} height={IDLE_H} aria-hidden />
+}

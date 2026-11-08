@@ -1,16 +1,22 @@
 /**
- * Settings > Appearance: how dictation looks. A live preview of the real notch and pill reacting to a simulated
- * voice sits on top, so every choice below can be judged as you pick it.
+ * Settings > Appearance: how the notch and the dictation pill look. A live preview sits on top (always on a dark
+ * backdrop, so it is easy to see) and every choice below is a visual card you can click.
  */
 import { useEffect, useRef, useState } from 'react'
+import type { CollapsedStyle } from '../../../shared/types'
+import type { ProviderId } from '../../../shared/usage'
 import type { Accent, Background, DictationSettings, DitherMethod, NotchAnimation, PillLayout } from '../../../shared/dictation/settings'
-import { createAnimation, applyTaper } from '../../dictation/ui/anim'
+import { applyTaper, createAnimation } from '../../dictation/ui/anim'
 import { createBackground } from '../../dictation/ui/background'
 import { bus } from '../../dictation/ui/levelBus'
 import { ACCENT_HEX, hexToRgb } from '../../dictation/ui/palette'
+import { PROVIDER_META } from '../../lib/providers'
 import { useStore } from '../../store/appStore'
 import { DICT_NOTCH, DictationNotch } from '../DictationNotch'
 import { DictationPill, type PillWord } from '../DictationPill'
+import { IdleBackground } from '../IdleBackground'
+import { CollapsedPill, collapsedWidthFor, useChips } from '../Notch'
+import { ProviderPicker } from '../ProviderPicker'
 import { Row, Segmented } from '../ui'
 
 const ANIMS: ReadonlyArray<{ id: NotchAnimation; label: string }> = [
@@ -35,20 +41,13 @@ const DITHERS: ReadonlyArray<{ value: DitherMethod; label: string }> = [
 ]
 const ACCENT_LIST = Object.keys(ACCENT_HEX) as Accent[]
 
-type PreviewState = 'recording' | 'transcribing' | 'done' | 'failed'
-type Wallpaper = 'dark' | 'colour' | 'light'
-const WALL: Record<Wallpaper, string> = {
-  dark: '#1b1b1d',
-  colour: 'linear-gradient(135deg,#3a2f6b,#1f6f8b 55%,#e07a5f)',
-  light: '#dcdcdf'
-}
+type PreviewState = 'idle' | 'recording' | 'transcribing' | 'done' | 'failed'
 
 const SAMPLE = 'Okay so the plan is to ship the dictation update on Friday and then look at the pill'.split(' ')
 
 /** Simulated voice for the preview (only while this tab is open). */
-function useFakeVoice(active: boolean): void {
+function useFakeVoice(): void {
   useEffect(() => {
-    if (!active) return
     const id = window.setInterval(() => {
       const t = performance.now() / 1000
       bus.target = Math.max(0, Math.sin(t * 5.1) * Math.sin(t * 1.3) * 0.5 + 0.45)
@@ -57,7 +56,7 @@ function useFakeVoice(active: boolean): void {
       window.clearInterval(id)
       bus.target = 0
     }
-  }, [active])
+  }, [])
 }
 
 /** Words arrive one by one; each turns white once two more have followed (same idea as the real tracker). */
@@ -68,17 +67,18 @@ function useReplayWords(replayKey: number): PillWord[] {
     let i = 0
     const id = window.setInterval(() => {
       i += 1
-      if (i > SAMPLE.length + 3) i = 0 // loop with a short pause
+      if (i > SAMPLE.length + 3) i = 0
       setN(Math.min(i, SAMPLE.length))
     }, 330)
     return () => window.clearInterval(id)
   }, [replayKey])
-  const shown = SAMPLE.slice(0, n)
-  return shown.map((text, idx) => ({ text, final: idx < n - 2 || n === SAMPLE.length })).slice(-9)
+  return SAMPLE.slice(0, n)
+    .map((text, idx) => ({ text, final: idx < n - 2 || n === SAMPLE.length }))
+    .slice(-9)
 }
 
 /** A small looping canvas used by the option cards. */
-function Swatch({ draw, w, h, active }: { draw: (ctx: CanvasRenderingContext2D, t: number) => void; w: number; h: number; active: boolean }) {
+function Swatch({ draw, w, h }: { draw: (ctx: CanvasRenderingContext2D, t: number) => void; w: number; h: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const fn = useRef(draw)
   fn.current = draw
@@ -97,7 +97,7 @@ function Swatch({ draw, w, h, active }: { draw: (ctx: CanvasRenderingContext2D, 
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
   }, [])
-  return <canvas ref={ref} width={w} height={h} className={`ap-canvas ${active ? 'on' : ''}`} />
+  return <canvas ref={ref} width={w} height={h} className="ap-canvas" />
 }
 
 function AnimCard({ id, label, on, accent, onPick }: { id: NotchAnimation; label: string; on: boolean; accent: Accent; onPick: () => void }) {
@@ -108,11 +108,9 @@ function AnimCard({ id, label, on, accent, onPick }: { id: NotchAnimation; label
       <Swatch
         w={92}
         h={26}
-        active={on}
         draw={(ctx, t) => {
           ctx.clearRect(0, 0, 92, 26)
-          const level = 0.5 + 0.4 * Math.sin(t * 2.3)
-          anim.current.draw(ctx, { w: 92, h: 26, t, level, color, mode: 'recording' })
+          anim.current.draw(ctx, { w: 92, h: 26, t, level: 0.5 + 0.4 * Math.sin(t * 2.3), color, mode: 'recording' })
           applyTaper(ctx, 92, 26)
         }}
       />
@@ -128,14 +126,22 @@ function BgCard({ id, label, on, look, onPick }: { id: Background; label: string
       <Swatch
         w={92}
         h={34}
-        active={on}
-        draw={(ctx, t) => {
-          const level = 0.5 + 0.4 * Math.sin(t * 2.3)
-          bg.current.draw(ctx, { w: 92, h: 34, t, level, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.8, dither: look.dither, kind: id })
-        }}
+        draw={(ctx, t) =>
+          bg.current.draw(ctx, { w: 92, h: 34, t, level: 0.5 + 0.4 * Math.sin(t * 2.3), color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.8, dither: look.dither, kind: id })
+        }
       />
       <span>{label}</span>
     </button>
+  )
+}
+
+function BackgroundGrid({ value, look, onPick }: { value: Background; look: DictationSettings; onPick: (b: Background) => void }) {
+  return (
+    <div className="ap-grid">
+      {BGS.map((b) => (
+        <BgCard key={b.id} id={b.id} label={b.label} on={value === b.id} look={look} onPick={() => onPick(b.id)} />
+      ))}
+    </div>
   )
 }
 
@@ -146,26 +152,45 @@ export function AppearanceTab() {
   const set = (change: Partial<DictationSettings>): void => void patch({ dictation: { ...d, ...change } })
 
   const [state, setState] = useState<PreviewState>('recording')
-  const [wall, setWall] = useState<Wallpaper>('dark')
   const [replay, setReplay] = useState(0)
-  useFakeVoice(true)
+  useFakeVoice()
   const words = useReplayWords(replay)
   const pillWords = state === 'recording' ? words : state === 'transcribing' ? words.map((w) => ({ ...w, final: true })) : []
+
+  const chips = useChips()
+  const loaded = useStore((s) => s.providers.length > 0)
+  const providers = useStore((s) => s.providers)
+  const pillable = providers.filter((p) => p.enabled && p.installed && p.supportsLimits)
+  const hidden = new Set(settings.pillHidden as ProviderId[])
+  const togglePill = (id: ProviderId): void => {
+    const next = new Set(hidden)
+    if (next.has(id)) next.delete(id)
+    else if (pillable.filter((p) => !next.has(p.id)).length > 1) next.add(id) // keep at least one on
+    void patch({ pillHidden: [...next] })
+  }
+  const idleW = collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)
 
   return (
     <div className="tab-body">
       <div className="tab-head">
         <div>
           <h2>Appearance</h2>
-          <p className="muted">How dictation looks in the notch and the pill. The preview reacts to a simulated voice.</p>
+          <p className="muted">How the notch and the dictation pill look. The preview reacts to a simulated voice.</p>
         </div>
       </div>
 
-      <div className="ap-preview" style={{ background: WALL[wall] }}>
-        <div className="ap-notch" style={{ width: DICT_NOTCH.width, height: DICT_NOTCH.height }}>
-          <DictationNotch mode={state} look={d} reduceMotion={settings.reduceMotion} />
-        </div>
-        <div className="ap-pillrow">
+      <div className="ap-preview">
+        {state === 'idle' ? (
+          <div className="ap-idle" style={{ width: idleW }}>
+            <IdleBackground kind={d.baseBackground} look={d} reduceMotion={settings.reduceMotion} />
+            <CollapsedPill chips={chips} style={settings.collapsedStyle} />
+          </div>
+        ) : (
+          <div className="ap-notch" style={{ width: DICT_NOTCH.width, height: DICT_NOTCH.height }}>
+            <DictationNotch mode={state} look={d} reduceMotion={settings.reduceMotion} />
+          </div>
+        )}
+        <div className="ap-pillrow" style={{ visibility: state === 'idle' ? 'hidden' : 'visible' }}>
           <DictationPill
             words={pillWords}
             layout={d.pillLayout}
@@ -180,19 +205,11 @@ export function AppearanceTab() {
             value={state}
             onChange={setState}
             options={[
+              { value: 'idle', label: 'Idle' },
               { value: 'recording', label: 'Recording' },
               { value: 'transcribing', label: 'Transcribing' },
               { value: 'done', label: 'Done' },
               { value: 'failed', label: 'Failed' }
-            ]}
-          />
-          <Segmented<Wallpaper>
-            value={wall}
-            onChange={setWall}
-            options={[
-              { value: 'dark', label: 'Dark' },
-              { value: 'colour', label: 'Colour' },
-              { value: 'light', label: 'Light' }
             ]}
           />
           <button className="btn btn-ghost" onClick={() => setReplay((n) => n + 1)}>
@@ -201,7 +218,40 @@ export function AppearanceTab() {
         </div>
       </div>
 
-      <h3 className="sgroup">Notch</h3>
+      <h3 className="sgroup">Everyday notch</h3>
+      <Row stack title="Style" hint="What the collapsed notch shows for each tool.">
+        <div className="ap-grid">
+          {(
+            [
+              ['chips', 'Percentages'],
+              ['compact', 'Compact']
+            ] as Array<[CollapsedStyle, string]>
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`ap-card wide ${settings.collapsedStyle === value ? 'on' : ''}`}
+              onClick={() => void patch({ collapsedStyle: value })}
+              aria-pressed={settings.collapsedStyle === value}
+            >
+              <div className="ap-mini">
+                <CollapsedPill chips={chips} style={value} />
+              </div>
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </Row>
+      {pillable.length > 1 && (
+        <Row stack title="Tools in the notch" hint="Pick which tools the collapsed notch shows. At least one stays on.">
+          <ProviderPicker items={pillable.map((p) => ({ id: p.id, name: PROVIDER_META[p.id].short }))} hidden={hidden} onToggle={togglePill} allLabel="All tools" />
+        </Row>
+      )}
+      <Row stack title="Background" hint="A dithered pattern in the top-left corner of the everyday notch.">
+        <BackgroundGrid value={d.baseBackground} look={d} onPick={(baseBackground) => set({ baseBackground })} />
+      </Row>
+
+      <h3 className="sgroup">While dictating</h3>
       <Row stack title="Animation" hint="Plays in the notch while you speak.">
         <div className="ap-grid">
           {ANIMS.map((a) => (
@@ -209,7 +259,7 @@ export function AppearanceTab() {
           ))}
         </div>
       </Row>
-      <Row title="Accent colour" hint="Tints the animation and the background.">
+      <Row title="Accent colour" hint="Tints the animation and every background.">
         <div className="ap-swatches">
           {ACCENT_LIST.map((a) => (
             <button
@@ -225,19 +275,13 @@ export function AppearanceTab() {
           ))}
         </div>
       </Row>
-      <Row stack title="Notch background" hint="A dithered pattern that grows from the corner.">
-        <div className="ap-grid">
-          {BGS.map((b) => (
-            <BgCard key={b.id} id={b.id} label={b.label} on={d.notchBackground === b.id} look={d} onPick={() => set({ notchBackground: b.id })} />
-          ))}
-        </div>
+      <Row stack title="Background" hint="For the notch and the pill while dictating (the pill shows it at half strength).">
+        <BackgroundGrid value={d.notchBackground} look={d} onPick={(b) => set({ notchBackground: b, pillBackground: b })} />
       </Row>
-      <Row title="Dither style" hint="How the background pattern is built.">
+      <Row title="Dither style" hint="How every background pattern is built.">
         <Segmented<DitherMethod> value={d.dither} onChange={(dither) => set({ dither })} options={DITHERS} />
       </Row>
-
-      <h3 className="sgroup">Pill</h3>
-      <Row title="Layout" hint="Just the words, or the words with an Esc hint.">
+      <Row title="Pill layout" hint="Just the words, or the words with an Esc hint.">
         <Segmented<PillLayout>
           value={d.pillLayout}
           onChange={(pillLayout) => set({ pillLayout })}
@@ -246,13 +290,6 @@ export function AppearanceTab() {
             { value: 'escHint', label: 'Esc hint' }
           ]}
         />
-      </Row>
-      <Row stack title="Pill background" hint="Drawn at half strength so the text stays readable.">
-        <div className="ap-grid">
-          {BGS.map((b) => (
-            <BgCard key={b.id} id={b.id} label={b.label} on={d.pillBackground === b.id} look={d} onPick={() => set({ pillBackground: b.id })} />
-          ))}
-        </div>
       </Row>
     </div>
   )

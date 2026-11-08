@@ -54,6 +54,8 @@ export interface DictationSettings {
   dither: DitherMethod
   pillLayout: PillLayout
   pillBackground: Background
+  /** Dither background behind the everyday (collapsed) notch. */
+  baseBackground: Background
 }
 
 export const DEFAULT_DICTATION: DictationSettings = {
@@ -80,7 +82,8 @@ export const DEFAULT_DICTATION: DictationSettings = {
   notchBackground: 'contours',
   dither: 'bayer4',
   pillLayout: 'text',
-  pillBackground: 'none'
+  pillBackground: 'none',
+  baseBackground: 'none'
 }
 
 export const MAX_VOCABULARY = 200
@@ -169,6 +172,7 @@ export function sanitizeDictation(base: DictationSettings, input: unknown): Dict
     notchBackground: oneOf('notchBackground', BACKGROUNDS),
     dither: oneOf('dither', DITHERS),
     pillLayout: oneOf('pillLayout', LAYOUTS),
-    pillBackground: oneOf('pillBackground', BACKGROUNDS)
+    pillBackground: oneOf('pillBackground', BACKGROUNDS),
+    baseBackground: oneOf('baseBackground', BACKGROUNDS)
   }
 }

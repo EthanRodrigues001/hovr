@@ -1217,3 +1217,51 @@ kbd {
   margin-left: auto;
   margin-right: auto;
 }
+
+.idle-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 34px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.ap-idle {
+  position: relative;
+  background: #000;
+  height: 34px;
+  border-radius: 0 0 17px 17px;
+  overflow: hidden;
+  flex: none;
+}
+.ap-idle .pill {
+  position: relative;
+}
+.ap-mini {
+  position: relative;
+  background: #000;
+  height: 34px;
+  min-width: 150px;
+  border-radius: 17px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ap-mini .pill {
+  gap: 10px;
+  padding: 0 12px;
+  transform: scale(0.9);
+}
+.ap-card.wide {
+  padding: 8px 10px;
+}
+
+.ap-preview {
+  background: #26262a;
+  padding-top: 0;
+}
+.srow.stack .srow-ctl {
+  justify-content: flex-start;
+}

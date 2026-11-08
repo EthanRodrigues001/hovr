@@ -2,13 +2,10 @@
  * General tab: how the notch looks and behaves. Everything applies immediately.
  */
 import { useEffect, useState } from 'react'
-import type { CollapsedStyle, DisplayInfo } from '../../../shared/types'
-import type { ProviderId } from '../../../shared/usage'
+import type { DisplayInfo } from '../../../shared/types'
 import { edge } from '../../lib/edge'
 import { useStore } from '../../store/appStore'
 import { Row, Segmented, Switch } from '../ui'
-import { ProviderPicker } from '../ProviderPicker'
-import { PROVIDER_META } from '../../lib/providers'
 
 const INTERVALS = [1, 5, 10, 15, 30] as const
 
@@ -22,48 +19,17 @@ export function GeneralTab() {
   }, [])
 
   const current = displays.find((d) => d.isCurrent)
-  const providers = useStore((s) => s.providers)
-  const pillable = providers.filter((p) => p.enabled && p.installed && p.supportsLimits)
-  const hidden = new Set(settings.pillHidden as ProviderId[])
-  const togglePill = (id: ProviderId) => {
-    const next = new Set(hidden)
-    if (next.has(id)) next.delete(id)
-    else if (pillable.filter((p) => !next.has(p.id)).length > 1) next.add(id) // keep at least one on
-    void patch({ pillHidden: [...next] })
-  }
 
   return (
     <div className="tab-body">
       <div className="tab-head">
         <div>
           <h2>General</h2>
-          <p className="muted">How the notch looks and behaves.</p>
+          <p className="muted">How the notch behaves. Its look is in Appearance.</p>
         </div>
       </div>
 
       <h3 className="sgroup">Notch</h3>
-      <Row title="Collapsed notch" hint="Percentages beside each ring, or just the number inside it.">
-        <Segmented<CollapsedStyle>
-          value={settings.collapsedStyle}
-          onChange={(collapsedStyle) => void patch({ collapsedStyle })}
-          options={[
-            { value: 'chips', label: 'Percentages' },
-            { value: 'compact', label: 'Compact' }
-          ]}
-        />
-      </Row>
-
-      {pillable.length > 1 && (
-        <Row title="Tools in the notch" hint="Pick which tools the collapsed notch shows, one or all. At least one stays on.">
-          <ProviderPicker
-            items={pillable.map((p) => ({ id: p.id, name: PROVIDER_META[p.id].short }))}
-            hidden={hidden}
-            onToggle={togglePill}
-            allLabel="All tools"
-          />
-        </Row>
-      )}
-
       <Row title="Ignore hover in fullscreen" hint="Never pop up over games or fullscreen video.">
         <Switch
           checked={settings.suppressInFullscreen}

@@ -17,6 +17,7 @@ import { remainingTone } from '../lib/providers'
 import { useStore } from '../store/appStore'
 import { Logo } from './Logo'
 import { ProviderRing } from './ProviderRing'
+import { IdleBackground } from './IdleBackground'
 import { DICT_NOTCH, DictationNotch } from './DictationNotch'
 import { ScrollArea } from './ScrollArea'
 import { SettingsSheet } from './SettingsSheet'
@@ -29,13 +30,13 @@ const HEADER_H = 46
 const FOOTER_H = 38
 const MAX_CHIPS = 4
 
-interface Chip {
+export interface Chip {
   status: ProviderStatus
   remaining: number | null
 }
 
 /** Providers that get a chip in the collapsed pill. */
-function useChips(): Chip[] {
+export function useChips(): Chip[] {
   const providers = useStore((s) => s.providers)
   const usage = useStore((s) => s.usage)
   const pillHidden = useStore((s) => s.settings.pillHidden)
@@ -56,7 +57,7 @@ function useChips(): Chip[] {
   }, [providers, usage, pillHidden])
 }
 
-function CollapsedPill({ chips, style }: { chips: Chip[]; style: 'chips' | 'compact' }) {
+export function CollapsedPill({ chips, style }: { chips: Chip[]; style: 'chips' | 'compact' }) {
   const loaded = useStore((s) => s.providers.length > 0)
   if (chips.length === 0) {
     return (
@@ -93,7 +94,7 @@ function CollapsedPill({ chips, style }: { chips: Chip[]; style: 'chips' | 'comp
   )
 }
 
-function collapsedWidthFor(count: number, style: 'chips' | 'compact', loaded: boolean): number {
+export function collapsedWidthFor(count: number, style: 'chips' | 'compact', loaded: boolean): number {
   if (count === 0) return loaded ? 168 : 110
   const per = style === 'chips' ? 62 : 34
   return Math.min(NOTCH.collapsedWidth + 40, 28 + Math.min(count, MAX_CHIPS) * per + (count > MAX_CHIPS ? 26 : 0))
@@ -246,6 +247,7 @@ export function Notch() {
             )}
             {!open && !dictating && (
               <motion.div key="collapsed" className="layer layer-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
+                <IdleBackground kind={settings.dictation.baseBackground} look={settings.dictation} reduceMotion={settings.reduceMotion} />
                 <CollapsedPill chips={chips} style={settings.collapsedStyle} />
               </motion.div>
             )}
