@@ -60,6 +60,9 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
         level,
         color: stateColor,
         intensity: 1,
+        // While speaking: a fuller pattern in a calmer colour. Transcribing keeps the original strength.
+        pattern: m === 'recording' ? 1.7 : 1,
+        tone: m === 'recording' ? 0.62 : 1,
         dither: lk.dither,
         kind: rm ? 'none' : lk.notchBackground
       })

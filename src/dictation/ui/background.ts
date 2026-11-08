@@ -14,25 +14,23 @@ interface Ring {
 
 export interface BackgroundDrawer {
   /** `intensity` scales the alpha: 1 for the notch, 0.5 for the pill (so text stays readable). */
-  draw(ctx: CanvasRenderingContext2D, o: { w: number; h: number; t: number; level: number; color: RGB; intensity: number; dither: DitherMethod; kind: Background }): void
+  draw(ctx: CanvasRenderingContext2D, o: { w: number; h: number; t: number; level: number; color: RGB; intensity: number; dither: DitherMethod; kind: Background; /** Wider bands that reach further (1 = prototype). */ pattern?: number; /** Colour strength: below 1 is calmer, less vibrant (1 = prototype). */ tone?: number }): void
   reset(): void
 }
 
 const frac = (x: number): number => x - Math.floor(x)
 
 /** Soft contour bands over a drifting height field. u, v are 0..1, `as` is the width/height ratio. */
-function contour(lines: number, thick: number) {
+function contour(lines: number, thick: number, reach = 1.25) {
   return (u: number, v: number, t: number, l: number, as: number): number => {
     const hg = 0.5 + 0.22 * Math.sin(u * as * 0.75 + t * 0.3) + 0.2 * Math.sin(v * 4.2 - t * 0.25 + u * 2.4) + 0.1 * Math.sin(u * as * 2 - v * 3 + t * 0.2)
     const q = frac(hg * lines + l * 0.8)
     const band = Math.max(0, 1 - Math.abs(q - 0.5) / thick)
     const cd = Math.hypot(u * as * 0.5, v) // distance from the top-left corner, in "heights"
-    return Math.pow(band, 0.8) * Math.max(0, 1.25 - cd * 1.05) * (0.85 + 0.35 * l) * 0.85
+    return Math.pow(band, 0.8) * Math.max(0, reach - cd * 1.05) * (0.85 + 0.35 * l) * 0.85
   }
 }
 
-const CONTOURS = contour(5, 0.09)
-const CONTOURS_FINE = contour(9, 0.07)
 
 export function createBackground(): BackgroundDrawer {
   let img: ImageData | null = null
@@ -48,7 +46,10 @@ export function createBackground(): BackgroundDrawer {
       lastDrip = -9
     },
     draw(ctx, o) {
-      const { w, h, t, level, color, intensity, dither, kind } = o
+      const { w, h, t, level, color: base, intensity, dither, kind } = o
+      const pattern = o.pattern ?? 1
+      const tone = o.tone ?? 1
+      const color: RGB = [base[0] * tone, base[1] * tone, base[2] * tone]
       if (kind === 'none' || intensity <= 0) {
         ctx.clearRect(0, 0, w, h)
         return
@@ -85,7 +86,7 @@ export function createBackground(): BackgroundDrawer {
           }
         }
       } else {
-        const f = kind === 'contoursFine' ? CONTOURS_FINE : CONTOURS
+        const f = kind === 'contoursFine' ? contour(9, 0.07 * pattern, 1.25 + (pattern - 1) * 0.9) : contour(5, 0.09 * pattern, 1.25 + (pattern - 1) * 0.9)
         for (let j = 0; j < h; j++) {
           for (let i = 0; i < w; i++) field[j * w + i] = f(i / (w - 1), j / (h - 1), t, level, as)
         }
