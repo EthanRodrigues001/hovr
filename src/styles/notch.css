@@ -1265,3 +1265,13 @@ kbd {
 .srow.stack .srow-ctl {
   justify-content: flex-start;
 }
+
+/* ---------- pill window root ---------- */
+.pill-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}

@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './dev/mock' // dev-only visual harness (no-op unless ?mock=1)
 import App from './App'
+import PillApp from './PillApp'
 
 // Stylesheet order matters: tokens first, then globals, then the notch.
 import './styles/tokens.css'
@@ -15,6 +16,6 @@ if (!container) throw new Error('#root element not found')
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    {new URLSearchParams(location.search).get('pill') === '1' ? <PillApp /> : <App />}
   </StrictMode>
 )

@@ -21,6 +21,7 @@ import { spawnEngineWorker } from '../engine/spawn'
 import { DownloadError, type FetchFn } from '../models/downloader'
 import { defaultModelsDir, importModel, installState, listImported, ModelManager } from '../models/store'
 import { pushState } from '../state'
+import { destroy as destroyPill, pillOnUi } from './pillWindow'
 import { CAPTURE_CHANNELS, type UiEvent } from '../../../shared/dictation/ipcTypes'
 import { DictationSession } from './session'
 import { PasteService } from './paste'
@@ -212,6 +213,7 @@ export async function importModelDialog(): Promise<string | null> {
 }
 
 export function shutdown(): void {
+  destroyPill()
   void pasteSvc?.flushPendingRestore()
   chord?.stop()
   if (registeredShortcut) globalShortcut.unregister(registeredShortcut)
@@ -308,6 +310,7 @@ function getSession(): DictationSession {
 function onUi(e: UiEvent): void {
   if (process.env.HOVR_DICTATION_SELFTEST && e.type !== 'level') console.log('[ui]', JSON.stringify(e))
   pushState.dictationUi(e)
+  pillOnUi(e)
   if (e.type === 'phase') {
     // Esc is only claimed while a locked (toggle / tapped) recording is running, so no other app loses it.
     setEscape(e.phase === 'locked')
