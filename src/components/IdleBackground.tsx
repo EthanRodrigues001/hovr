@@ -25,7 +25,7 @@ export function IdleBackground({ kind, look, reduceMotion }: Props) {
     if (kind === 'none') return
     const bg = createBackground()
     const draw = (t: number): void =>
-      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: 0.12, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.5, dither: look.dither, kind })
+      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: 0.12, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.7, dither: look.dither, kind })
     draw(0)
     if (reduceMotion) return
     const start = performance.now()

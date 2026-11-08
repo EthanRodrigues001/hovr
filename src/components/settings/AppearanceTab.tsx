@@ -127,7 +127,7 @@ function BgCard({ id, label, on, look, onPick }: { id: Background; label: string
         w={92}
         h={34}
         draw={(ctx, t) =>
-          bg.current.draw(ctx, { w: 92, h: 34, t, level: 0.5 + 0.4 * Math.sin(t * 2.3), color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.8, dither: look.dither, kind: id })
+          bg.current.draw(ctx, { w: 92, h: 34, t, level: 0.5 + 0.4 * Math.sin(t * 2.3), color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 1, dither: look.dither, kind: id })
         }
       />
       <span>{label}</span>

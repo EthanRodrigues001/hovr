@@ -59,7 +59,7 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
         t,
         level,
         color: stateColor,
-        intensity: m === 'recording' ? 0.4 + level * 0.35 : 0.35,
+        intensity: 1,
         dither: lk.dither,
         kind: rm ? 'none' : lk.notchBackground
       })
