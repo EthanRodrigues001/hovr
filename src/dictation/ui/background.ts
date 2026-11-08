@@ -17,7 +17,7 @@ export interface BackgroundDrawer {
 }
 
 /** The pattern lives in the top-left corner and fades out by this many pixels. */
-const REACH = 105
+const REACH = 130
 const frac = (x: number): number => x - Math.floor(x)
 
 /** Cheap smooth terrain from a few sines (no noise library). */
@@ -77,28 +77,38 @@ export function createBackground(): BackgroundDrawer {
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const d = Math.min(1, Math.hypot(x, y) / REACH) // 0 at the corner, 1 at the edge of the pattern
-          let v = 0
+          if (d >= 1) continue
+          // A solid 1 px line mask (so lines stay clean and connected) whose DENSITY is dithered by the fade.
+          let mask = false
+          let fade = 0
           if (kind === 'ripples') {
             const dist = Math.hypot(x, y)
             for (const r of rings) {
               const age = t - r.born
               const radius = age * 85
-              const fade = (1 - age / 3) * r.strength
-              // main ring plus two echoes behind it
+              const life = (1 - age / 3) * r.strength
               for (let e = 0; e < 3; e++) {
-                const off = Math.abs(dist - (radius - e * 9))
-                if (off < 3.4) v = Math.max(v, Math.min(1, (1 - off / 3.4) * fade * 1.7) * (1 - e * 0.22))
+                if (Math.abs(dist - (radius - e * 9)) < 1.5) {
+                  mask = true
+                  fade = Math.max(fade, Math.min(1, life * (1 - e * 0.22)))
+                }
               }
             }
-            v *= 0.75 + 0.25 * (1 - d)
+            fade *= 0.8 + 0.2 * (1 - d)
           } else {
-            const f = terrain(x, y, t, level) * 0.5 + 0.5
-            const band = frac(f * lines + level * 0.6)
-            const line = Math.max(0, 1 - Math.abs(band - 0.5) * 7) // thin line
-            v = line * (1 - d) ** 1.6 * (0.5 + level * 0.6)
+            const f = terrain(x, y, t, level)
+            const gx = terrain(x + 1, y, t, level) - f
+            const gy = terrain(x, y + 1, t, level) - f
+            const grad = Math.hypot(gx, gy) * 0.5 * lines + 1e-4 // band units per pixel
+            const band = frac((f * 0.5 + 0.5) * lines + level * 0.6)
+            const pd = Math.abs(band - 0.5) / grad // distance from the line centre, in pixels
+            if (pd < 0.9) {
+              mask = true
+              fade = (1 - d) ** 0.8 * (0.75 + level * 0.5)
+            }
           }
-          v *= intensity
-          if (v > 0 && lit(tile, x, y, v)) {
+          if (!mask) continue
+          if (lit(tile, x, y, Math.min(1, fade * intensity * 2.4))) {
             const k = (y * w + x) * 4
             px[k] = color[0]
             px[k + 1] = color[1]
