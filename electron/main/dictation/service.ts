@@ -13,7 +13,7 @@ import type {
   DictationModelRow,
   DictationStatus
 } from '../../../shared/dictation/ipcTypes'
-import { catalog, recommendedQuant, resolveTarget, type Quant } from '../../../shared/dictation/models'
+import { catalog, findModel, recommendedQuant, resolveTarget, type Quant } from '../../../shared/dictation/models'
 import type { DictationSettings } from '../../../shared/dictation/settings'
 import { loadSettings, saveSettings } from '../../store/settings'
 import { EngineSupervisor, type EngineEvent } from '../engine/supervisor'
@@ -24,6 +24,7 @@ import { pushState } from '../state'
 import { CAPTURE_CHANNELS, type UiEvent } from '../../../shared/dictation/ipcTypes'
 import { DictationSession } from './session'
 import { PasteService } from './paste'
+import { isEnglishOnly, processTranscript } from '../../../shared/dictation/postprocess'
 import * as win from './winclip'
 import { ChordTracker, acceleratorToVks, createWindowsKeyReader } from './keys'
 
@@ -288,6 +289,11 @@ function getSession(): DictationSession {
       const d = settings()
       await pasteService().paste(text, { method: d.pasteMethod, restoreClipboard: d.restoreClipboard, autoSubmit: d.autoSubmit })
       lastResult = text
+    },
+    postProcess: (text) => {
+      const d = settings()
+      const languages = findModel(d.modelId)?.languages ?? []
+      return processTranscript(text, { vocabulary: d.vocabulary, removeFillers: d.removeFillers, english: isEnglishOnly(languages) })
     },
     ui: onUi,
     settings,
