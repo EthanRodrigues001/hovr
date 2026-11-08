@@ -148,7 +148,7 @@ if (import.meta.env.DEV && params.get('mock')) {
           open: true,
           view: view as 'usage' | 'settings' | 'analytics',
           ...(tab && view === 'analytics' ? { analyticsTab: tab as 'forecast' | 'spend' | 'timeline' } : {}),
-          ...(tab && view === 'settings' ? { settingsTab: tab as 'providers' | 'general' | 'about' } : {})
+          ...(tab && view === 'settings' ? { settingsTab: tab as 'providers' | 'general' | 'appearance' | 'about' } : {})
         })
       set()
       setTimeout(set, 400) // after hydrate()

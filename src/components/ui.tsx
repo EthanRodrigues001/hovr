@@ -57,14 +57,17 @@ export function Segmented<T extends string | number>({
 export function Row({
   title,
   hint,
+  stack,
   children
 }: {
   title: string
   hint?: string
+  /** Control goes under the text (wide controls such as option cards). */
+  stack?: boolean
   children: ReactNode
 }) {
   return (
-    <div className="srow">
+    <div className={`srow ${stack ? "stack" : ""}`}>
       <div className="srow-text">
         <div className="srow-title">{title}</div>
         {hint && <div className="srow-hint">{hint}</div>}
