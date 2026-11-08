@@ -19,7 +19,7 @@ export interface ToastMsg {
 }
 
 export type View = 'usage' | 'settings' | 'analytics'
-export type SettingsTab = 'providers' | 'general' | 'appearance' | 'updates' | 'about'
+export type SettingsTab = 'providers' | 'general' | 'dictation' | 'appearance' | 'updates' | 'about'
 export type AnalyticsTab = 'forecast' | 'spend' | 'timeline'
 
 interface AppState {

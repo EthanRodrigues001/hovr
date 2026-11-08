@@ -114,7 +114,10 @@ if (import.meta.env.DEV && params.get('mock')) {
       }
     },
     getSamples: async () => [],
-    getDictationModels: async () => [],
+    getDictationModels: async () => [
+      { id: 'parakeet-unified-en-0.6b', name: 'Parakeet Unified (English)', description: 'Fast, accurate, live text', license: 'CC-BY-4.0', languages: ['en'], streaming: true, recommendedQuant: 'Q8_0', quants: [{ quant: 'Q8_0', size: 730e6, install: 'installed', received: 0 }] },
+      { id: 'whisper-small', name: 'Whisper Small', description: 'Small, many languages', license: 'MIT', languages: ['en', 'de', 'fr', 'es', 'hi', 'ja'], streaming: false, recommendedQuant: 'Q5_K_M', quants: [{ quant: 'Q5_K_M', size: 180e6, install: 'missing', received: 0 }] }
+    ],
     downloadDictationModel: async () => undefined,
     cancelDictationDownload: async () => undefined,
     removeDictationModel: async () => undefined,
@@ -148,7 +151,7 @@ if (import.meta.env.DEV && params.get('mock')) {
           open: true,
           view: view as 'usage' | 'settings' | 'analytics',
           ...(tab && view === 'analytics' ? { analyticsTab: tab as 'forecast' | 'spend' | 'timeline' } : {}),
-          ...(tab && view === 'settings' ? { settingsTab: tab as 'providers' | 'general' | 'appearance' | 'about' } : {})
+          ...(tab && view === 'settings' ? { settingsTab: tab as 'providers' | 'general' | 'dictation' | 'appearance' | 'about' } : {})
         })
       set()
       setTimeout(set, 400) // after hydrate()
