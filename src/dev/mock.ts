@@ -183,3 +183,16 @@ if (import.meta.env.DEV && params.get('mock')) {
     })
   }
 }
+
+// ?base=ripples|contours|contoursFine: everyday-notch background preview.
+const baseBg = params.get('base')
+if (baseBg) {
+  void import('../store/appStore').then(({ useStore }) => {
+    const apply = () => {
+      const st = useStore.getState()
+      useStore.setState({ settings: { ...st.settings, dictation: { ...st.settings.dictation, baseBackground: baseBg as never } } })
+    }
+    apply()
+    setTimeout(apply, 400)
+  })
+}
