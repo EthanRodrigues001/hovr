@@ -101,6 +101,23 @@ function onEngineEvent(e: EngineEvent): void {
 }
 
 /** Make the engine match the settings. Cheap when nothing changed; never starts the worker by itself. */
+/**
+ * Where the chosen model's file is, or null when it is not installed. Imported models are found by name. With quant
+ * 'auto' any installed file of the model will do (the download picks Q8_0 or Q4_K_M by GPU, which may differ from the
+ * default), the larger one first.
+ */
+async function installedPath(modelId: string, quant: string): Promise<string | null> {
+  if (modelId.startsWith('custom:')) return (await listImported(dir())).find((m) => m.id === modelId)?.path ?? null
+  const order: Quant[] = quant === 'auto' ? ['Q8_0', 'Q5_K_M', 'Q4_K_M'] : [quant as Quant]
+  for (const q of order) {
+    const target = resolveTarget(modelId, q)
+    if (!target || target.quant !== q) continue
+    const state = await installState(dir(), target)
+    if (state.state === 'installed') return state.path
+  }
+  return null
+}
+
 let applying: Promise<void> | null = null
 export function applySettings(): Promise<void> {
   const p = applyNow().finally(() => {
@@ -121,14 +138,9 @@ async function applyNow(): Promise<void> {
     pushState.dictationStatus(status())
     return
   }
-  const target = resolveTarget(d.modelId, d.quant === 'auto' ? undefined : d.quant)
-  if (!target) return
-  const state = await installState(dir(), target)
   const devModel = !app.isPackaged ? process.env.HOVR_MODEL_PATH : undefined
-  if (devModel) sup.configure({ modelPath: devModel, backend: d.forceCpu ? 'cpu' : d.backend })
-  else if (state.state === 'installed') {
-    sup.configure({ modelPath: state.path, backend: d.forceCpu ? 'cpu' : d.backend })
-  }
+  const modelPath = devModel ?? (await installedPath(d.modelId, d.quant))
+  if (modelPath) sup.configure({ modelPath, backend: d.forceCpu ? 'cpu' : d.backend })
   syncInput()
   pushState.dictationStatus(status())
 }
