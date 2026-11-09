@@ -20,6 +20,8 @@ export interface EdgeApi {
   quitApp: () => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<Settings>
   setInteractive: (value: boolean) => Promise<void>
+  /** A text box in Settings has (or lost) focus: make the notch window accept the keyboard for that time. */
+  setTextInput: (active: boolean) => Promise<void>
   getDisplays: () => Promise<DisplayInfo[]>
   getUsage: () => Promise<UsageState>
   refreshUsage: () => Promise<UsageState>

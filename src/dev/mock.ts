@@ -63,6 +63,7 @@ if (import.meta.env.DEV && params.get('mock')) {
     getUpdateStatus: async () => ({ phase: 'idle' as const }),
     checkForUpdates: async () => undefined,
     quitApp: async () => undefined,
+    setTextInput: async () => undefined,
     updateSettings: async (patch) => ({ ...DEFAULT_SETTINGS, ...patch }),
     setInteractive: async () => undefined,
     getDisplays: async () => [],

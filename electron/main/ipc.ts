@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type InvokeMap, type InvokeChannel } from '../../shared/ipc'
 import { loadSettings, saveSettings, pushState } from './state'
-import { setInteractive, repositionWindow, getDisplayListOptions, popUpAndRetract } from './window'
+import { setInteractive, setTextInput, repositionWindow, getDisplayListOptions, popUpAndRetract } from './window'
 import { rebuildTrayMenu } from './tray'
 import { checkForUpdatesNow, getUpdateStatus, quitAndInstallUpdate } from './updater'
 import { getHistory } from './history/historyService'
@@ -70,6 +70,8 @@ export function registerIpc(): void {
   handle('update:check', () => {
     if (!isStoreBuild()) checkForUpdatesNow()
   })
+
+  handle('window:text-input', (active: boolean) => setTextInput(active === true))
 
   handle('app:quit', () => {
     console.log('[IPC] app:quit requested by renderer — quitting application')

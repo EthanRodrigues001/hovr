@@ -41,6 +41,9 @@ export interface InvokeMap {
   /** Quit the application process. */
   'app:quit': { args: []; result: void }
 
+  /** A Settings text box gained or lost focus: let the notch window take the keyboard only while it has. */
+  'window:text-input': { args: [active: boolean]; result: void }
+
   /** Latest usage snapshot per provider plus provider statuses. */
   'usage:get': { args: []; result: UsageState }
 

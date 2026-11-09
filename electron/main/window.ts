@@ -43,8 +43,25 @@ export function setInteractive(value: boolean): void {
   if (!mainWindow || value === interactive) return
   interactive = value
   if (value) mainWindow.setIgnoreMouseEvents(false)
-  else mainWindow.setIgnoreMouseEvents(true, { forward: false })
+  else {
+    mainWindow.setIgnoreMouseEvents(true, { forward: false })
+    setTextInput(false)
+  }
   mainWindow.setAlwaysOnTop(true, 'screen-saver')
+}
+
+/**
+ * The window is created non-focusable so it never takes the keyboard from the app in front. A text box in Settings
+ * needs it, so it is made focusable (and focused) while one has focus, and put back as soon as it loses it.
+ */
+export function setTextInput(active: boolean): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  if (active) {
+    mainWindow.setFocusable(true)
+    mainWindow.focus()
+  } else {
+    mainWindow.setFocusable(false)
+  }
 }
 
 /* ------------------------------------------------------------------ */

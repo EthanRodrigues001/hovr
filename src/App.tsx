@@ -9,6 +9,7 @@ import { Notch } from './components/Notch'
 import { useDictationCapture } from './hooks/useDictationCapture'
 import { useDictationUi } from './hooks/useDictationUi'
 import { useNotchHover } from './hooks/useNotchHover'
+import { useTextInputFocus } from './hooks/useTextInputFocus'
 import { edge } from './lib/edge'
 import { applyReduceMotion } from './lib/theme'
 import { useStore } from './store/appStore'
@@ -19,6 +20,7 @@ export default function App() {
   useNotchHover()
   useDictationCapture()
   useDictationUi()
+  useTextInputFocus()
 
   useEffect(() => {
     const { hydrate, setSettings, setUsageState, pushToast, setUpdateStatus } =

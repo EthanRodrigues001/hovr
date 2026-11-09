@@ -32,6 +32,7 @@ const api: EdgeApi = {
   getUpdateStatus: () => invoke('update:status'),
   checkForUpdates: () => invoke('update:check'),
   quitApp: () => invoke('app:quit'),
+  setTextInput: (active: boolean) => invoke('window:text-input', active),
   getDisplays: () => invoke('displays:list'),
   updateSettings: (patch: Partial<Settings>) => invoke('settings:update', patch),
   setInteractive: (value: boolean) => invoke('window:set-interactive', value),
