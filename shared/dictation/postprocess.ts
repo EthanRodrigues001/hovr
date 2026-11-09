@@ -52,6 +52,14 @@ interface Entry {
   word: string
   key: string
   sound: string
+  /** A "sounds like" phrase the user typed: matched exactly, never fuzzily. */
+  exact?: boolean
+}
+
+/** A vocabulary line is "term" or "term | sounds like, sounds like". */
+export function parseVocabularyEntry(line: string): { term: string; aliases: string[] } {
+  const [term, rest = ''] = line.split('|')
+  return { term: term.trim(), aliases: rest.split(',').map((a) => a.trim()).filter(Boolean) }
 }
 
 /** Edit distance allowed for a key of this length: about one edit per five characters (one per four from 8 up), at most 3. */
@@ -61,6 +69,7 @@ function allowedDistance(len: number): number {
 
 function matches(candidate: string, e: Entry): boolean {
   if (candidate === e.key) return true
+  if (e.exact) return false
   if (candidate.length < 3 || e.key.length < 3) return false
   if (candidate[0] !== e.key[0]) return false
   const limit = allowedDistance(Math.max(candidate.length, e.key.length))
@@ -73,9 +82,14 @@ const WORD_RE = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su
 /** Replace near-matches of the vocabulary entries with the user's own spelling. */
 export function applyVocabulary(text: string, vocabulary: readonly string[]): string {
   const entries: Entry[] = []
-  for (const w of vocabulary) {
-    const key = normalizeKey(w)
-    if (key.length >= 2) entries.push({ word: w, key, sound: soundex(key) })
+  for (const line of vocabulary) {
+    const { term, aliases } = parseVocabularyEntry(line)
+    const key = normalizeKey(term)
+    if (key.length >= 2) entries.push({ word: term, key, sound: soundex(key) })
+    for (const a of aliases) {
+      const ak = normalizeKey(a)
+      if (ak.length >= 2) entries.push({ word: term, key: ak, sound: '', exact: true })
+    }
   }
   if (entries.length === 0 || !text) return text
 

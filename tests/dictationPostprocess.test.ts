@@ -23,6 +23,9 @@ describe('helpers', () => {
 })
 
 describe('applyVocabulary', () => {
+  it('uses a "sounds like" phrase exactly', () => {
+    expect(applyVocabulary('open the cooper nettys cluster', ['Kubernetes | cooper nettys'])).toBe('open the Kubernetes cluster')
+  })
   it('fixes the model\'s spelling of a name and keeps surrounding punctuation', () => {
     expect(applyVocabulary('This is a test in Hover.', ['hovr'])).toBe('This is a test in hovr.')
     expect(applyVocabulary('"Hover," she said', ['hovr'])).toBe('"hovr," she said')

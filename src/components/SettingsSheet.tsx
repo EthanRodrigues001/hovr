@@ -1,26 +1,46 @@
 /**
- * Settings sheet: the notch's "modal". A sidebar of tabs on the left, content on the
- * right. Providers is where tools are connected / switched off; General holds the
- * notch behaviour; About holds version, update and privacy notes.
+ * Settings sheet: the notch's "modal". A grouped sidebar on the left, content on the right.
+ * App (providers, general, look), Dictation (its own pages) and More (updates, about).
  */
-import { ArrowLeft, Download, Info, Mic, Palette, Plug, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, BookText, Cpu, Download, FileText, Info, Mic, Palette, Plug, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { closeNotch } from '../hooks/useNotchHover'
 import { type SettingsTab, useStore } from '../store/appStore'
 import { ScrollArea } from './ScrollArea'
 import { AboutTab } from './settings/AboutTab'
-import { DictationTab } from './settings/DictationTab'
 import { AppearanceTab } from './settings/AppearanceTab'
+import { DictationModelsTab } from './settings/DictationModelsTab'
+import { DictationOutputTab } from './settings/DictationOutputTab'
+import { DictationTab } from './settings/DictationTab'
+import { DictationVocabTab } from './settings/DictationVocabTab'
 import { GeneralTab } from './settings/GeneralTab'
-import { UpdatesTab } from './settings/UpdatesTab'
 import { ProvidersTab } from './settings/ProvidersTab'
+import { UpdatesTab } from './settings/UpdatesTab'
 
-const TABS: ReadonlyArray<{ id: SettingsTab; label: string; Icon: LucideIcon }> = [
-  { id: 'providers', label: 'Providers', Icon: Plug },
-  { id: 'general', label: 'General', Icon: SlidersHorizontal },
-  { id: 'dictation', label: 'Dictation', Icon: Mic },
-  { id: 'appearance', label: 'Appearance', Icon: Palette },
-  { id: 'updates', label: 'Updates', Icon: Download },
-  { id: 'about', label: 'About', Icon: Info }
+const GROUPS: ReadonlyArray<{ title: string; tabs: ReadonlyArray<{ id: SettingsTab; label: string; Icon: LucideIcon }> }> = [
+  {
+    title: 'App',
+    tabs: [
+      { id: 'providers', label: 'Providers', Icon: Plug },
+      { id: 'general', label: 'General', Icon: SlidersHorizontal },
+      { id: 'appearance', label: 'Appearance', Icon: Palette }
+    ]
+  },
+  {
+    title: 'Dictation',
+    tabs: [
+      { id: 'dictation', label: 'General', Icon: Mic },
+      { id: 'dictation-models', label: 'Models', Icon: Cpu },
+      { id: 'dictation-vocab', label: 'Vocabulary', Icon: BookText },
+      { id: 'dictation-output', label: 'Output', Icon: FileText }
+    ]
+  },
+  {
+    title: 'More',
+    tabs: [
+      { id: 'updates', label: 'Updates', Icon: Download },
+      { id: 'about', label: 'About', Icon: Info }
+    ]
+  }
 ]
 
 export function SettingsSheet() {
@@ -35,12 +55,16 @@ export function SettingsSheet() {
           <ArrowLeft size={14} />
           Usage
         </button>
-        <div className="sheet-title">Settings</div>
-        {TABS.map(({ id, label, Icon }) => (
-          <button key={id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
-            <Icon size={15} />
-            {label}
-          </button>
+        {GROUPS.map((g) => (
+          <div key={g.title} className="nav-group">
+            <div className="nav-title">{g.title}</div>
+            {g.tabs.map(({ id, label, Icon }) => (
+              <button key={id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
+                <Icon size={15} />
+                {label}
+              </button>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="sheet-main">
@@ -51,6 +75,9 @@ export function SettingsSheet() {
           {tab === 'providers' && <ProvidersTab />}
           {tab === 'general' && <GeneralTab />}
           {tab === 'dictation' && <DictationTab />}
+          {tab === 'dictation-models' && <DictationModelsTab />}
+          {tab === 'dictation-vocab' && <DictationVocabTab />}
+          {tab === 'dictation-output' && <DictationOutputTab />}
           {tab === 'appearance' && <AppearanceTab />}
           {tab === 'updates' && <UpdatesTab />}
           {tab === 'about' && <AboutTab />}

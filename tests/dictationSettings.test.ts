@@ -60,7 +60,7 @@ describe('sanitizeVocabulary', () => {
     expect(sanitizeVocabulary([' hovr ', 'HOVR', 'Claude   Code', '', 3, null, 'claude code'])).toEqual(['hovr', 'Claude Code'])
   })
   it('bounds length and count', () => {
-    expect(sanitizeVocabulary(['x'.repeat(65)])).toEqual([])
+    expect(sanitizeVocabulary(['x'.repeat(161)])).toEqual([])
     const many = Array.from({ length: MAX_VOCABULARY + 50 }, (_, i) => `word${i}`)
     expect(sanitizeVocabulary(many)).toHaveLength(MAX_VOCABULARY)
   })

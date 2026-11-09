@@ -12,6 +12,7 @@ import { useStore } from '../../store/appStore'
 import { ProviderRing } from '../ProviderRing'
 import { SegmentBar } from '../analytics/SegmentBar'
 import { Switch } from '../ui'
+import { Card, Page, Sec } from './kit'
 
 type Tone = 'ok' | 'warn' | 'muted'
 
@@ -67,15 +68,15 @@ function ProviderRow({ p }: { p: ProviderStatus }) {
   }
 
   return (
-    <div className={`prow ${enabled ? '' : 'prow-off'} ${p.installed ? '' : 'prow-missing'}`}>
-      <div className="prow-main">
+    <div className={`k-prov-wrap ${p.installed ? '' : 'prow-missing'}`}>
+      <div className={`k-prov ${enabled ? '' : 'off'}`}>
         <ProviderRing id={p.id} remaining={hasBars ? worstRemainingPercent(usage!.windows) : null} size={22} />
-        <div className="prow-text">
-          <div className="prow-name">{p.label}</div>
-          <div className={`prow-status tone-${tone}`}>
-            <span className="status-dot" />
+        <div className="k-t">
+          <b>{p.label}</b>
+          <small className={`prow-status tone-${tone}`} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className={`k-dot ${tone === 'ok' ? 'ok' : tone === 'warn' ? 'warn' : ''}`} />
             {text}
-          </div>
+          </small>
         </div>
         {p.installed && p.supportsLimits && (
           <button className="btn btn-ghost" onClick={() => void test()} disabled={testing || !enabled} title="Read limits now">
@@ -84,12 +85,12 @@ function ProviderRow({ p }: { p: ProviderStatus }) {
           </button>
         )}
         {p.installed && <Switch checked={enabled} onChange={toggle} label={`Show ${p.label}`} />}
-        <button className={`icon-btn chev ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-label="Details" aria-expanded={open}>
-          <ChevronDown size={15} />
+        <button className="k-iconbtn" onClick={() => setOpen(!open)} aria-label="Details" aria-expanded={open}>
+          <ChevronDown size={14} className={`k-chev ${open ? 'open' : ''}`} />
         </button>
       </div>
       {open && (
-        <div className="prow-detail">
+        <div className="k-detail">
           <p>{PROVIDER_SOURCE[p.id]}</p>
           {p.lastError && <p className="tone-warn">Last message: {p.lastError}</p>}
           {p.hint && !p.lastError && <p>{p.hint}</p>}
@@ -113,41 +114,42 @@ export function ProvidersTab() {
 
   const group = (title: string, list: ProviderStatus[]) =>
     list.length > 0 && (
-      <section className="pgroup">
-        <h3>{title}</h3>
-        {list.map((p) => (
-          <ProviderRow key={p.id} p={p} />
-        ))}
-      </section>
+      <>
+        <Sec>
+          {title} · {list.length}
+        </Sec>
+        <Card>
+          {list.map((p) => (
+            <ProviderRow key={p.id} p={p} />
+          ))}
+        </Card>
+      </>
     )
 
   return (
-    <div className="tab-body">
-      <div className="tab-head">
-        <div>
-          <h2>Providers</h2>
-          <p className="muted">hovr finds supported AI tools on this PC and reads their usage automatically. No keys to paste.</p>
-        </div>
+    <Page
+      title="Providers"
+      sub="hovr finds supported AI tools on this PC and reads their usage automatically. No keys to paste."
+      right={
         <button className="btn" onClick={() => void refresh()} disabled={refreshing}>
           <RefreshCw size={13} className={refreshing ? 'spin-icon' : ''} />
           Rescan
         </button>
-      </div>
-      <div className="pcount">
-        <SegmentBar
-          hideEmpty
-          segments={[
-            { label: 'Connected', value: connected.length, color: '#3f9d6b' },
-            { label: 'Need attention', value: attention.length, color: '#b8892f' },
-            { label: 'Detected, no limits', value: detected.length, color: '#7c8594' },
-            { label: 'Not installed', value: missing.length, color: '#3f3f46' }
-          ]}
-        />
-      </div>
+      }
+    >
+      <SegmentBar
+        hideEmpty
+        segments={[
+          { label: 'Connected', value: connected.length, color: '#3f9d6b' },
+          { label: 'Need attention', value: attention.length, color: '#b8892f' },
+          { label: 'Detected, no limits', value: detected.length, color: '#7c8594' },
+          { label: 'Not installed', value: missing.length, color: '#3f3f46' }
+        ]}
+      />
       {group('Connected', connected)}
       {group('Needs attention', attention)}
       {group('Detected, no limits', detected)}
       {group('Not installed', missing)}
-    </div>
+    </Page>
   )
 }

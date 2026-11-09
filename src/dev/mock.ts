@@ -151,7 +151,7 @@ if (import.meta.env.DEV && params.get('mock')) {
           open: true,
           view: view as 'usage' | 'settings' | 'analytics',
           ...(tab && view === 'analytics' ? { analyticsTab: tab as 'forecast' | 'spend' | 'timeline' } : {}),
-          ...(tab && view === 'settings' ? { settingsTab: tab as 'providers' | 'general' | 'dictation' | 'appearance' | 'about' } : {})
+          ...(tab && view === 'settings' ? { settingsTab: tab as import('../store/appStore').SettingsTab } : {})
         })
       set()
       setTimeout(set, 400) // after hydrate()

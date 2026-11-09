@@ -86,8 +86,8 @@ export const DEFAULT_DICTATION: DictationSettings = {
   baseBackground: 'none'
 }
 
-export const MAX_VOCABULARY = 200
-export const MAX_VOCABULARY_ENTRY = 64
+export const MAX_VOCABULARY = 500
+export const MAX_VOCABULARY_ENTRY = 160
 
 const MODES: readonly DictationMode[] = ['hold', 'toggle', 'hold-or-tap']
 const QUANTS: ReadonlyArray<Quant | 'auto'> = ['auto', 'Q8_0', 'Q5_K_M', 'Q4_K_M']
@@ -121,7 +121,7 @@ export function sanitizeVocabulary(v: unknown): string[] | null {
     if (typeof item !== 'string') continue
     const t = item.replace(/\s+/g, ' ').trim()
     if (!t || t.length > MAX_VOCABULARY_ENTRY) continue
-    const k = t.toLowerCase()
+    const k = t.split('|')[0].trim().toLowerCase()
     if (seen.has(k)) continue
     seen.add(k)
     out.push(t)
