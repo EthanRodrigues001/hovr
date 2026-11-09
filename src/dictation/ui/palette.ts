@@ -9,7 +9,7 @@ export const ACCENT_HEX: Record<Accent, string> = {
   mono: '#d9d9d9'
 }
 
-export const STATE_HEX = { transcribing: '#8ab4ff', done: '#6ee7a0', failed: '#ff7a7a' } as const
+export const STATE_HEX = { transcribing: '#8ab4ff', done: '#6ee7a0', failed: '#ff7a7a', warn: '#ffa94d', cancelled: '#9ca3af' } as const
 
 export type RGB = [number, number, number]
 

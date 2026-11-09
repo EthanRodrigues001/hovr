@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Background, DictationSettings, PillLayout } from '../../shared/dictation/settings'
 import { createBackground } from '../dictation/ui/background'
 import { bus } from '../dictation/ui/levelBus'
-import { ACCENT_HEX, hexToRgb } from '../dictation/ui/palette'
+import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
 
 export interface PillWord {
   text: string
@@ -104,10 +104,29 @@ function Icon({ kind }: { kind: PillIcon }): ReactNode {
 }
 
 /** Half-intensity dither behind the content so it stays readable. Follows the pill's own size. */
-function PillBackground({ host, background, look, reduceMotion }: Pick<Props, 'background' | 'look' | 'reduceMotion'> & { host: React.RefObject<HTMLDivElement | null> }) {
+/** The pattern takes the colour of what the pill is saying: blue transcribing, green pasted, orange for "didn't catch that" / muted, red for errors. */
+function stateColor(icon: PillIcon | undefined): string | null {
+  switch (icon) {
+    case 'spinner':
+      return STATE_HEX.transcribing
+    case 'check':
+      return STATE_HEX.done
+    case 'quiet':
+    case 'micoff':
+      return STATE_HEX.warn
+    case 'x':
+      return STATE_HEX.cancelled
+    case 'alert':
+      return STATE_HEX.failed
+    default:
+      return null
+  }
+}
+
+function PillBackground({ host, background, look, reduceMotion, color }: Pick<Props, 'background' | 'look' | 'reduceMotion'> & { host: React.RefObject<HTMLDivElement | null>; color: string | null }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const cfg = useRef({ background, look, reduceMotion })
-  cfg.current = { background, look, reduceMotion }
+  const cfg = useRef({ background, look, reduceMotion, color })
+  cfg.current = { background, look, reduceMotion, color }
   useEffect(() => {
     const cv = ref.current
     const ctx = cv?.getContext('2d')
@@ -132,7 +151,7 @@ function PillBackground({ host, background, look, reduceMotion }: Pick<Props, 'b
         h: PILL_H,
         t: c.reduceMotion ? 0 : (now - start) / 1000,
         level: c.reduceMotion ? 0.2 : Math.max(0.2, bus.level),
-        color: hexToRgb(ACCENT_HEX[c.look.accent]),
+        color: hexToRgb(c.color ?? ACCENT_HEX[c.look.accent]),
         intensity: 0.9,
         pattern: 2.4, // the pill is wide and short: let the pattern reach across it
         tone: 0.8,
@@ -151,7 +170,7 @@ export function DictationPill({ words, status, layout, background, look, reduceM
   const streaming = words.length > 0
   return (
     <div ref={host} className={`dpill ${streaming ? 'dpill-stream' : ''}`}>
-      {background !== 'none' && <PillBackground host={host} background={background} look={look} reduceMotion={reduceMotion} />}
+      {background !== 'none' && <PillBackground host={host} background={background} look={look} reduceMotion={reduceMotion} color={streaming ? null : stateColor(status?.icon)} />}
       {streaming ? (
         <div className="dpill-text">
           <span className="dpill-run">
