@@ -131,6 +131,7 @@ export class DictationSession {
     this.d.ui({ type: 'phase', phase: 'error', session, message })
     this.teardown(c)
     if (this.state.stage === 'recording') this.dispatch({ type: 'startFailed', session })
+    this.idleLater(session)
   }
 
   // ---- machine -------------------------------------------------------------------------------
@@ -225,6 +226,14 @@ export class DictationSession {
     this.teardown(c)
     if (this.state.stage === 'recording') this.dispatch({ type: 'startFailed', session: c.id })
     else if (this.state.stage === 'processing') this.dispatch({ type: 'finished', session: c.id })
+    this.idleLater(c.id)
+  }
+
+  /** Errors and "didn't catch that" end without another key press, so tell the UI to go idle after a moment. */
+  private idleLater(id: number): void {
+    this.d.setTimer(() => {
+      if (!this.cur || this.cur.id === id) this.d.ui({ type: 'phase', phase: 'idle', session: id })
+    }, 2200)
   }
 
   private teardown(c: Current): void {
@@ -299,11 +308,12 @@ export class DictationSession {
     if (!text) {
       const muted = isDigitalSilence(c.chunks)
       this.d.ui({ type: 'phase', phase: muted ? 'muted' : 'no-speech', session: c.id })
+      this.idleLater(c.id)
       return
     }
     this.d.ui({ type: 'text', session: c.id, ...c.tracker.finish(text) })
-    this.d.ui({ type: 'result', session: c.id, text })
     await this.d.paste(text, c.id)
+    this.d.ui({ type: 'result', session: c.id, text }) // after the paste, so "Pasted" is only shown once it happened
     this.d.ui({ type: 'phase', phase: 'idle', session: c.id })
   }
 

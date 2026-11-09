@@ -133,7 +133,7 @@ function PillBackground({ host, background, look, reduceMotion }: Pick<Props, 'b
         t: c.reduceMotion ? 0 : (now - start) / 1000,
         level: c.reduceMotion ? 0.2 : Math.max(0.2, bus.level),
         color: hexToRgb(ACCENT_HEX[c.look.accent]),
-        intensity: 0.5,
+        intensity: 0.9,
         dither: c.look.dither,
         kind: c.reduceMotion ? 'none' : c.background
       })

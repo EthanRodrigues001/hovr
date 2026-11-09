@@ -101,7 +101,16 @@ function onEngineEvent(e: EngineEvent): void {
 }
 
 /** Make the engine match the settings. Cheap when nothing changed; never starts the worker by itself. */
-export async function applySettings(): Promise<void> {
+let applying: Promise<void> | null = null
+export function applySettings(): Promise<void> {
+  const p = applyNow().finally(() => {
+    if (applying === p) applying = null
+  })
+  applying = p
+  return p
+}
+
+async function applyNow(): Promise<void> {
   const d = settings()
   if (!supervisor && !d.enabled) return
   const sup = engine()
@@ -285,7 +294,16 @@ function getSession(): DictationSession {
   session = new DictationSession({
     engine: {
       ensureReady: async () => {
-        const info = await sup.ensureReady()
+        // A settings change (or app start) may still be checking the model file: wait for it instead of failing.
+        if (applying) await applying.catch(() => undefined)
+        let info
+        try {
+          info = await sup.ensureReady()
+        } catch (e) {
+          if ((e as { kind?: string }).kind !== 'no-model') throw e
+          await applySettings().catch(() => undefined)
+          info = await sup.ensureReady()
+        }
         return { streaming: info.streaming }
       },
       beginStream: (id) => sup.beginStream(id),

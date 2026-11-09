@@ -225,6 +225,27 @@ describe('DictationSession: empty and failed', () => {
     expect(s.pasted).toEqual(['hello world'])
   })
 
+  it('goes idle a moment after an error, so the pill hides by itself', async () => {
+    const s = setup()
+    s.engine.failReady = new Error('model missing')
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(s.phases()).not.toContain('idle')
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(s.phases().at(-1)).toBe('idle')
+  })
+
+  it('says "result" only after the paste has happened', async () => {
+    const s = setup()
+    let resultBeforePaste = true
+    s.deps.paste = async () => {
+      resultBeforePaste = s.ui.some((e) => e.type === 'result')
+    }
+    await dictate(s, 200)
+    expect(resultBeforePaste).toBe(false)
+    expect(s.ui.some((e) => e.type === 'result')).toBe(true)
+  })
+
   it('a paste failure is an error, not a stuck session', async () => {
     const s = setup()
     s.deps.paste = async () => {
