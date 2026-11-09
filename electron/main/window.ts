@@ -58,10 +58,13 @@ export function setTextInput(active: boolean): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
   if (active) {
     mainWindow.setFocusable(true)
+    mainWindow.show()
     mainWindow.focus()
+    mainWindow.webContents.focus()
   } else {
     mainWindow.setFocusable(false)
   }
+  console.log('[window] text input', active, 'focused:', mainWindow.isFocused())
 }
 
 /* ------------------------------------------------------------------ */
