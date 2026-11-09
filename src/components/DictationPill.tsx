@@ -134,6 +134,8 @@ function PillBackground({ host, background, look, reduceMotion }: Pick<Props, 'b
         level: c.reduceMotion ? 0.2 : Math.max(0.2, bus.level),
         color: hexToRgb(ACCENT_HEX[c.look.accent]),
         intensity: 0.9,
+        pattern: 2.4, // the pill is wide and short: let the pattern reach across it
+        tone: 0.8,
         dither: c.look.dither,
         kind: c.reduceMotion ? 'none' : c.background
       })
