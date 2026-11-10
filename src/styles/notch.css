@@ -94,6 +94,8 @@
   height: 100%;
   padding: 0 14px;
   white-space: nowrap;
+  position: relative; /* above the idle background canvas */
+  z-index: 1;
 }
 .pill-empty {
   gap: 6px;
@@ -108,10 +110,12 @@
   gap: 5px;
 }
 .chip-pct {
-  color: rgba(255, 255, 255, 0.92);
+  color: #fff;
   font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  /* a soft dark halo keeps the numbers readable over the pattern */
+  text-shadow: 0 0 6px #000, 0 0 3px #000, 0 0 1px #000;
 }
 .chip-more {
   font-size: 11px;
@@ -1230,6 +1234,25 @@ kbd {
   height: 34px;
   image-rendering: pixelated;
   pointer-events: none;
+  /* Strongest in the corner it grows from, fading out toward the right and the bottom, so it never fights the numbers. */
+  -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.5) 38%, transparent 82%), linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.5) 38%, transparent 82%), linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: idle-bg-in 0.6s ease both;
+}
+@keyframes idle-bg-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-bg {
+    animation: none;
+  }
 }
 .ap-idle {
   position: relative;

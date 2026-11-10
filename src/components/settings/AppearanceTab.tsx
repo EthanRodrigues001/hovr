@@ -256,7 +256,10 @@ export function AppearanceTab() {
         </Row>
       )}
       <Row stack title="Background" hint="A dithered pattern in the top-left corner of the everyday notch.">
-        <BackgroundGrid value={d.baseBackground} look={d} onPick={(baseBackground) => set({ baseBackground })} />
+        <BackgroundGrid value={d.baseBackground} look={d} onPick={(baseBackground) => {
+          set({ baseBackground })
+          setState('idle') // the everyday notch is what this changes, so show it
+        }} />
       </Row>
 
       <h3 className="sgroup">While dictating</h3>

@@ -28,7 +28,7 @@ export function IdleBackground({ kind, look, reduceMotion }: Props) {
     // For ripples only the pulse peaks fire a ring.
     const draw = (t: number): void => {
       const pulse = Math.max(0, Math.sin(t * 3.9)) ** 6
-      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: kind === 'ripples' ? (pulse > 0.3 ? 0.6 : 0.2) : 0.35 + pulse * 0.5, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.85, pattern: 1.7, tone: 0.6, dither: look.dither, kind })
+      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: kind === 'ripples' ? (pulse > 0.3 ? 0.6 : 0.2) : 0.35 + pulse * 0.5, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.8, pattern: 1.7, tone: 0.7, dither: look.dither, kind })
     }
     draw(0)
     if (reduceMotion) return
@@ -37,5 +37,5 @@ export function IdleBackground({ kind, look, reduceMotion }: Props) {
     return () => window.clearInterval(id)
   }, [kind, look.accent, look.dither, reduceMotion])
   if (kind === 'none') return null
-  return <canvas ref={ref} className="idle-bg" width={IDLE_W} height={IDLE_H} aria-hidden />
+  return <canvas key={kind} ref={ref} className="idle-bg" width={IDLE_W} height={IDLE_H} aria-hidden />
 }
