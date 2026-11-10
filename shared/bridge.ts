@@ -41,7 +41,7 @@ export interface EdgeApi {
   onUsage: (cb: (state: UsageState) => void) => () => void
   onSettings: (cb: (settings: Settings) => void) => () => void
   onToggle: (cb: (open?: boolean) => void) => () => void
-  onOpenSettings: (cb: () => void) => () => void
+  onOpenSettings: (cb: (tab?: string) => void) => () => void
   onCursor: (cb: (data: { x: number; y: number; width: number; height: number }) => void) => () => void
   onToast: (cb: (toast: { id: string; message: string; tone: 'info' | 'error' }) => void) => () => void
   onUpdateStatus: (cb: (status: UpdateStatus) => void) => () => void

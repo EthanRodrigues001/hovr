@@ -21,6 +21,7 @@ import { pushState } from './state'
 import { refreshUsage } from './usageService'
 import { runtime } from './config'
 import { setPaused } from './pause'
+import { applySettings as applyDictation } from './dictation/service'
 import { checkForUpdatesNow, getUpdateStatus, onUpdateStatusChange, quitAndInstallUpdate } from './updater'
 
 let tray: Tray | null = null
@@ -109,6 +110,25 @@ export function createTray(): Tray {
           }
         },
         { label: 'Refresh now', enabled: !paused, click: () => void refreshUsage(true) },
+        { type: 'separator' },
+        {
+          label: 'Dictation',
+          type: 'checkbox',
+          checked: settings.dictation.enabled,
+          click: (item) => {
+            pushState.settings(saveSettings({ dictation: { ...loadSettings().dictation, enabled: item.checked } }))
+            void applyDictation()
+            rebuild()
+          }
+        },
+        {
+          label: 'Dictation settings',
+          enabled: !paused,
+          click: () => {
+            setVisible(true)
+            pushState.openSettings('dictation')
+          }
+        },
         { type: 'separator' },
         {
           label: 'Ignore hover in fullscreen apps',

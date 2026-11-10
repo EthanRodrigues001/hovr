@@ -34,8 +34,8 @@ export const pushState = {
   togglePanel(open?: boolean): void {
     send('window:toggle', open)
   },
-  openSettings(): void {
-    send('window:open-settings')
+  openSettings(tab?: string): void {
+    send('window:open-settings', tab)
   },
   updateStatus(status: import('../../shared/types').UpdateStatus): void {
     send('app:update-status', status)

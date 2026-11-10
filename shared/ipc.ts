@@ -84,7 +84,7 @@ export interface EventMap {
   /** Open/close the notch from the main process (shortcut, tray). */
   'window:toggle': [open?: boolean]
   /** Open the notch straight to Settings (tray). */
-  'window:open-settings': []
+  'window:open-settings': [tab?: string]
   /** Usage bars or provider statuses changed. */
   'usage:update': [state: UsageState]
   /** Transient user-facing notice, shown as a toast. */
