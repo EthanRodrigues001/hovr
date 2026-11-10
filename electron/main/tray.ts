@@ -26,6 +26,34 @@ import { checkForUpdatesNow, getUpdateStatus, onUpdateStatusChange, quitAndInsta
 
 let tray: Tray | null = null
 let rebuildMenu: (() => void) | null = null
+let baseImage: Electron.NativeImage | null = null
+
+/** The tray icon with a small status dot in its corner (null = plain icon). Red while listening, blue while transcribing. */
+export function setTrayDictationDot(state: 'listening' | 'processing' | null): void {
+  if (!tray || !baseImage) return
+  if (!state) {
+    tray.setImage(baseImage)
+    return
+  }
+  const { width, height } = baseImage.getSize()
+  const buf = Buffer.from(baseImage.toBitmap()) // BGRA
+  const [r, g, b] = state === 'listening' ? [255, 90, 90] : [138, 180, 255]
+  const radius = Math.round(width * 0.22)
+  const cx = width - radius - 1
+  const cy = height - radius - 1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const d = Math.hypot(x - cx, y - cy)
+      if (d > radius) continue
+      const i = (y * width + x) * 4
+      buf[i] = b
+      buf[i + 1] = g
+      buf[i + 2] = r
+      buf[i + 3] = 255
+    }
+  }
+  tray.setImage(nativeImage.createFromBitmap(buf, { width, height }))
+}
 
 /** A tiny placeholder if no icon exists on disk (first run / dev). */
 function fallbackIcon(): Electron.NativeImage {
@@ -45,6 +73,7 @@ export function createTray(): Tray {
   const image = existsSync(iconPath)
     ? nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32, quality: 'best' })
     : fallbackIcon()
+  baseImage = image
   tray = new Tray(image)
   tray.setToolTip('HOVR')
 

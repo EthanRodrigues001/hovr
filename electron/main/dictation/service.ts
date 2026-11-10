@@ -5,6 +5,7 @@
  * With dictation off nothing here starts a process or a timer. The engine is only spawned the first time
  * it is needed (a device probe from Settings, or a dictation).
  */
+import { setTrayDictationDot } from '../tray'
 import { basename } from 'node:path'
 import { app, dialog, globalShortcut, ipcMain, net } from 'electron'
 import type { DeviceInfo } from '../../../shared/dictation/engineProtocol'
@@ -354,6 +355,7 @@ function onUi(e: UiEvent): void {
   pushState.dictationUi(e)
   pillOnUi(e)
   if (e.type === 'phase') {
+    setTrayDictationDot(e.phase === 'starting' || e.phase === 'listening' || e.phase === 'locked' ? 'listening' : e.phase === 'processing' ? 'processing' : null)
     // Esc is only claimed while a locked (toggle / tapped) recording is running, so no other app loses it.
     setEscape(e.phase === 'locked')
     if (e.phase === 'error' && e.message) problem = e.message
