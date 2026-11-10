@@ -72,6 +72,10 @@ export type ControllerEvent =
   | { type: 'graceElapsed'; at: number }
   /** Esc (or the cancel shortcut). */
   | { type: 'cancel' }
+  /** The caller must end the recording now (length cap), whatever the key is doing. */
+  | { type: 'forceStop' }
+  /** The caller must end the recording now (length cap), whatever the key is doing. */
+  | { type: 'forceStop' }
   /** The caller could not start the microphone. */
   | { type: 'startFailed'; session: number }
   /** Transcribe + paste for `session` finished (ok or not). */
@@ -175,6 +179,16 @@ export function reduce(s: ControllerState, e: ControllerEvent, config: Controlle
         )
       }
       return out(s)
+    }
+
+    case 'forceStop': {
+      if (s.stage !== 'recording') return out(s)
+      return stopRecording({ ...s, keyDown: false })
+    }
+
+    case 'forceStop': {
+      if (s.stage !== 'recording') return out(s)
+      return stopRecording({ ...s, keyDown: false })
     }
 
     case 'startFailed': {

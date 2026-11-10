@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { DictationPill, type PillStatus, type PillWord } from './components/DictationPill'
-import { bus, stepLevel } from './dictation/ui/levelBus'
+import { bus } from './dictation/ui/levelBus'
 import { edge } from './lib/edge'
 import { useStore } from './store/appStore'
 
@@ -12,6 +12,7 @@ type View = { kind: 'listening' } | { kind: 'text'; words: PillWord[] } | { kind
 
 const TRANSCRIBING: PillStatus = { icon: 'spinner', title: 'Transcribing', scramble: true }
 const LISTENING: PillStatus = { title: 'Listening', detail: 'say something', esc: true }
+const LOCKED: PillStatus = { title: 'Recording', detail: 'press the shortcut again to finish', esc: true }
 
 const words = (s: string, final: boolean): PillWord[] => s.split(/\s+/).filter(Boolean).map((text) => ({ text, final }))
 
@@ -19,6 +20,7 @@ export default function PillApp() {
   const d = useStore((s) => s.settings.dictation)
   const reduceMotion = useStore((s) => s.settings.reduceMotion)
   const [view, setView] = useState<View>({ kind: 'listening' })
+  const [locked, setLocked] = useState(false)
 
   useEffect(() => {
     const { hydrate, setSettings } = useStore.getState()
@@ -42,6 +44,7 @@ export default function PillApp() {
       } else if (e.type === 'phase') {
         if (e.phase === 'idle' && (phase === 'listening' || phase === 'locked')) setView({ kind: 'status', status: { icon: 'x', title: 'Cancelled', detail: 'nothing pasted' } })
         phase = e.phase
+        setLocked(e.phase === 'locked')
         switch (e.phase) {
           case 'starting':
           case 'listening':
@@ -69,15 +72,8 @@ export default function PillApp() {
     }
   }, [])
 
-  // Level smoothing for the background (only needed when one is shown).
-  useEffect(() => {
-    if (d.pillBackground === 'none') return
-    const id = window.setInterval(() => stepLevel(1 / 30), 33)
-    return () => window.clearInterval(id)
-  }, [d.pillBackground])
-
   const wordsToShow = view.kind === 'text' ? view.words : []
-  const status = view.kind === 'status' ? view.status : LISTENING
+  const status = view.kind === 'status' ? view.status : locked ? LOCKED : LISTENING
   return (
     <div className="pill-root">
       <DictationPill words={wordsToShow} status={status} layout={d.pillLayout} background={d.pillBackground} look={d} reduceMotion={reduceMotion} />

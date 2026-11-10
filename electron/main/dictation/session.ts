@@ -59,6 +59,12 @@ export interface SessionDeps {
 const MAX_BATCH_SECONDS = 120
 /** How long to wait for the renderer to confirm the microphone stopped, before finalizing anyway. */
 const CAPTURE_STOP_WAIT_MS = 400
+/** The microphone must deliver its first audio within this long, or the session fails instead of "listening" forever. */
+const FIRST_AUDIO_MS = 6000
+/** Once audio flows, a gap this long means the microphone died. */
+const AUDIO_GAP_MS = 4000
+/** Longest the engine may take to turn the audio into text (a cold GPU start alone can take ~25 s). */
+const TRANSCRIBE_TIMEOUT_MS = 90_000
 
 interface Current {
   id: number
@@ -73,6 +79,8 @@ interface Current {
   captureWait: unknown
   captureStopped: (() => void) | null
   failed: boolean
+  lastChunkAt: number
+  watchdog: unknown
 }
 
 export class DictationSession {
@@ -114,7 +122,8 @@ export class DictationSession {
     if (c.streaming === true && c.held.length === 0) this.d.engine.feed(session, pcm)
     else c.held.push(pcm)
     // Hard cap so a stuck key cannot fill memory.
-    if (c.samples > MAX_BATCH_SECONDS * SAMPLE_RATE) this.release()
+    c.lastChunkAt = this.d.now()
+    if (c.samples > MAX_BATCH_SECONDS * SAMPLE_RATE) this.dispatch({ type: 'forceStop' })
   }
 
   /** The renderer confirms it has stopped the microphone and sent its last chunk. */
@@ -195,9 +204,12 @@ export class DictationSession {
       stopTimer: null,
       captureWait: null,
       captureStopped: null,
-      failed: false
+      failed: false,
+      lastChunkAt: 0,
+      watchdog: null
     }
     this.cur = c
+    this.watch(c, FIRST_AUDIO_MS)
     this.d.ui({ type: 'phase', phase: 'starting', session: id })
     this.d.capture.start(id, s.microphoneId)
     // Start the engine at the same time as the microphone: model load overlaps with speaking.
@@ -216,6 +228,19 @@ export class DictationSession {
         if (this.cur !== c) return
         this.fail(c, e.message)
       })
+  }
+
+  /** Fails the session if the microphone never starts, or goes quiet (no chunks at all) while recording. */
+  private watch(c: Current, ms: number): void {
+    c.watchdog = this.d.setTimer(() => {
+      if (c.failed || !c.accepting || this.cur !== c) return
+      const first = c.chunks.length === 0
+      if (first || this.d.now() - c.lastChunkAt > AUDIO_GAP_MS) {
+        this.fail(c, first ? 'The microphone did not start. Check it in Windows sound settings.' : 'The microphone stopped sending audio.')
+        return
+      }
+      this.watch(c, AUDIO_GAP_MS)
+    }, ms)
   }
 
   private fail(c: Current, message: string): void {
@@ -240,6 +265,7 @@ export class DictationSession {
     c.accepting = false
     if (c.stopTimer) this.d.clearTimer(c.stopTimer)
     if (c.captureWait) this.d.clearTimer(c.captureWait)
+    if (c.watchdog) this.d.clearTimer(c.watchdog)
     this.d.capture.stop(c.id)
     this.d.engine.cancelStream(c.id)
   }
@@ -271,10 +297,29 @@ export class DictationSession {
     })
     if (c.captureWait) this.d.clearTimer(c.captureWait)
     c.accepting = false
+    if (c.watchdog) this.d.clearTimer(c.watchdog)
     if (c.failed) return
 
     this.d.ui({ type: 'phase', phase: 'processing', session: c.id })
+    let giveUp: unknown = null
     try {
+      const timeout = new Promise<never>((_, reject) => {
+        giveUp = this.d.setTimer(() => reject(new Error('Transcribing took too long. Try again.')), TRANSCRIBE_TIMEOUT_MS)
+      })
+      timeout.catch(() => undefined)
+      await Promise.race([this.transcribeAndDeliver(c), timeout])
+    } catch (e) {
+      this.fail(c, (e as Error).message)
+      return
+    } finally {
+      if (giveUp) this.d.clearTimer(giveUp)
+    }
+    if (c.failed) return
+    if (this.cur === c) this.cur = null
+    this.dispatch({ type: 'finished', session: c.id })
+  }
+
+  private async transcribeAndDeliver(c: Current): Promise<void> {
       await c.streamReady
       if (c.failed) return
       let text: string
@@ -288,12 +333,6 @@ export class DictationSession {
         text = parts.filter(Boolean).join(' ')
       }
       await this.deliver(c, text)
-    } catch (e) {
-      this.fail(c, (e as Error).message)
-      return
-    }
-    if (this.cur === c) this.cur = null
-    this.dispatch({ type: 'finished', session: c.id })
   }
 
   private async deliver(c: Current, raw: string): Promise<void> {

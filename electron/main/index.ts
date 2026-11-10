@@ -31,10 +31,19 @@ function readSmoothAnimation(): boolean {
   }
 }
 
+// Dictation draws live canvas animations (notch, pill) that stutter in software compositing, so turning it on keeps the GPU on.
+function readDictationEnabled(): boolean {
+  try {
+    return readStoredSettings().dictation.enabled
+  } catch {
+    return false
+  }
+}
+
 // The notch is small and mostly static. Chromium's GPU process costs more memory
 // than it saves here, so use software compositing unless "Smoother animation" is on (large screens,
 // screen recording). Must run before 'ready'.
-if (!readSmoothAnimation()) app.disableHardwareAcceleration()
+if (!readSmoothAnimation() && !readDictationEnabled()) app.disableHardwareAcceleration()
 
 // Restrict the renderer to a single webContents and forbid remote module usage.
 app.enableSandbox()

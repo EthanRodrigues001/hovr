@@ -329,3 +329,42 @@ describe('DictationSession: cancel, order and stale audio', () => {
     expect(s.engine.fed.length).toBe(before)
   })
 })
+
+describe('DictationSession: never stuck', () => {
+  it('a microphone that never sends audio ends in an error, not "listening" forever', async () => {
+    const s = setup()
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(7000)
+    expect(s.phases()).toContain('error')
+    expect(s.session.controller.stage).toBe('idle')
+  })
+
+  it('a microphone that goes quiet mid-recording ends in an error', async () => {
+    const s = setup({ mode: 'toggle' })
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(0)
+    s.session.onChunk(1, chunk())
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(s.phases()).toContain('error')
+    expect(s.session.controller.stage).toBe('idle')
+  })
+
+  it('an engine that never answers is given up on, and the next dictation can start', async () => {
+    const s = setup()
+    s.engine.endStream = () => new Promise<string>(() => undefined)
+    await dictate(s)
+    await vi.advanceTimersByTimeAsync(95_000)
+    expect(s.phases()).toContain('error')
+    expect(s.session.controller.stage).toBe('idle')
+  })
+
+  it('a locked recording is stopped at the length cap', async () => {
+    const s = setup({ mode: 'toggle' })
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(0)
+    s.session.release()
+    for (let i = 0; i < 1250; i++) s.session.onChunk(1, chunk())
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(s.engine.calls).toContain('end:1')
+  })
+})

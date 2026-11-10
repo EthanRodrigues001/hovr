@@ -12,7 +12,8 @@ import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
 export const DICT_NOTCH = { width: 250, height: 34 } as const
 const ANIM_W = 170
 const ANIM_H = 24
-const FRAME_MS = 1000 / 30
+// Display rate (60 Hz, minus slack so a frame is never skipped by timer jitter). Smooth with the GPU on; still light without it.
+const FRAME_MS = 15
 
 interface Props {
   mode: Exclude<NotchMode, 'off'>

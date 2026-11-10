@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Background, DictationSettings, PillLayout } from '../../shared/dictation/settings'
 import { createBackground } from '../dictation/ui/background'
-import { bus } from '../dictation/ui/levelBus'
+import { bus, stepLevel } from '../dictation/ui/levelBus'
 import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
 
 export interface PillWord {
@@ -137,8 +137,10 @@ function PillBackground({ host, background, look, reduceMotion, color }: Pick<Pr
     const start = performance.now()
     const frame = (now: number): void => {
       raf = requestAnimationFrame(frame)
-      if (now - last < 1000 / 24) return
+      if (now - last < 15) return
+      const dt = Math.min(0.1, (now - last) / 1000)
       last = now
+      stepLevel(dt) // ease the mic level once per drawn frame, so the motion follows the display rate
       const w = Math.round(host.current?.offsetWidth ?? 0)
       if (w < 20) return
       if (cv.width !== w || cv.height !== PILL_H) {
