@@ -5,6 +5,7 @@
  */
 import type { Background, DitherMethod } from '../../../shared/dictation/settings'
 import { tileFor } from './dither'
+import { createGlBackground, type GlBackground } from './glBackground'
 import type { RGB } from './palette'
 
 interface Ring {
@@ -35,7 +36,7 @@ function contour(lines: number, thick: number, reach = 1.25) {
 /** Atkinson error-diffusion neighbours (dx, dy), hoisted so nothing is allocated per pixel. */
 const ATKINSON: ReadonlyArray<readonly [number, number]> = [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]
 
-export function createBackground(): BackgroundDrawer {
+function createCpuBackground(): BackgroundDrawer {
   let img: ImageData | null = null
   let field = new Float32Array(0)
   /** Distance of every pixel from the top-left corner: fixed for a given size, so computed once, not per frame. */
@@ -136,6 +137,30 @@ export function createBackground(): BackgroundDrawer {
         }
       }
       ctx.putImageData(img, 0, 0)
+    }
+  }
+}
+
+/**
+ * The background drawer the UI uses: on the GPU (a fragment shader) whenever it can, on the CPU otherwise.
+ * Atkinson is error diffusion, which is sequential and cannot run on the GPU, so it stays on the CPU.
+ * If the GPU path ever fails (no WebGL2, context lost) it is dropped for good and the CPU drawer takes over.
+ */
+export function createBackground(): BackgroundDrawer {
+  const cpu = createCpuBackground()
+  let gpu: GlBackground | null | undefined // undefined = not tried yet
+  return {
+    reset() {
+      cpu.reset()
+      gpu?.reset()
+    },
+    draw(ctx, o) {
+      const none = o.kind === 'none' || o.intensity <= 0
+      if (!none && o.dither !== 'atkinson') {
+        if (gpu === undefined) gpu = createGlBackground()
+        if (gpu && gpu.draw(ctx, { ...o, pattern: o.pattern ?? 1, tone: o.tone ?? 1 })) return
+      }
+      cpu.draw(ctx, o)
     }
   }
 }
