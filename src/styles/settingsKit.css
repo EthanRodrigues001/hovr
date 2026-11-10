@@ -4,7 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 18px 18px;
+  /* The sheet already pads every tab (.sheet-scroll); adding more here made these pages narrower than Appearance. */
+  padding: 0;
   min-height: 100%;
 }
 .k-head {

@@ -29,6 +29,7 @@ export function dayLabel(date: string): string {
 
 /** "Fri 03:24"; the date is added when it is more than five days away. */
 export function weekdayTime(ms: number, now = Date.now()): string {
+  if (!Number.isFinite(ms) || Number.isNaN(new Date(ms).getTime())) return '–'
   const d = new Date(ms)
   const day = d.toLocaleDateString(undefined, { weekday: 'short' })
   const date = Math.abs(ms - now) > 5 * 86_400_000 ? ` ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''
@@ -43,4 +44,14 @@ export function span(ms: number): string {
   const h = Math.floor(mins / 60)
   if (h < 48) return `${h}h${mins % 60 >= 30 && h < 10 ? ' 30m' : ''}`
   return `${Math.floor(h / 24)}d ${h % 24}h`
+}
+
+/**
+ * "Claude & GPT (shared) · 5-hour" -> { head: "Claude & GPT (shared)", tail: "5-hour" }.
+ * The tail is what tells sibling windows apart, so lists show it first and never let it be cut off.
+ */
+export function splitLabel(label: string): { head: string; tail: string } {
+  const i = label.lastIndexOf(' · ')
+  if (i <= 0 || i + 3 >= label.length) return { head: '', tail: label }
+  return { head: label.slice(0, i), tail: label.slice(i + 3) }
 }

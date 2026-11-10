@@ -202,7 +202,11 @@
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--text-secondary);
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pcard-account {
   font-size: 11px;
@@ -1545,4 +1549,9 @@ kbd {
 .sel-opt.on {
   color: #fff;
   background: rgba(255, 255, 255, 0.12);
+}
+
+/* A heading that follows the Appearance preview still needs the normal gap (it is the first h3, not the first child). */
+.tab-body > .ap-preview + .sgroup {
+  margin-top: 26px;
 }

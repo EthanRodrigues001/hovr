@@ -282,8 +282,9 @@ export function ForecastTab() {
               <button key={item.key} className={`fc-row ${item === current ? 'on' : ''}`} onClick={() => setSelected(item.key)}>
                 <span className="fc-name">
                   <ProviderRing id={item.provider} remaining={100 - item.forecast.usedNow} size={20} />
-                  <span>
-                    {item.providerLabel} <em>{item.window.label}</em>
+                  <span className="fc-name-t" title={`${item.providerLabel} ${item.window.label}`}>
+                    <span>{item.providerLabel}</span>
+                    <em>{item.window.label}</em>
                   </span>
                 </span>
                 <Strip item={item} now={now} />

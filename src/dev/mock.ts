@@ -19,8 +19,38 @@ function emptyState(): UsageState {
   }
 }
 
+/** Malformed-but-type-valid data to break the UI: ?mock=hostile */
+function hostileState(now: number): UsageState {
+  const iso = (ms: number) => new Date(now + ms).toISOString()
+  const long = 'Gemini 3.1 Pro (High) with an extremely long window label that should truncate rather than blow out the card layout'
+  return {
+    usage: {
+      claude: {
+        checkedAt: 'not-a-date',
+        windows: [
+          { id: 'five_hour', kind: 'session', label: 'Session', usedPercent: 250, resetsAt: iso(-86_400_000), windowDurationMins: 300 },
+          { id: 'seven_day', kind: 'weekly', label: 'Weekly', usedPercent: -30, resetsAt: 'garbage', windowDurationMins: 0 }
+        ]
+      },
+      codex: { checkedAt: iso(0), windows: [{ id: 'monthly', kind: 'monthly', label: 'Monthly', usedPercent: Number.NaN, resetsAt: iso(1e12), windowDurationMins: Number.NaN }] },
+      antigravity: {
+        checkedAt: iso(0),
+        windows: Array.from({ length: 14 }, (_, i) => ({ id: `w${i}`, kind: 'session' as const, label: i === 0 ? long : `Window ${i}`, usedPercent: i * 9, resetsAt: iso(i * 3_600_000), windowDurationMins: 300 }))
+      },
+      grok: { checkedAt: iso(0), windows: [] }
+    },
+    providers: [
+      { id: 'claude', label: 'Claude Code', installed: true, authState: 'authenticated', enabled: true, supportsLimits: true, plan: 'P'.repeat(80) },
+      { id: 'codex', label: 'Codex', installed: true, authState: 'authenticated', enabled: true, supportsLimits: true, account: 'a'.repeat(120) + '@example.com' },
+      { id: 'antigravity', label: 'Antigravity', installed: true, authState: 'authenticated', enabled: true, supportsLimits: true },
+      { id: 'grok', label: 'Grok', installed: true, authState: 'authenticated', enabled: true, supportsLimits: true }
+    ]
+  }
+}
+
 function sampleState(now = Date.now()): UsageState {
   if (params.get('mock') === 'empty') return emptyState()
+  if (params.get('mock') === 'hostile') return hostileState(now)
   const iso = (ms: number) => new Date(now + ms).toISOString()
   const H = 3_600_000
   const D = 24 * H

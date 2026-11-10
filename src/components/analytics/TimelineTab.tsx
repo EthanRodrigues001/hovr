@@ -9,7 +9,7 @@ import type { ProviderId, UsageWindow } from '../../../shared/usage'
 import { remainingPercent } from '../../../shared/usageMath'
 import { paceOf } from '../../../shared/usageMath'
 import { forecastOf } from '../../../shared/forecast'
-import { span, weekdayTime } from '../../lib/format'
+import { span, splitLabel, weekdayTime } from '../../lib/format'
 import { PROVIDER_META, remainingTone } from '../../lib/providers'
 import { SegmentBar, type BarSegment } from './SegmentBar'
 import { useStore } from '../../store/appStore'
@@ -211,7 +211,7 @@ export function TimelineTab() {
         </div>
         <div>
           <div className="stat-l">Most used</div>
-          <div className="stat-v">{Math.round(tightest.window.usedPercent)}%</div>
+          <div className="stat-v">{Math.round(Math.max(0, Math.min(100, tightest.window.usedPercent)))}%</div>
           <div className="stat-s">{tightest.name} {tightest.window.label}</div>
         </div>
         <div>
@@ -292,12 +292,9 @@ export function TimelineTab() {
                     <ProviderLogo id={g.provider} size={18} />
                     <span className="tl-who">
                       <span className="tl-name" title={`${g.name} ${l.window.label}`}>
-                        {l.window.label}
+                        {splitLabel(l.window.label).tail}
                       </span>
-                      <small>
-                        {g.name}
-                        {g.plan ? ` · ${g.plan}` : ''}
-                      </small>
+                      <small>{[g.name, g.plan, splitLabel(l.window.label).head].filter(Boolean).join(' · ')}</small>
                     </span>
                     <span className="tl-pct">{Math.round(used)}%</span>
                   </div>
