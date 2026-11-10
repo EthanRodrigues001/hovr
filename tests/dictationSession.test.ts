@@ -368,3 +368,13 @@ describe('DictationSession: never stuck', () => {
     expect(s.engine.calls).toContain('end:1')
   })
 })
+
+describe('DictationSession: pill off', () => {
+  it('skips live transcription and transcribes once at the end', async () => {
+    const s = setup({ showPill: false })
+    await dictate(s)
+    expect(s.engine.calls.some((c) => c.startsWith('begin:'))).toBe(false)
+    expect(s.engine.fed).toEqual([])
+    expect(s.pasted.length).toBe(1)
+  })
+})

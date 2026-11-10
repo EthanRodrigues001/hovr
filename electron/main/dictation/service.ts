@@ -130,6 +130,7 @@ export function applySettings(): Promise<void> {
 
 async function applyNow(): Promise<void> {
   const d = settings()
+  if (!d.showPill || !d.enabled) destroyPill() // no pill wanted: free its window now
   if (!supervisor && !d.enabled) return
   const sup = engine()
   sup.setIdleMs(d.idleUnloadMinutes * 60_000)

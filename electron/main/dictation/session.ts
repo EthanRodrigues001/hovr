@@ -120,7 +120,7 @@ export class DictationSession {
     c.samples += pcm.length
     this.d.ui({ type: 'level', session, level: level(pcm) })
     if (c.streaming === true && c.held.length === 0) this.d.engine.feed(session, pcm)
-    else c.held.push(pcm)
+    else if (c.streaming !== false) c.held.push(pcm) // batch mode keeps only c.chunks
     // Hard cap so a stuck key cannot fill memory.
     c.lastChunkAt = this.d.now()
     if (c.samples > MAX_BATCH_SECONDS * SAMPLE_RATE) this.dispatch({ type: 'forceStop' })
@@ -217,8 +217,9 @@ export class DictationSession {
       .ensureReady()
       .then(async (info) => {
         if (c.failed || this.cur !== c) return
-        c.streaming = info.streaming
-        if (info.streaming) {
+        // Live text is only worth its cost when the pill is there to show it; otherwise transcribe once at the end.
+        c.streaming = info.streaming && s.showPill
+        if (c.streaming) {
           await this.d.engine.beginStream(id)
           if (c.failed || this.cur !== c) return
           for (const h of c.held.splice(0)) this.d.engine.feed(id, h)
