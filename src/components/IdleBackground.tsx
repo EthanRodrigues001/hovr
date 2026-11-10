@@ -25,10 +25,10 @@ export function IdleBackground({ kind, look, reduceMotion }: Props) {
     if (kind === 'none') return
     const bg = createBackground()
     // Nothing is being said here, so a gentle fake pulse every ~1.6 s keeps ripples and the contour drift visible.
-    // For ripples a steady level fires a new ring every ~0.35 s.
+    // For ripples only the pulse peaks fire a ring.
     const draw = (t: number): void => {
       const pulse = Math.max(0, Math.sin(t * 3.9)) ** 6
-      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: kind === 'ripples' ? 0.5 : 0.35 + pulse * 0.5, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.85, pattern: 1.7, tone: 0.6, dither: look.dither, kind })
+      bg.draw(ctx, { w: IDLE_W, h: IDLE_H, t, level: kind === 'ripples' ? (pulse > 0.3 ? 0.6 : 0.2) : 0.35 + pulse * 0.5, color: hexToRgb(ACCENT_HEX[look.accent]), intensity: 0.85, pattern: 1.7, tone: 0.6, dither: look.dither, kind })
     }
     draw(0)
     if (reduceMotion) return

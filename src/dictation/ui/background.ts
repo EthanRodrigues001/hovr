@@ -5,6 +5,7 @@
  */
 import type { Background, DitherMethod } from '../../../shared/dictation/settings'
 import { tileFor } from './dither'
+import { RING_DRIP, RING_GAP, RING_LIFE, RING_SPEED } from './rippleTiming'
 import { createGlBackground, type GlBackground } from './glBackground'
 import type { RGB } from './palette'
 
@@ -70,15 +71,15 @@ function createCpuBackground(): BackgroundDrawer {
 
       if (kind === 'ripples') {
         // Thin rings from the corner: one on each voice peak, plus a gentle drip so it is never dead.
-        if (level > 0.42 && t - lastPeak > 0.34) {
+        if (level > 0.42 && t - lastPeak > RING_GAP) {
           lastPeak = t
           rings.push({ born: t, strength: 0.55 + 0.45 * level })
         }
-        if (t - lastDrip > 1.9) {
+        if (t - lastDrip > RING_DRIP) {
           lastDrip = t
           rings.push({ born: t, strength: 0.4 })
         }
-        rings = rings.filter((r) => t - r.born < 1.9)
+        rings = rings.filter((r) => t - r.born < RING_LIFE)
         const wide = Math.sqrt(pattern) // a fuller pattern also means bolder rings
         const gain = 0.8 + pattern * 0.5
         for (let j = 0; j < h; j++) {
@@ -87,8 +88,8 @@ function createCpuBackground(): BackgroundDrawer {
             let s = 0
             for (const r of rings) {
               const a = t - r.born
-              const rad = a * 76
-              const life = Math.pow(1 - a / 1.9, 1.3)
+              const rad = a * RING_SPEED
+              const life = Math.pow(1 - a / RING_LIFE, 1.3)
               s += Math.max(0, 1 - Math.abs(d - rad) / (1.5 * wide)) * life * r.strength
               s += Math.max(0, 1 - Math.abs(d - (rad - 8)) / (1.1 * wide)) * life * r.strength * 0.4
             }

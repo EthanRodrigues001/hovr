@@ -8,6 +8,7 @@
 import type { Background, DitherMethod } from '../../../shared/dictation/settings'
 import { tileFor } from './dither'
 import type { RGB } from './palette'
+import { RING_DRIP, RING_GAP, RING_LIFE, RING_SPEED } from './rippleTiming'
 
 export interface GlDrawOptions {
   w: number
@@ -73,8 +74,8 @@ void main() {
     for (int r = 0; r < ${MAX_RINGS}; r++) {
       if (r >= ringCount) break;
       float a = t - rings[r].x;
-      float rad = a * 76.0;
-      float life = pow(max(0.0, 1.0 - a / 1.9), 1.3);
+      float rad = a * ${RING_SPEED.toFixed(1)};
+      float life = pow(max(0.0, 1.0 - a / ${RING_LIFE.toFixed(1)}), 1.3);
       s += max(0.0, 1.0 - abs(d - rad) / (1.5 * wide)) * life * rings[r].y;
       s += max(0.0, 1.0 - abs(d - (rad - 8.0)) / (1.1 * wide)) * life * rings[r].y * 0.4;
     }
@@ -103,7 +104,17 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
   return s
 }
 
-export function createGlBackground(): GlBackground | null {
+interface Renderer {
+  render(ctx: CanvasRenderingContext2D, o: GlDrawOptions, rings: Float32Array, ringCount: number): boolean
+}
+
+/**
+ * ONE WebGL context for the whole window, shared by every background (the notch, the pill, the idle notch, the preview
+ * cards). A context per drawer leaked contexts as settings changed and ran into the browser's limit.
+ */
+let shared: Renderer | null | undefined
+
+function createRenderer(): Renderer | null {
   if (typeof document === 'undefined') return null
   const cv = document.createElement('canvas')
   const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
@@ -148,23 +159,14 @@ export function createGlBackground(): GlBackground | null {
     lost = true
   })
 
-  let rings: Array<{ born: number; strength: number }> = []
-  let lastPeak = -9
-  let lastDrip = -9
-  const ringBuf = new Float32Array(MAX_RINGS * 2)
-
   return {
-    reset() {
-      rings = []
-      lastPeak = -9
-      lastDrip = -9
-    },
-    draw(ctx, o) {
+    render(ctx, o, rings, ringCount) {
       if (lost || gl.isContextLost()) return false
       const { w, h, t, level, kind } = o
-      if (cv.width !== w || cv.height !== h) {
-        cv.width = w
-        cv.height = h
+      // Grow-only, so drawers of different sizes sharing the canvas never make it reallocate; each draws in the bottom-left w x h.
+      if (cv.width < w || cv.height < h) {
+        cv.width = Math.max(cv.width, w)
+        cv.height = Math.max(cv.height, h)
       }
       gl.viewport(0, 0, w, h)
 
@@ -178,24 +180,6 @@ export function createGlBackground(): GlBackground | null {
         tileH = tile.h
       }
 
-      if (kind === 'ripples') {
-        // Same ring bookkeeping as the CPU drawer: one ring on each voice peak plus a slow drip.
-        if (level > 0.42 && t - lastPeak > 0.34) {
-          lastPeak = t
-          rings.push({ born: t, strength: 0.55 + 0.45 * level })
-        }
-        if (t - lastDrip > 1.9) {
-          lastDrip = t
-          rings.push({ born: t, strength: 0.4 })
-        }
-        rings = rings.filter((r) => t - r.born < 1.9)
-        if (rings.length > MAX_RINGS) rings = rings.slice(-MAX_RINGS)
-      }
-      for (let k = 0; k < rings.length; k++) {
-        ringBuf[k * 2] = rings[k].born
-        ringBuf[k * 2 + 1] = rings[k].strength
-      }
-
       gl.uniform2f(u.res, w, h)
       gl.uniform1f(u.t, t)
       gl.uniform1f(u.level, level)
@@ -204,16 +188,58 @@ export function createGlBackground(): GlBackground | null {
       gl.uniform3f(u.col, (o.color[0] * o.tone) / 255, (o.color[1] * o.tone) / 255, (o.color[2] * o.tone) / 255)
       gl.uniform1f(u.alpha, Math.round((kind === 'ripples' ? 200 : 160) * Math.min(1, o.intensity)) / 255)
       gl.uniform2i(u.tileSize, tileW, tileH)
-      gl.uniform1i(u.ringCount, rings.length)
-      gl.uniform2fv(u.rings, ringBuf)
+      gl.uniform1i(u.ringCount, ringCount)
+      gl.uniform2fv(u.rings, rings)
 
+      gl.enable(gl.SCISSOR_TEST)
+      gl.scissor(0, 0, w, h)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
 
       ctx.clearRect(0, 0, w, h)
-      ctx.drawImage(cv, 0, 0)
+      ctx.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h)
       return true
+    }
+  }
+}
+
+/** A background drawer: its own ring bookkeeping, the shared GPU context for the drawing. */
+export function createGlBackground(): GlBackground | null {
+  if (shared === undefined) shared = createRenderer()
+  const renderer = shared
+  if (!renderer) return null
+
+  let rings: Array<{ born: number; strength: number }> = []
+  let lastPeak = -9
+  let lastDrip = -9
+  const ringBuf = new Float32Array(MAX_RINGS * 2)
+
+  return {
+    reset() {
+      rings = []
+      lastPeak = -9
+      lastDrip = -9
+    },
+    draw(ctx, o) {
+      if (o.kind === 'ripples') {
+        // One ring on each voice peak plus a slow drip, same bookkeeping as the CPU drawer.
+        if (o.level > 0.42 && o.t - lastPeak > RING_GAP) {
+          lastPeak = o.t
+          rings.push({ born: o.t, strength: 0.55 + 0.45 * o.level })
+        }
+        if (o.t - lastDrip > RING_DRIP) {
+          lastDrip = o.t
+          rings.push({ born: o.t, strength: 0.4 })
+        }
+        rings = rings.filter((r) => o.t - r.born < RING_LIFE)
+        if (rings.length > MAX_RINGS) rings = rings.slice(-MAX_RINGS)
+      }
+      for (let k = 0; k < rings.length; k++) {
+        ringBuf[k * 2] = rings[k].born
+        ringBuf[k * 2 + 1] = rings[k].strength
+      }
+      return renderer.render(ctx, o, ringBuf, rings.length)
     }
   }
 }
