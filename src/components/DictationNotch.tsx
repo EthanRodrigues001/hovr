@@ -36,6 +36,7 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
     let animKind = props.current.look.notchAnimation
     let raf = 0
     let last = 0
+    let bgLast = 0
     let start = performance.now()
 
     const frame = (now: number): void => {
@@ -53,20 +54,23 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
       const accent = hexToRgb(ACCENT_HEX[lk.accent])
       const stateColor = m === 'transcribing' ? hexToRgb(STATE_HEX.transcribing) : m === 'done' ? hexToRgb(STATE_HEX.done) : m === 'failed' ? hexToRgb(STATE_HEX.failed) : accent
 
-      // background (stays still with reduced motion)
-      bg.draw(bgCtx, {
-        w: DICT_NOTCH.width,
-        h: DICT_NOTCH.height,
-        t,
-        level,
-        color: stateColor,
-        intensity: 1,
-        // While speaking: a fuller pattern in a calmer colour. Transcribing keeps the original strength.
-        pattern: m === 'recording' ? 1.7 : 1,
-        tone: m === 'recording' ? 0.62 : 1,
-        dither: lk.dither,
-        kind: rm ? 'none' : lk.notchBackground
-      })
+      // background: pixel-by-pixel on the CPU and slow-moving, so it is drawn at 30 fps; the waveform below runs at full rate
+      if (now - bgLast >= 32) {
+      bgLast = now
+        bg.draw(bgCtx, {
+          w: DICT_NOTCH.width,
+          h: DICT_NOTCH.height,
+          t,
+          level,
+          color: stateColor,
+          intensity: 1,
+          // While speaking: a fuller pattern in a calmer colour. Transcribing keeps the original strength.
+          pattern: m === 'recording' ? 1.7 : 1,
+          tone: m === 'recording' ? 0.62 : 1,
+          dither: lk.dither,
+          kind: rm ? 'none' : lk.notchBackground
+        })
+      }
 
       aCtx.clearRect(0, 0, ANIM_W, ANIM_H)
       if (m === 'recording' || m === 'transcribing') {

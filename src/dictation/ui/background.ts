@@ -32,9 +32,14 @@ function contour(lines: number, thick: number, reach = 1.25) {
 }
 
 
+/** Atkinson error-diffusion neighbours (dx, dy), hoisted so nothing is allocated per pixel. */
+const ATKINSON: ReadonlyArray<readonly [number, number]> = [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]
+
 export function createBackground(): BackgroundDrawer {
   let img: ImageData | null = null
   let field = new Float32Array(0)
+  /** Distance of every pixel from the top-left corner: fixed for a given size, so computed once, not per frame. */
+  let dist = new Float32Array(0)
   let rings: Ring[] = []
   let lastPeak = -9
   let lastDrip = -9
@@ -57,6 +62,8 @@ export function createBackground(): BackgroundDrawer {
       if (!img || img.width !== w || img.height !== h) {
         img = ctx.createImageData(w, h)
         field = new Float32Array(w * h)
+        dist = new Float32Array(w * h)
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dist[j * w + i] = Math.hypot(i, j)
       }
       const as = w / h
 
@@ -75,7 +82,7 @@ export function createBackground(): BackgroundDrawer {
         const gain = 0.8 + pattern * 0.5
         for (let j = 0; j < h; j++) {
           for (let i = 0; i < w; i++) {
-            const d = Math.hypot(i, j)
+            const d = dist[j * w + i]
             let s = 0
             for (const r of rings) {
               const a = t - r.born
@@ -112,7 +119,7 @@ export function createBackground(): BackgroundDrawer {
             const nw = old > 0.5 ? 1 : 0
             const e = (old - nw) / 8
             if (nw) put(i, j)
-            for (const [dx, dy] of [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]) {
+            for (const [dx, dy] of ATKINSON) {
               const a = i + dx
               const b = j + dy
               if (a >= 0 && a < w && b < h) field[b * w + a] += e

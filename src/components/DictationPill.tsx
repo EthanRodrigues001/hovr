@@ -137,10 +137,11 @@ function PillBackground({ host, background, look, reduceMotion, color }: Pick<Pr
     const start = performance.now()
     const frame = (now: number): void => {
       raf = requestAnimationFrame(frame)
-      if (now - last < 15) return
+      // The pattern drifts slowly and is drawn pixel by pixel on the CPU, so 30 fps looks the same and costs half.
+      if (now - last < 32) return
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
-      stepLevel(dt) // ease the mic level once per drawn frame, so the motion follows the display rate
+      stepLevel(dt)
       const w = Math.round(host.current?.offsetWidth ?? 0)
       if (w < 20) return
       if (cv.width !== w || cv.height !== PILL_H) {
