@@ -13,6 +13,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { UsageLimits } from '../../../shared/usage'
 import { makeUnavailableLimits } from '../../../shared/usageMath'
+import { readClaudeUsageViaCli } from './claudeCli'
 import { parseClaudeUsage } from './claudeParse'
 import type { ProviderDriver } from './types'
 import { exists, findOnPath, isRecord, readJsonFile, requestJson } from './util'
@@ -38,6 +39,15 @@ async function readAccessToken(env: NodeJS.ProcessEnv): Promise<TokenRead> {
 }
 
 export async function readClaudeUsage(env: NodeJS.ProcessEnv = process.env): Promise<UsageLimits> {
+  const viaApi = await readClaudeUsageViaApi(env)
+  // The API path is instant but needs a live token. When it fails, ask Claude Code itself (`claude -p /usage`):
+  // it costs no tokens and refreshes its own login on the way.
+  if (!viaApi.unavailable) return viaApi
+  const viaCli = await readClaudeUsageViaCli(env)
+  return viaCli.unavailable ? viaApi : viaCli
+}
+
+async function readClaudeUsageViaApi(env: NodeJS.ProcessEnv): Promise<UsageLimits> {
   const read = await readAccessToken(env)
   if ('missing' in read) {
     return makeUnavailableLimits({
