@@ -14,6 +14,14 @@ describe('sanitizeDictation', () => {
     }
   })
 
+  it('is off and not set up by default, and an old settings file without setupDone stays that way', () => {
+    expect(DEFAULT_DICTATION.enabled).toBe(false)
+    expect(DEFAULT_DICTATION.setupDone).toBe(false)
+    expect(sanitizeDictation(DEFAULT_DICTATION, { enabled: false, mode: 'hold' }).setupDone).toBe(false)
+    expect(sanitizeDictation(DEFAULT_DICTATION, { setupDone: true }).setupDone).toBe(true)
+    expect(sanitizeDictation(DEFAULT_DICTATION, { setupDone: 'yes' }).setupDone).toBe(false)
+  })
+
   it('keeps valid fields and resets only the invalid ones', () => {
     const out = sanitizeDictation(DEFAULT_DICTATION, { enabled: true, mode: 'bogus', accent: 'mint', pillLayout: 5 })
     expect(out.enabled).toBe(true)

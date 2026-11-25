@@ -16,6 +16,8 @@ export type PasteMethod = 'auto' | 'ctrl-v' | 'ctrl-shift-v'
 export interface DictationSettings {
   /** Master switch. Off = no engine, no window, no key polling: zero cost. */
   enabled: boolean
+  /** The first-run setup tour was finished. Dictation stays off until the person turns it on or finishes the tour. */
+  setupDone: boolean
   mode: DictationMode
   /** Electron accelerator for the dictation chord, e.g. "Control+Alt+Space". */
   shortcut: string
@@ -60,6 +62,7 @@ export interface DictationSettings {
 
 export const DEFAULT_DICTATION: DictationSettings = {
   enabled: false,
+  setupDone: false,
   mode: 'hold-or-tap',
   shortcut: 'Control+Space',
   holdThresholdMs: 300,
@@ -150,6 +153,7 @@ export function sanitizeDictation(base: DictationSettings, input: unknown): Dict
   const modelId = has('modelId') && typeof i.modelId === 'string' && i.modelId.length > 0 && i.modelId.length <= 200 ? i.modelId : base.modelId
   return {
     enabled: bool('enabled'),
+    setupDone: bool('setupDone'),
     mode: oneOf('mode', MODES),
     shortcut: has('shortcut') && isValidShortcut(i.shortcut) ? i.shortcut : base.shortcut,
     holdThresholdMs: int('holdThresholdMs', 150, 1000),

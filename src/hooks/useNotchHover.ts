@@ -104,6 +104,11 @@ export function useNotchHover(): void {
 
       // Open: stay while the cursor is over the card (or above it, off the screen top).
       if (Date.now() < graceUntil) return
+      // The setup tour is a task, not a glance: it stays open until the person closes it.
+      if (state.setup) {
+        cancelClose()
+        return
+      }
       const rect = notchEl?.getBoundingClientRect()
       const inside = rect
         ? x >= rect.left - PAD_X && x <= rect.right + PAD_X && y <= rect.bottom + PAD_BOTTOM

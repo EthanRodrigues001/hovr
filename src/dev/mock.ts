@@ -188,6 +188,18 @@ if (import.meta.env.DEV && params.get('mock')) {
       setTimeout(set, 400) // after hydrate()
     })
   }
+  // Setup tour preview: ?setup=welcome|ready|try|done (add &dl=40 for a half-downloaded model)
+  if (params.get('setup')) {
+    void import('../store/appStore').then(({ useStore }) => {
+      const go = () => {
+        const st = useStore.getState()
+        useStore.setState({ settings: { ...st.settings, dictation: { ...st.settings.dictation, enabled: true } } })
+        st.startSetup()
+      }
+      go()
+      setTimeout(go, 400)
+    })
+  }
   // Dictation preview: ?dmode=recording|transcribing|done|failed&anim=bolt&accent=ice&bg=contours&dither=bayer4
   const dmode = params.get('dmode')
   if (dmode) {

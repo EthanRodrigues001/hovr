@@ -9,6 +9,7 @@ import { ScrollArea } from './ScrollArea'
 import { AboutTab } from './settings/AboutTab'
 import { AppearanceTab } from './settings/AppearanceTab'
 import { DictationModelsTab } from './settings/DictationModelsTab'
+import { DictationSetup } from './settings/DictationSetup'
 import { DictationOutputTab } from './settings/DictationOutputTab'
 import { DictationTab } from './settings/DictationTab'
 import { DictationVocabTab } from './settings/DictationVocabTab'
@@ -47,6 +48,9 @@ export function SettingsSheet() {
   const tab = useStore((s) => s.settingsTab)
   const setTab = useStore((s) => s.setSettingsTab)
   const showUsage = useStore((s) => s.showUsage)
+  const setup = useStore((s) => s.setup)
+
+  if (setup) return <DictationSetup />
 
   return (
     <div className="layer sheet">

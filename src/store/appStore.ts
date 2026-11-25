@@ -58,6 +58,11 @@ interface AppState {
   setAnalyticsTab: (tab: AnalyticsTab) => void
   setSettingsTab: (tab: SettingsTab) => void
 
+  /** The dictation setup tour; null when closed. `prevEnabled` is restored if the person leaves before finishing. */
+  setup: { prevEnabled: boolean } | null
+  startSetup: () => void
+  endSetup: (finished: boolean) => void
+
   pushToast: (toast: ToastMsg) => void
   dismissToast: (id: string) => void
 
@@ -119,6 +124,20 @@ export const useStore = create<AppState>((set, get) => ({
   showUsage: () => set({ view: 'usage' }),
   setAnalyticsTab: (analyticsTab) => set({ analyticsTab }),
   setSettingsTab: (settingsTab) => set({ settingsTab }),
+
+  setup: null,
+  startSetup: () => {
+    if (get().setup) return
+    set({ open: true, view: 'settings', settingsTab: 'dictation', setup: { prevEnabled: get().settings.dictation.enabled } })
+  },
+  endSetup: (finished) => {
+    const cur = get().setup
+    set({ setup: null })
+    if (!cur || finished) return
+    // Left early: put the master switch back the way it was (the tour turns it on so the microphone check can run).
+    const d = get().settings.dictation
+    if (d.enabled !== cur.prevEnabled) void get().patchSettings({ dictation: { ...d, enabled: cur.prevEnabled } })
+  },
 
   pushToast: (toast) => {
     set((s) => ({ toasts: [...s.toasts.filter((t) => t.id !== toast.id), toast] }))

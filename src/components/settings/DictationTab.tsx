@@ -4,20 +4,15 @@ import type { DictationMode } from '../../../shared/dictation/controller'
 import { useStore } from '../../store/appStore'
 import { Segmented, Select, Switch } from '../ui'
 import { useDictationSettings, useMicrophones, useModels, useStatus } from './dictationHooks'
+import { SHORTCUTS } from './DictationSetup'
 import { Card, Keys, KRow, Page, Sec } from './kit'
-
-const SHORTCUTS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'Control+Space', label: 'Ctrl + Space' },
-  { value: 'Control+Shift+Space', label: 'Ctrl + Shift + Space' },
-  { value: 'Control+Alt+D', label: 'Ctrl + Alt + D' },
-  { value: 'F9', label: 'F9' }
-]
 
 const VERB: Record<DictationMode, string> = { hold: 'Hold', toggle: 'Tap', 'hold-or-tap': 'Hold or tap' }
 
 export function DictationTab() {
   const { d, set } = useDictationSettings()
   const setTab = useStore((s) => s.setSettingsTab)
+  const startSetup = useStore((s) => s.startSetup)
   const status = useStatus()
   const mics = useMicrophones()
   const { models } = useModels()
@@ -45,8 +40,20 @@ export function DictationTab() {
             )}
           </small>
         </div>
-        <Switch checked={d.enabled} onChange={(enabled) => set({ enabled })} label="Dictation" />
+        <Switch checked={d.enabled} onChange={(enabled) => (enabled && !hasModel ? startSetup() : set({ enabled }))} label="Dictation" />
       </Card>
+
+      {!d.setupDone && !d.enabled && (
+        <Card className="k-stat">
+          <div className="k-t">
+            <b>New here?</b>
+            <small>A two minute setup gets the model, microphone and shortcut ready and lets you try it. Or leave it off.</small>
+          </div>
+          <button className="btn btn-primary" onClick={startSetup}>
+            Set up
+          </button>
+        </Card>
+      )}
 
       <Sec>Keys</Sec>
       <Card>
@@ -83,6 +90,16 @@ export function DictationTab() {
           </button>
         </KRow>
       </Card>
+
+      {d.setupDone && (
+        <Card>
+          <KRow title="Setup tour" hint="Walk through the model, microphone and shortcut again.">
+            <button className="btn" onClick={startSetup}>
+              Run setup again
+            </button>
+          </KRow>
+        </Card>
+      )}
     </Page>
   )
 }
