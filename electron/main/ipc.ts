@@ -136,6 +136,7 @@ export function registerIpc(): void {
   handle('dictation:model-import', () => dictation.importModelDialog())
   handle('dictation:status', () => dictation.status())
   handle('dictation:devices', () => dictation.listDevices())
+  handle('dictation:warm', () => dictation.warm())
 
   handle('displays:list', () => {
     return getDisplayListOptions()

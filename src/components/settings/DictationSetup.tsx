@@ -156,6 +156,10 @@ export function DictationSetup() {
 
   // ---- practice ----
   const pr = usePractice(step === 'try')
+  // Load the engine while the person reads the instructions, so the practice is not a cold start.
+  useEffect(() => {
+    if (step === 'try') void edge.warmDictation()
+  }, [step])
 
   const go = (s: Step): void => setStep(s)
   const begin = (): void => {

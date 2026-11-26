@@ -48,6 +48,7 @@ const api: EdgeApi = {
   importDictationModel: () => invoke('dictation:model-import'),
   getDictationStatus: () => invoke('dictation:status'),
   getDictationDevices: () => invoke('dictation:devices'),
+  warmDictation: () => invoke('dictation:warm'),
 
   /* Main -> Renderer */
   onUsage: (cb) => on('usage:update', cb),

@@ -36,6 +36,7 @@ export interface EdgeApi {
   importDictationModel: () => Promise<string | null>
   getDictationStatus: () => Promise<DictationStatus>
   getDictationDevices: () => Promise<DeviceChoice[]>
+  warmDictation: () => Promise<void>
 
   /* Main -> Renderer. Each returns an unsubscribe function. */
   onUsage: (cb: (state: UsageState) => void) => () => void

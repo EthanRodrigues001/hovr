@@ -72,6 +72,8 @@ export interface InvokeMap {
   'dictation:status': { args: []; result: DictationStatus }
   /** Compute devices the engine can use (GPU/CPU), for the settings device picker. */
   'dictation:devices': { args: []; result: DeviceChoice[] }
+  /** Load the speech engine now so the next dictation starts instantly (setup tour). Never rejects. */
+  'dictation:warm': { args: []; result: void }
 }
 
 /* ------------------------------------------------------------------ */

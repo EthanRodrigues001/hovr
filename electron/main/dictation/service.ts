@@ -147,6 +147,21 @@ async function applyNow(): Promise<void> {
   pushState.dictationStatus(status())
 }
 
+/**
+ * Load the engine now, so the first dictation after setup is not a cold start (the first GPU start builds shaders and
+ * can take 25 s or more). Does nothing while dictation is off. The engine still exits after the idle time, so this costs
+ * memory only briefly. Never throws.
+ */
+export async function warm(): Promise<void> {
+  try {
+    await applying
+    if (!settings().enabled) return
+    await engine().ensureReady()
+  } catch {
+    /* a missing model or a failed start shows up in status().problem when it matters */
+  }
+}
+
 export function status(): DictationStatus {
   const sup = supervisor
   return {

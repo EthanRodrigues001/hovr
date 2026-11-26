@@ -155,6 +155,7 @@ if (import.meta.env.DEV && params.get('mock')) {
     importDictationModel: async () => null,
     getDictationStatus: async () => ({ enabled: false, engineRunning: false, device: null, modelId: null, forcedCpu: false, problem: null }),
     getDictationDevices: async () => [],
+    warmDictation: async () => undefined,
     onUsage: none,
     onSettings: none,
     onToggle: none,
