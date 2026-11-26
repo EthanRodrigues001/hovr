@@ -71,7 +71,7 @@ export const DEFAULT_DICTATION: DictationSettings = {
   quant: 'auto',
   backend: 'auto',
   forceCpu: false,
-  idleUnloadMinutes: 5,
+  idleUnloadMinutes: 2,
   microphoneId: '',
   muteWhileRecording: false,
   pasteMethod: 'auto',

@@ -39,7 +39,7 @@ export class EngineError extends Error {
 
 export interface SupervisorOptions {
   spawn: () => WorkerHandle
-  /** Worker exits after this long idle. Default 5 minutes. */
+  /** Worker exits after this long idle. Default 2 minutes (set by the dictation settings). */
   idleMs?: number
   /** Persisted "a GPU run crashed or hung last time" marker. */
   forceCpu?: boolean

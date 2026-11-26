@@ -51,6 +51,7 @@ export function DictationOutputTab() {
             onChange={(idleUnloadMinutes) => set({ idleUnloadMinutes })}
             options={[
               { value: 1, label: '1 min' },
+              { value: 2, label: '2 min' },
               { value: 5, label: '5 min' },
               { value: 15, label: '15 min' },
               { value: 60, label: '1 hour' }
