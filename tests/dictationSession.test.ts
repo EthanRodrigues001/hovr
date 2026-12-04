@@ -284,6 +284,31 @@ describe('DictationSession: empty and failed', () => {
 })
 
 describe('DictationSession: cancel, order and stale audio', () => {
+  it('a microphone failure during the release tail does not jam dictation', async () => {
+    const s = setup()
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(0)
+    s.session.onChunk(1, chunk())
+    await vi.advanceTimersByTimeAsync(400)
+    s.session.release()
+    await vi.advanceTimersByTimeAsync(100)
+    s.session.onCaptureFailed(1, 'unplugged')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(s.session.controller.stage).toBe('idle')
+    expect(s.pasted).toEqual([])
+  })
+
+  it('text that arrives after giving up is not pasted', async () => {
+    const s = setup()
+    let late: (t: string) => void = () => {}
+    s.engine.endStream = () => new Promise<string>((r) => (late = r))
+    await dictate(s)
+    await vi.advanceTimersByTimeAsync(90_000)
+    late('too late')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(s.pasted).toEqual([])
+  })
+
   it('Esc cancels a locked recording: nothing is pasted', async () => {
     const s = setup({ mode: 'toggle' })
     s.session.press()

@@ -136,11 +136,7 @@ export class DictationSession {
   onCaptureFailed(session: number, message: string): void {
     const c = this.cur
     if (!c || c.id !== session) return
-    c.failed = true
-    this.d.ui({ type: 'phase', phase: 'error', session, message })
-    this.teardown(c)
-    if (this.state.stage === 'recording') this.dispatch({ type: 'startFailed', session })
-    this.idleLater(session)
+    this.fail(c, message)
   }
 
   // ---- machine -------------------------------------------------------------------------------
@@ -337,6 +333,7 @@ export class DictationSession {
   }
 
   private async deliver(c: Current, raw: string): Promise<void> {
+    if (c.failed) return // given up on (timeout, mic): never paste late into whatever is focused now
     let text = raw.trim()
     if (this.d.postProcess && text) {
       try {
