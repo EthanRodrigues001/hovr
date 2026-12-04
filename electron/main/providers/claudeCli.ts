@@ -100,14 +100,19 @@ export function parseClaudeUsageText(text: string, checkedAt: string): UsageLimi
     })
   }
 
-  if (windows.length === 0) {
+  // A half-read answer would replace a complete snapshot and drop a limit, so it counts as a failure.
+  const limitLines = text.split(/\r?\n/).filter((l) => /^\s*Current\s+(session|week)\b/i.test(l)).length
+  if (!seen.has('five_hour') || windows.length < limitLines) {
     return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Could not read /usage output.' })
   }
   return makeUsageLimits({ checkedAt, windows })
 }
 
-async function findClaude(env: NodeJS.ProcessEnv): Promise<string | undefined> {
-  const onPath = await findOnPath(['claude'], env)
+export async function findClaude(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  // On Windows npm also drops an extensionless shell script called `claude`, which cannot be launched.
+  const names = process.platform === 'win32' ? ['claude.exe', 'claude.cmd'] : ['claude']
+  let onPath: string | undefined
+  for (const name of names) onPath ??= await findOnPath([name], env)
   if (onPath) return onPath
   // Apps started from the Start menu often lack ~/.local/bin on PATH.
   for (const p of [join(homedir(), '.local', 'bin', 'claude.exe'), join(homedir(), '.local', 'bin', 'claude')]) {
@@ -122,9 +127,10 @@ export async function readClaudeUsageViaCli(env: NodeJS.ProcessEnv = process.env
   if (!bin) return makeUnavailableLimits({ checkedAt, reason: 'unsupported', message: 'Claude Code was not found.' })
   const out = await new Promise<string | undefined>((resolve) => {
     // cwd = temp dir: avoids the workspace-trust notice and any project settings.
-    execFile(bin, ['-p', '/usage'], { cwd: tmpdir(), env, timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout) =>
-      resolve(err ? undefined : stdout)
-    )
+    // A .cmd shim (npm install) only runs through the shell. The arguments are fixed strings.
+    const shell = /\.(cmd|bat)$/i.test(bin)
+    const opts = { cwd: tmpdir(), env, shell, timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 }
+    execFile(shell ? `"${bin}"` : bin, ['-p', '/usage'], opts, (err, stdout) => resolve(err ? undefined : stdout))
   })
   if (!out) return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Claude Code /usage did not answer.' })
   return parseClaudeUsageText(out, checkedAt)

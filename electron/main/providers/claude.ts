@@ -42,10 +42,17 @@ export async function readClaudeUsage(env: NodeJS.ProcessEnv = process.env): Pro
   const viaApi = await readClaudeUsageViaApi(env)
   // The API path is instant but needs a live token. When it fails, ask Claude Code itself (`claude -p /usage`):
   // it costs no tokens and refreshes its own login on the way.
-  if (!viaApi.unavailable) return viaApi
-  const viaCli = await readClaudeUsageViaCli(env)
-  return viaCli.unavailable ? viaApi : viaCli
+  // A 429 must reach usageService so it backs off; asking the CLI would hide it.
+  if (!viaApi.unavailable || viaApi.unavailable.message?.startsWith('Rate limited')) return viaApi
+  // Starting the CLI is heavy, so while the API stays broken reuse its last answer.
+  if (!cliLast || Date.now() - cliLast.at >= CLI_GAP_MS) {
+    cliLast = { at: Date.now(), limits: await readClaudeUsageViaCli(env) }
+  }
+  return cliLast.limits.unavailable ? viaApi : cliLast.limits
 }
+
+const CLI_GAP_MS = 15 * 60_000
+let cliLast: { at: number; limits: UsageLimits } | undefined
 
 async function readClaudeUsageViaApi(env: NodeJS.ProcessEnv): Promise<UsageLimits> {
   const read = await readAccessToken(env)

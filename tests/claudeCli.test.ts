@@ -45,13 +45,17 @@ describe('parseClaudeUsageText', () => {
     expect(out.windows[0].resetsAt).toBe('2026-11-25T21:30:00.000Z')
   })
   it('reads a per-model weekly line', () => {
-    const out = parseClaudeUsageText('Current week (Sonnet only): 40% used · resets Dec 2, 3:30pm (Asia/Kolkata)', AT)
-    expect(out.windows[0]).toMatchObject({ id: 'seven_day_sonnet', label: 'Weekly · Sonnet', usedPercent: 40 })
+    const out = parseClaudeUsageText(`${SAMPLE}Current week (Sonnet only): 40% used · resets Dec 2, 3:30pm (Asia/Kolkata)`, AT)
+    expect(out.windows[2]).toMatchObject({ id: 'seven_day_sonnet', label: 'Weekly · Sonnet', usedPercent: 40 })
   })
   it('keeps a window whose reset text it cannot read', () => {
     const out = parseClaudeUsageText('Current session: 5% used · resets whenever', AT)
     expect(out.windows[0].usedPercent).toBe(5)
     expect(out.windows[0].resetsAt).toBeUndefined()
+  })
+  it('rejects a half-read answer', () => {
+    expect(parseClaudeUsageText('Current week (all models): 3% used', AT).unavailable).toBeTruthy()
+    expect(parseClaudeUsageText('Current session: 5% used\nCurrent week: unknown', AT).unavailable).toBeTruthy()
   })
   it('reports unavailable for output without limits', () => {
     expect(parseClaudeUsageText('Not logged in · Please run /login', AT).unavailable).toBeTruthy()
