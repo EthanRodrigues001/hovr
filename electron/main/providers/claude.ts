@@ -13,6 +13,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { UsageLimits } from '../../../shared/usage'
 import { makeUnavailableLimits } from '../../../shared/usageMath'
+import { readClaudeUsageViaCli } from './claudeCli'
 import { parseClaudeUsage } from './claudeParse'
 import type { ProviderDriver } from './types'
 import { exists, findOnPath, isRecord, readJsonFile, requestJson } from './util'
@@ -38,6 +39,22 @@ async function readAccessToken(env: NodeJS.ProcessEnv): Promise<TokenRead> {
 }
 
 export async function readClaudeUsage(env: NodeJS.ProcessEnv = process.env): Promise<UsageLimits> {
+  const viaApi = await readClaudeUsageViaApi(env)
+  // The API path is instant but needs a live token. When it fails, ask Claude Code itself (`claude -p /usage`):
+  // it costs no tokens and refreshes its own login on the way.
+  // A 429 must reach usageService so it backs off; asking the CLI would hide it.
+  if (!viaApi.unavailable || viaApi.unavailable.message?.startsWith('Rate limited')) return viaApi
+  // Starting the CLI is heavy, so while the API stays broken reuse its last answer.
+  if (!cliLast || Date.now() - cliLast.at >= CLI_GAP_MS) {
+    cliLast = { at: Date.now(), limits: await readClaudeUsageViaCli(env) }
+  }
+  return cliLast.limits.unavailable ? viaApi : cliLast.limits
+}
+
+const CLI_GAP_MS = 15 * 60_000
+let cliLast: { at: number; limits: UsageLimits } | undefined
+
+async function readClaudeUsageViaApi(env: NodeJS.ProcessEnv): Promise<UsageLimits> {
   const read = await readAccessToken(env)
   if ('missing' in read) {
     return makeUnavailableLimits({
