@@ -24,6 +24,9 @@ export function DictationOutputTab() {
         <KRow title="Restore my clipboard" hint="Puts back whatever you had copied once the text is pasted.">
           <Switch checked={d.restoreClipboard} onChange={(restoreClipboard) => set({ restoreClipboard })} label="Restore my clipboard" />
         </KRow>
+        <KRow title="Keep in clipboard history" hint="Shows what you dictated in Win+V. It is not synced to the cloud.">
+          <Switch checked={d.keepInHistory} onChange={(keepInHistory) => set({ keepInHistory })} label="Keep in clipboard history" />
+        </KRow>
         <KRow title="Press Enter after pasting" hint="Sends the message in a chat box, for example.">
           <Switch checked={d.autoSubmit} onChange={(autoSubmit) => set({ autoSubmit })} label="Press Enter after pasting" />
         </KRow>

@@ -182,13 +182,14 @@ function allocFrom(a: Api, data: Buffer): unknown {
  * Our paste writes the dictated text and later restores yours; without this both show up in Win+V history
  * (and the restored item appears a second time). Must be called while the clipboard is open, after Empty.
  */
-function markPrivate(a: Api): void {
+function markPrivate(a: Api, keepInHistory = false): void {
   const flags: Array<[string, number]> = [
     ['ExcludeClipboardContentFromMonitorProcessing', 1],
     ['CanIncludeInClipboardHistory', 0],
     ['CanUploadToCloudClipboard', 0]
   ]
-  for (const [name, value] of flags) {
+  // Keeping history still blocks cloud sync: the last flag only.
+  for (const [name, value] of keepInHistory ? flags.slice(2) : flags) {
     try {
       const fmt = a.RegisterClipboardFormatW(name)
       if (!fmt) continue
@@ -203,7 +204,7 @@ function markPrivate(a: Api): void {
 }
 
 /** Replace the clipboard with plain text. Returns the clipboard sequence number after the write. */
-export async function setClipboardText(text: string): Promise<number> {
+export async function setClipboardText(text: string, keepInHistory = false): Promise<number> {
   const a = await openClipboard()
   try {
     a.EmptyClipboard()
@@ -213,7 +214,7 @@ export async function setClipboardText(text: string): Promise<number> {
       a.GlobalFree(h)
       throw new Error('Could not write to the clipboard.')
     }
-    markPrivate(a)
+    markPrivate(a, keepInHistory)
   } finally {
     a.CloseClipboard()
   }

@@ -21,7 +21,7 @@ export interface Snapshot {
 export interface PastePorts<S extends Snapshot = Snapshot> {
   snapshot(): Promise<S>
   /** Replace the clipboard with `text`; returns the sequence number right after the write. */
-  setText(text: string): Promise<number>
+  setText(text: string, keepInHistory?: boolean): Promise<number>
   restore(s: S): Promise<void>
   sequence(): number
   sendCtrlV(): void
@@ -40,6 +40,7 @@ export interface PastePorts<S extends Snapshot = Snapshot> {
 export interface PasteOptions {
   method: PasteMethod
   restoreClipboard: boolean
+  keepInHistory?: boolean
   autoSubmit: boolean
 }
 
@@ -80,7 +81,7 @@ export class PasteService<S extends Snapshot = Snapshot> {
     await this.flushPendingRestore()
 
     const snapshot = opts.restoreClipboard ? await this.p.snapshot() : null
-    const wroteSequence = await this.p.setText(text)
+    const wroteSequence = await this.p.setText(text, opts.keepInHistory)
 
     await this.waitForKeysUp()
 

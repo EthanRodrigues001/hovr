@@ -290,7 +290,7 @@ function pasteService(): PasteService<win.Snapshot> {
   if (pasteSvc) return pasteSvc
   pasteSvc = new PasteService<win.Snapshot>({
     snapshot: () => win.snapshotClipboard(),
-    setText: (t) => win.setClipboardText(t),
+    setText: (t, keep) => win.setClipboardText(t, keep),
     restore: (s) => win.restoreClipboard(s),
     sequence: () => win.clipboardSequence(),
     sendCtrlV: win.sendCtrlV,
@@ -343,7 +343,7 @@ function getSession(): DictationSession {
     },
     paste: async (text) => {
       const d = settings()
-      await pasteService().paste(text, { method: d.pasteMethod, restoreClipboard: d.restoreClipboard, autoSubmit: d.autoSubmit })
+      await pasteService().paste(text, { method: d.pasteMethod, restoreClipboard: d.restoreClipboard, keepInHistory: d.keepInHistory, autoSubmit: d.autoSubmit })
       lastResult = text
     },
     postProcess: (text) => {

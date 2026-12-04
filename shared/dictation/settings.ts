@@ -38,6 +38,8 @@ export interface DictationSettings {
 
   pasteMethod: PasteMethod
   restoreClipboard: boolean
+  /** Dictations show up in Win+V history (never synced to the cloud). */
+  keepInHistory: boolean
   /** Press Enter after pasting. */
   autoSubmit: boolean
 
@@ -71,6 +73,7 @@ export const DEFAULT_DICTATION: DictationSettings = {
   microphoneId: '',
   pasteMethod: 'auto',
   restoreClipboard: true,
+  keepInHistory: false,
   autoSubmit: false,
   removeFillers: true,
   vocabulary: [],
@@ -160,6 +163,7 @@ export function sanitizeDictation(base: DictationSettings, input: unknown): Dict
     microphoneId: str('microphoneId', 300),
     pasteMethod: oneOf('pasteMethod', PASTES),
     restoreClipboard: bool('restoreClipboard'),
+    keepInHistory: bool('keepInHistory'),
     autoSubmit: bool('autoSubmit'),
     removeFillers: bool('removeFillers'),
     vocabulary: has('vocabulary') ? (sanitizeVocabulary(i.vocabulary) ?? base.vocabulary) : base.vocabulary,

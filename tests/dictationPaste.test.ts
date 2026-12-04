@@ -52,6 +52,7 @@ function setup(initial = 'user clipboard') {
     now: () => Date.now()
   }
   return {
+    ports: p,
     svc: new PasteService<Snap>(p),
     keys,
     get clipboard() {
@@ -102,6 +103,15 @@ describe('PasteService', () => {
     expect(t.clipboard).toBe('hello')
     await vi.advanceTimersByTimeAsync(100)
     expect(t.clipboard).toBe('user clipboard')
+  })
+
+  it('passes the clipboard history choice to the write', async () => {
+    const t = setup()
+    const seen: unknown[] = []
+    const write = t.ports.setText
+    t.ports.setText = (text, keep) => (seen.push(keep), write(text))
+    await t.svc.paste('hello', { ...opts, keepInHistory: true })
+    expect(seen).toEqual([true])
   })
 
   it('does not restore over something the user copied meanwhile', async () => {
