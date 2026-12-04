@@ -79,28 +79,22 @@
     "electron": "^45.2.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
-  },
-  "dependencies": {
-    "@iconify-json/cuida": "^1.2.5",
-    "@iconify/react": "^6.0.4",
-    "@radix-ui/react-scroll-area": "^1.4.0",
-    "@radix-ui/react-separator": "^1.2.0",
-    "@resvg/resvg-js": "^2.6.2",
-    "electron-updater": "^6.8.11",
-    "gsap": "^3.15.0",
-    "koffi": "^3.3.6",
     "lucide-react": "^1.66.0",
     "motion": "^14.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.10.1",
-    "sql.js": "^1.15.2",
-    "svg-path-bbox": "^2.1.0",
-    "transcribe-cpp": "^0.4.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5",
     "zustand": "^5.0.16"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.3.6",
+    "sql.js": "^1.15.2",
+    "transcribe-cpp": "^0.4.1"
   },
   "homepage": "https://github.com/EthanRodrigues001/hovr",
   "repository": {

@@ -48,7 +48,7 @@ describe('sanitizeDictation', () => {
   })
 
   it('ships safe defaults: off, bolt, hold-or-tap, auto backend', () => {
-    expect(DEFAULT_DICTATION).toMatchObject({ enabled: false, notchAnimation: 'bolt', mode: 'hold-or-tap', backend: 'auto', forceCpu: false })
+    expect(DEFAULT_DICTATION).toMatchObject({ enabled: false, notchAnimation: 'bolt', mode: 'hold-or-tap', backend: 'auto' })
   })
 
   it('validates shortcuts', () => {

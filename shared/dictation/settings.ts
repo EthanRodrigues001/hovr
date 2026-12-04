@@ -30,14 +30,11 @@ export interface DictationSettings {
   /** 'auto' = Q8_0 with a GPU, Q4_K_M without. */
   quant: Quant | 'auto'
   backend: EngineBackend
-  /** Set after a GPU crash or hang; the engine then starts on CPU until the user clears it. */
-  forceCpu: boolean
   /** Engine exits after this many idle minutes (frees RAM). 0 = keep it loaded. */
   idleUnloadMinutes: number
 
   /** Empty = system default microphone. */
   microphoneId: string
-  muteWhileRecording: boolean
 
   pasteMethod: PasteMethod
   restoreClipboard: boolean
@@ -70,10 +67,8 @@ export const DEFAULT_DICTATION: DictationSettings = {
   modelId: DEFAULT_MODEL_ID,
   quant: 'auto',
   backend: 'auto',
-  forceCpu: false,
   idleUnloadMinutes: 2,
   microphoneId: '',
-  muteWhileRecording: false,
   pasteMethod: 'auto',
   restoreClipboard: true,
   autoSubmit: false,
@@ -161,10 +156,8 @@ export function sanitizeDictation(base: DictationSettings, input: unknown): Dict
     modelId,
     quant: oneOf('quant', QUANTS),
     backend: oneOf('backend', BACKENDS),
-    forceCpu: bool('forceCpu'),
     idleUnloadMinutes: int('idleUnloadMinutes', 0, 240),
     microphoneId: str('microphoneId', 300),
-    muteWhileRecording: bool('muteWhileRecording'),
     pasteMethod: oneOf('pasteMethod', PASTES),
     restoreClipboard: bool('restoreClipboard'),
     autoSubmit: bool('autoSubmit'),

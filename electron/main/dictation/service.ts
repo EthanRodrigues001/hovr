@@ -17,7 +17,7 @@ import type {
 } from '../../../shared/dictation/ipcTypes'
 import { catalog, findModel, recommendedQuant, resolveTarget, type Quant } from '../../../shared/dictation/models'
 import type { DictationSettings } from '../../../shared/dictation/settings'
-import { loadSettings, saveSettings } from '../../store/settings'
+import { loadSettings } from '../../store/settings'
 import { EngineSupervisor, type EngineEvent } from '../engine/supervisor'
 import { spawnEngineWorker } from '../engine/spawn'
 import { DownloadError, type FetchFn } from '../models/downloader'
@@ -83,12 +83,7 @@ function engine(): EngineSupervisor {
   const d = settings()
   supervisor = new EngineSupervisor({
     spawn: spawnEngineWorker,
-    idleMs: d.idleUnloadMinutes * 60_000,
-    forceCpu: d.forceCpu,
-    onForceCpuChange: (forced) => {
-      saveSettings({ dictation: { ...settings(), forceCpu: forced } })
-      pushState.settings(loadSettings())
-    }
+    idleMs: d.idleUnloadMinutes * 60_000
   })
   supervisor.onEvent((e) => onEngineEvent(e))
   return supervisor
@@ -142,7 +137,7 @@ async function applyNow(): Promise<void> {
   }
   const devModel = !app.isPackaged ? process.env.HOVR_MODEL_PATH : undefined
   const modelPath = devModel ?? (await installedPath(d.modelId, d.quant))
-  if (modelPath) sup.configure({ modelPath, backend: d.forceCpu ? 'cpu' : d.backend })
+  if (modelPath) sup.configure({ modelPath, backend: d.backend })
   syncInput()
   pushState.dictationStatus(status())
 }
@@ -169,7 +164,7 @@ export function status(): DictationStatus {
     engineRunning: sup?.running ?? false,
     device: sup?.info?.device ?? null,
     modelId: settings().modelId,
-    forcedCpu: sup?.isForcedCpu ?? settings().forceCpu,
+    forcedCpu: sup?.isForcedCpu ?? false,
     problem
   }
 }
