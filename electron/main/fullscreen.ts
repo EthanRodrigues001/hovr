@@ -4,70 +4,42 @@
  * Detects when a Direct3D fullscreen game, full-screen video, or presentation
  * is active in the foreground using Windows API `SHQueryUserNotificationState`.
  *
- * Queries in the background every 2 seconds so edge hover polling (`startCursorPoll`)
- * reads a cached boolean with 0ms performance overhead.
+ * Polls every second so edge hover polling (`startCursorPoll`) reads a cached
+ * boolean with 0ms performance overhead.
  */
-import { execFile } from 'node:child_process'
-import { getSystemPowerShellPath } from './powershell'
+import { createRequire } from 'node:module'
 
 let isFullscreenActiveCache = false
 let checkTimer: ReturnType<typeof setInterval> | null = null
-let isChecking = false
 let onFullscreenDetectedFn: (() => void) | null = null
+let query: ((state: number[]) => number) | null = null
 
 export function registerFullscreenActiveListener(fn: () => void): void {
   onFullscreenDetectedFn = fn
 }
-
-const psScript = `
-$code = @"
-using System;
-using System.Runtime.InteropServices;
-public class WinAPI {
-    [DllImport("shell32.dll")]
-    public static extern int SHQueryUserNotificationState(out int pstate);
-    public static int Check() {
-        int state = 5;
-        try { SHQueryUserNotificationState(out state); } catch {}
-        return state;
-    }
-}
-"@
-Add-Type -TypeDefinition $code -ErrorAction SilentlyContinue
-[WinAPI]::Check()
-`.trim()
 
 export function isFullscreenAppActive(): boolean {
   return isFullscreenActiveCache
 }
 
 export function triggerFullscreenCheck(): void {
-  if (process.platform !== 'win32' || isChecking) return
-  isChecking = true
+  if (process.platform !== 'win32') return
   try {
-    execFile(
-      getSystemPowerShellPath(),
-      ['-NoProfile', '-NonInteractive', '-Command', psScript],
-      { windowsHide: true },
-      (error, stdout) => {
-        isChecking = false
-        if (!error && stdout) {
-          const state = parseInt(stdout.trim(), 10)
-          // Windows Notification States:
-          // 2 = QUNS_BUSY (Fullscreen app / presentation mode)
-          // 3 = QUNS_RUNNING_D3D_FULL_SCREEN (Direct3D Fullscreen Game)
-          // 4 = QUNS_PRESENTATION_MODE (PowerPoint / Keynote Presentation)
-          // 5 = QUNS_ACCEPTS_NOTIFICATIONS (Normal Desktop)
-          const isNowFullscreen = !isNaN(state) && state >= 2 && state <= 4
-          isFullscreenActiveCache = isNowFullscreen
-          if (isNowFullscreen) {
-            onFullscreenDetectedFn?.()
-          }
-        }
-      }
-    )
+    if (!query) {
+      const koffi = createRequire(import.meta.url)('koffi') as typeof import('koffi')
+      query = koffi.load('shell32.dll').func('int __stdcall SHQueryUserNotificationState(_Out_ int *state)') as unknown as typeof query
+    }
+    const out = [0]
+    if (query!(out) !== 0) return
+    // Windows Notification States:
+    // 2 = QUNS_BUSY (Fullscreen app / presentation mode)
+    // 3 = QUNS_RUNNING_D3D_FULL_SCREEN (Direct3D Fullscreen Game)
+    // 4 = QUNS_PRESENTATION_MODE (PowerPoint / Keynote Presentation)
+    // 5 = QUNS_ACCEPTS_NOTIFICATIONS (Normal Desktop)
+    isFullscreenActiveCache = out[0] >= 2 && out[0] <= 4
+    if (isFullscreenActiveCache) onFullscreenDetectedFn?.()
   } catch {
-    isChecking = false
+    /* detection is a nicety: keep the last reading */
   }
 }
 
