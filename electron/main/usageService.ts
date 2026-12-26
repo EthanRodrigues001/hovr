@@ -9,8 +9,11 @@
  */
 import type { ProviderId, ProviderStatus, UsageLimits, UsageState } from '../../shared/usage'
 import { resolveAfterProbe } from '../../shared/usageMath'
+import { accountStatuses, pendingAccount, refreshAccounts } from './accounts'
 import { loadSettings } from '../store/settings'
+import { runtime } from './config'
 import { pushState } from './state'
+import { canInstall } from './providers/install'
 import { DRIVERS } from './providers/registry'
 import { checkAlerts } from './alerts'
 import { recordSamples } from './usageSamples'
@@ -45,12 +48,12 @@ function minutes(ms: number): number {
 }
 
 export function getUsageState(): UsageState {
-  return { usage: { ...usage }, providers: [...providers] }
+  return { usage: { ...usage }, providers: [...providers], accounts: accountStatuses(), pendingAccount: pendingAccount() }
 }
 
 async function refreshDriver(driver: (typeof DRIVERS)[number], disabled: ReadonlySet<string>): Promise<ProviderStatus> {
   const enabled = !disabled.has(driver.id)
-  let detection
+  let detection: Awaited<ReturnType<typeof driver.detect>>
   try {
     detection = await driver.detect()
   } catch {
@@ -95,12 +98,15 @@ async function refreshDriver(driver: (typeof DRIVERS)[number], disabled: Readonl
     }
   }
 
+  if (detection.authState === 'unknown' && detection.installed) detection = await driver.detect().catch(() => detection)
+
   const limits = usage[driver.id]
   const probeError = probeErrors.get(driver.id)
   return {
     id: driver.id,
     label: driver.label,
     installed: detection.installed,
+    ...((await canInstall(driver.id)) ? { installable: true } : {}),
     authState: detection.authState,
     enabled,
     supportsLimits: driver.supportsLimits,
@@ -117,7 +123,21 @@ async function refreshDriver(driver: (typeof DRIVERS)[number], disabled: Readonl
 
 async function runRefresh(): Promise<void> {
   const disabled = new Set(loadSettings().disabledProviders)
-  providers = await Promise.all(DRIVERS.map((d) => refreshDriver(d, disabled)))
+  const first = providers.length === 0
+  const early: ProviderStatus[] = []
+  providers = await Promise.all(
+    DRIVERS.map(async (d) => {
+      const status = await refreshDriver(d, disabled)
+      // First run: show each working tool as it answers; one slow tool must not leave the panel blank.
+      if (first && status.installed && status.enabled) {
+        early.push(status)
+        providers = [...early]
+        pushState.usage(getUsageState())
+      }
+      return status
+    })
+  )
+  await refreshAccounts(forceNext)
   const state = getUsageState()
   void recordSamples(state)
   checkAlerts(state)
@@ -157,6 +177,7 @@ function schedule(): void {
 
 /** Call after settings change so toggles and the interval take effect immediately. */
 export function onUsageSettingsChanged(): void {
+  if (runtime.paused) return // pausing must survive a settings change; resuming restarts polling
   schedule()
   void refreshUsage()
 }

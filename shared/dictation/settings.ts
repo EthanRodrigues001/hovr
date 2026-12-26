@@ -9,7 +9,7 @@ import type { EngineBackend } from './engineProtocol'
 export type NotchAnimation = 'bolt' | 'arc' | 'silk' | 'strands' | 'dotscope'
 export type Accent = 'ice' | 'mint' | 'amber' | 'violet' | 'rose' | 'mono'
 export type Background = 'none' | 'contours' | 'contoursFine' | 'ripples'
-export type DitherMethod = 'bayer2' | 'bayer4' | 'bayer8' | 'blueNoise' | 'atkinson'
+export type DitherMethod = 'none' | 'bayer2' | 'bayer4' | 'bayer8' | 'blueNoise' | 'atkinson'
 export type PillLayout = 'text' | 'escHint'
 export type PasteMethod = 'auto' | 'ctrl-v' | 'ctrl-shift-v'
 
@@ -18,6 +18,8 @@ export interface DictationSettings {
   enabled: boolean
   /** The first-run setup tour was finished. Dictation stays off until the person turns it on or finishes the tour. */
   setupDone: boolean
+  /** The setup window has been shown once, so it does not reopen at every launch. */
+  setupSeen: boolean
   mode: DictationMode
   /** Electron accelerator for the dictation chord, e.g. "Control+Alt+Space". */
   shortcut: string
@@ -62,6 +64,7 @@ export interface DictationSettings {
 export const DEFAULT_DICTATION: DictationSettings = {
   enabled: false,
   setupDone: false,
+  setupSeen: false,
   mode: 'hold-or-tap',
   shortcut: 'Control+Space',
   holdThresholdMs: 300,
@@ -96,7 +99,7 @@ const BACKENDS: readonly EngineBackend[] = ['auto', 'cpu', 'vulkan']
 const ANIMATIONS: readonly NotchAnimation[] = ['bolt', 'arc', 'silk', 'strands', 'dotscope']
 const ACCENTS: readonly Accent[] = ['ice', 'mint', 'amber', 'violet', 'rose', 'mono']
 const BACKGROUNDS: readonly Background[] = ['none', 'contours', 'contoursFine', 'ripples']
-const DITHERS: readonly DitherMethod[] = ['bayer2', 'bayer4', 'bayer8', 'blueNoise', 'atkinson']
+const DITHERS: readonly DitherMethod[] = ['none', 'bayer2', 'bayer4', 'bayer8', 'blueNoise', 'atkinson']
 const LAYOUTS: readonly PillLayout[] = ['text', 'escHint']
 const PASTES: readonly PasteMethod[] = ['auto', 'ctrl-v', 'ctrl-shift-v']
 
@@ -152,6 +155,7 @@ export function sanitizeDictation(base: DictationSettings, input: unknown): Dict
   return {
     enabled: bool('enabled'),
     setupDone: bool('setupDone'),
+    setupSeen: bool('setupSeen'),
     mode: oneOf('mode', MODES),
     shortcut: has('shortcut') && isValidShortcut(i.shortcut) ? i.shortcut : base.shortcut,
     holdThresholdMs: int('holdThresholdMs', 150, 1000),

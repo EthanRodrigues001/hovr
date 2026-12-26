@@ -14,9 +14,17 @@ export interface DisplayInfo {
   resolution: string
 }
 
+import type { Account } from './accounts'
 import { DEFAULT_DICTATION, type DictationSettings } from './dictation/settings'
 
-export type CollapsedStyle = 'chips' | 'compact'
+export type CollapsedStyle = 'chips' | 'compact' | 'edge' | 'mini'
+/** "notch" hangs from the screen's top edge; "island" floats just below it. */
+export type NotchShape = 'notch' | 'island'
+/** Usage limits as T3 Code style bars, or HOVR's ring rows. */
+export type UsageStyle = 'bars' | 'rings'
+
+/** How a nearly empty limit announces it has reset. */
+export type ResetStyle = 'ring' | 'logo'
 
 export interface Settings {
   /** Start with Windows. */
@@ -27,6 +35,9 @@ export interface Settings {
   smoothAnimation: boolean
   /** Collapsed pill: per-provider remaining % ("chips") or just status dots ("dots"). */
   collapsedStyle: CollapsedStyle
+  notchShape: NotchShape
+  usageStyle: UsageStyle
+  resetStyle: ResetStyle
   /**
    * When true, hovering is ignored while a fullscreen game or app is active so the
    * notch never pops up over gameplay.
@@ -43,10 +54,16 @@ export interface Settings {
   stickDisplayScaleFactor?: number
   /** Provider ids the user switched off (not read, not shown). */
   disabledProviders: string[]
+  /** Extra sign-ins added in hovr, beside each tool's own. */
+  accounts: Account[]
   /** Desktop notification when a limit is nearly used up or will run out early. */
   notifications: boolean
+  /** The closed notch pops when Claude Code or Codex finishes or asks something. */
+  agentPop: boolean
   /** Provider ids left out of the collapsed pill (empty = every tool shows). */
   pillHidden: string[]
+  /** Tools pinned to the closed notch in the Mini and Edge glow styles. */
+  pinned: string[]
   /** Minutes between usage refreshes (1-60). */
   usageRefreshMinutes: number
   /**
@@ -65,13 +82,19 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceMotion: false,
   smoothAnimation: false,
   collapsedStyle: 'chips',
+  notchShape: 'notch',
+  usageStyle: 'bars',
+  resetStyle: 'ring',
   suppressInFullscreen: true,
   stickDisplayId: undefined,
   stickDisplayWorkArea: undefined,
   stickDisplayScaleFactor: undefined,
   disabledProviders: [],
+  accounts: [],
   notifications: true,
+  agentPop: false,
   pillHidden: [],
+  pinned: [],
   usageRefreshMinutes: 5,
   showCostEstimates: true,
   lastSeenChangelogVersion: undefined,

@@ -21,6 +21,11 @@ export interface HistoryDay {
   costUsd: number | null
   byProvider: Partial<Record<HistoryProvider, number>>
   costByProvider: Partial<Record<HistoryProvider, number>>
+  /** Per-kind tokens and cache savings, for the trend lines on Spend. */
+  input: number
+  output: number
+  cacheRead: number
+  savingsUsd: number
 }
 
 export interface HistoryModel {

@@ -102,10 +102,7 @@ export const Contours = ({
     fallback={
       <div
         className="absolute inset-0"
-        style={{
-          backgroundColor: cssColor(palette[0]),
-          backgroundImage: fallbackImage(palette),
-        }}
+        style={{ backgroundColor: cssColor(palette[0]) }}
       />
     }
   />

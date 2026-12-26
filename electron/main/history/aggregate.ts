@@ -63,7 +63,7 @@ export function buildReport(input: {
   const dayMap = new Map<string, HistoryDay>()
   for (let i = 0; i < days; i++) {
     const key = localDayKey(since + i * DAY_MS + DAY_MS / 2)
-    dayMap.set(key, { date: key, tokens: 0, costUsd: null, byProvider: {}, costByProvider: {} })
+    dayMap.set(key, { date: key, tokens: 0, costUsd: null, byProvider: {}, costByProvider: {}, input: 0, output: 0, cacheRead: 0, savingsUsd: 0 })
   }
 
   const totals = emptyTotals()
@@ -81,6 +81,9 @@ export function buildReport(input: {
     add(totals, r)
     const tokens = r.input + r.output + r.cacheRead + r.cacheWrite
     day.tokens += tokens
+    day.input += r.input
+    day.output += r.output
+    day.cacheRead += r.cacheRead
     day.byProvider[r.provider] = (day.byProvider[r.provider] ?? 0) + tokens
 
     const cost = recordCost(r, rates)
@@ -110,7 +113,9 @@ export function buildReport(input: {
       costByType.cacheRead += r.cacheRead * rate.cacheRead
       costByType.cacheWrite += r.cacheWrite * rate.cacheWrite
       costByType.output += r.output * rate.output
-      cacheSavings = (cacheSavings ?? 0) + r.cacheRead * (rate.input - rate.cacheRead)
+      const saved = r.cacheRead * (rate.input - rate.cacheRead)
+      cacheSavings = (cacheSavings ?? 0) + saved
+      day.savingsUsd += saved
     }
 
     const mkey = `${r.provider}\0${r.model}`

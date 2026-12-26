@@ -153,6 +153,12 @@ async function attempt(spec: DownloadSpec, o: Required<Pick<DownloadOptions, 'di
     }
 
     const out = createWriteStream(part, { flags: have > 0 ? 'a' : 'w' })
+    // Disk full / antivirus lock: without a listener this is an uncaught exception, and a parked 'drain' wait never ends.
+    let writeErr: Error | null = null
+    out.on('error', (e) => {
+      writeErr = e
+      ac.abort()
+    })
     const meter = new RateMeter(have)
     let received = have
     let lastEmit = 0
@@ -162,7 +168,9 @@ async function attempt(spec: DownloadSpec, o: Required<Pick<DownloadOptions, 'di
         arm(o.stallTimeoutMs)
         const { done, value } = await reader.read()
         if (done) break
-        if (!out.write(value)) await new Promise<void>((r) => out.once('drain', () => r()))
+        if (writeErr) throw writeErr
+        if (!out.write(value)) await new Promise<void>((r) => { out.once('drain', () => r()); out.once('error', () => r()) })
+        if (writeErr) throw writeErr
         received += value.byteLength
         const now = Date.now()
         if (now - lastEmit >= 100) {
@@ -171,11 +179,13 @@ async function attempt(spec: DownloadSpec, o: Required<Pick<DownloadOptions, 'di
         }
       }
     } catch (e) {
+      if (writeErr) throw new DownloadError('write', `Could not write the model: ${(writeErr as Error).message}`)
       if (o.signal?.aborted) throw new DownloadError('cancelled', 'Download cancelled')
       if (stalled) throw new DownloadError('stalled', 'Download stalled (no data for a while)')
       throw new DownloadError('network', `Network error: ${(e as Error).message}`)
     } finally {
-      await new Promise<void>((r) => out.end(() => r()))
+      if (out.destroyed) await rm(part, { force: true }).catch(() => undefined) // broken partial: do not resume from it
+      else await new Promise<void>((r) => out.end(() => r()))
     }
     o.onProgress?.({ received, total: spec.size, rate: meter.sample(received, Date.now()), resumedFrom: have })
   } finally {
@@ -222,7 +232,7 @@ export async function downloadModelFile(spec: DownloadSpec, opts: DownloadOption
       break
     } catch (e) {
       if (!(e instanceof DownloadError)) throw e
-      if (e.kind === 'cancelled' || e.kind === 'http') throw e
+      if (e.kind === 'cancelled' || e.kind === 'http' || e.kind === 'write') throw e
       lastErr = e
       if (i < o.attempts) await new Promise((r) => setTimeout(r, o.retryDelayMs * i))
     }

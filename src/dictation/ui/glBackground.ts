@@ -86,8 +86,8 @@ void main() {
     float v = j / (res.y - 1.0);
     f = kind == 1 ? contour(9.0, 0.07 * pattern, reach, u, v, as) : contour(5.0, 0.09 * pattern, reach, u, v, as);
   }
-  float th = texelFetch(tile, ivec2(ij.x % tileSize.x, ij.y % tileSize.y), 0).r;
-  float on = (f > 0.0 && f > th) ? 1.0 : 0.0;
+  float on = clamp(f, 0.0, 1.0); // tileSize 0 = dither off: the field is the opacity
+  if (tileSize.x > 0) on = (f > 0.0 && f > texelFetch(tile, ivec2(ij.x % tileSize.x, ij.y % tileSize.y), 0).r) ? 1.0 : 0.0;
   o = vec4(col * alpha * on, alpha * on); // premultiplied
 }`
 
@@ -158,6 +158,10 @@ function createRenderer(): Renderer | null {
     e.preventDefault()
     lost = true
   })
+  // Programs and textures died with the context: drop this renderer so the next draw builds a fresh one.
+  cv.addEventListener('webglcontextrestored', () => {
+    shared = undefined
+  })
 
   return {
     render(ctx, o, rings, ringCount) {
@@ -170,7 +174,10 @@ function createRenderer(): Renderer | null {
       }
       gl.viewport(0, 0, w, h)
 
-      if (uploaded !== o.dither) {
+      if (o.dither === 'none') {
+        uploaded = null
+        tileW = tileH = 0
+      } else if (uploaded !== o.dither) {
         const tile = tileFor(o.dither)
         const bytes = new Uint8Array(tile.t.length)
         for (let k = 0; k < bytes.length; k++) bytes[k] = Math.round(Math.min(1, Math.max(0, tile.t[k])) * 255)
@@ -207,8 +214,7 @@ function createRenderer(): Renderer | null {
 /** A background drawer: its own ring bookkeeping, the shared GPU context for the drawing. */
 export function createGlBackground(): GlBackground | null {
   if (shared === undefined) shared = createRenderer()
-  const renderer = shared
-  if (!renderer) return null
+  if (!shared) return null
 
   let rings: Array<{ born: number; strength: number }> = []
   let lastPeak = -9
@@ -239,7 +245,9 @@ export function createGlBackground(): GlBackground | null {
         ringBuf[k * 2] = rings[k].born
         ringBuf[k * 2 + 1] = rings[k].strength
       }
-      return renderer.render(ctx, o, ringBuf, rings.length)
+      // Re-read per draw: a restored context replaces `shared`; null (WebGL gone) falls back to the CPU drawer.
+      if (shared === undefined) shared = createRenderer()
+      return shared ? shared.render(ctx, o, ringBuf, rings.length) : false
     }
   }
 }

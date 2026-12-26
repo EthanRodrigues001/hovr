@@ -190,4 +190,68 @@ describe('PasteService', () => {
     await vi.advanceTimersByTimeAsync(2000) // the timer must not restore twice or throw
     expect(t.clipboard).toBe('user clipboard')
   })
+
+  it('a busy clipboard on snapshot: retries, then still pastes the text and says the old clipboard was not kept', async () => {
+    const t = setup()
+    t.ports.snapshot = async () => {
+      throw new Error('The clipboard is in use by another app.')
+    }
+    const p = t.svc.paste('hello', opts)
+    await vi.advanceTimersByTimeAsync(2000)
+    const r = await p
+    expect(t.keys).toEqual(['ctrl+v'])
+    expect(t.clipboard).toBe('hello')
+    expect(r.note).toMatch(/busy/)
+  })
+
+  it('a clipboard that is busy only briefly is retried and the user clipboard is still restored', async () => {
+    const t = setup()
+    const real = t.ports.snapshot
+    let fails = 2
+    t.ports.snapshot = async () => {
+      if (fails-- > 0) throw new Error('busy')
+      return real()
+    }
+    const p = t.svc.paste('hello', opts)
+    await vi.advanceTimersByTimeAsync(500)
+    expect((await p).note).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(RESTORE_DELAY_MS + 50)
+    expect(t.clipboard).toBe('user clipboard')
+  })
+
+  it('a lossy snapshot is reported', async () => {
+    const t = setup()
+    const real = t.ports.snapshot
+    t.ports.snapshot = async () => ({ ...(await real()), lossy: true })
+    const r = await t.svc.paste('hello', opts)
+    expect(r.note).toMatch(/could not fully save/)
+  })
+
+  it('a lossy snapshot with nothing saved is not "restored" (that would only empty the clipboard)', async () => {
+    const t = setup()
+    t.ports.snapshot = async () => ({ content: '', empty: true, lossy: true })
+    await t.svc.paste('hello', opts)
+    await vi.advanceTimersByTimeAsync(RESTORE_DELAY_MS + 50)
+    expect(t.clipboard).toBe('hello')
+  })
+
+  it('if the clipboard write fails, the saved clipboard is restored and the error points at the tray copy', async () => {
+    const t = setup()
+    let restored = 0
+    const restore = t.ports.restore
+    t.ports.restore = async (s) => {
+      restored++
+      return restore(s)
+    }
+    t.ports.setText = async () => {
+      throw new Error('disk on fire')
+    }
+    const p = t.svc.paste('hello', opts)
+    const assertion = expect(p).rejects.toThrow(/Copy last dictation/)
+    await vi.advanceTimersByTimeAsync(2000)
+    await assertion
+    expect(restored).toBe(1)
+    expect(t.clipboard).toBe('user clipboard')
+    expect(t.keys).toEqual([])
+  })
 })

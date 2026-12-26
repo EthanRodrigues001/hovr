@@ -1,17 +1,16 @@
 /**
- * Fallback reader for Claude Code limits: runs `claude -p "/usage"` and parses its text.
+ * Claude limits from Claude Code itself: `claude -p "/usage"`.
  *
- * `/usage` is handled by the CLI itself (0 turns, 0 tokens, about 6 s), so it costs nothing and
- * hovr never touches a token. Claude Code also refreshes its own login while doing it, which cures
- * an expired token. The output is plain text meant for people, so the parser only trusts the
- * "Current ...: N% used · resets ..." lines and ignores everything else (the advice sections change).
+ * `/usage` is handled by the CLI (0 turns, 0 tokens, a few seconds), so it costs nothing and
+ * hovr never touches a token. Claude Code also refreshes its own login while doing it. The output
+ * is plain text meant for people, so the parser only trusts the "Current ...: N% used" lines and
+ * their "resets ..." tail, and ignores everything else (the advice sections change).
  */
-import { execFile } from 'node:child_process'
-import { homedir, tmpdir } from 'node:os'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { UsageLimits, UsageWindow } from '../../../shared/usage'
 import { clampPercent, makeUnavailableLimits, makeUsageLimits } from '../../../shared/usageMath'
-import { exists, findOnPath } from './util'
+import { findCli, runCli } from './cli'
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const SESSION_MINS = 5 * 60
@@ -81,7 +80,7 @@ export function parseClaudeUsageText(text: string, checkedAt: string): UsageLimi
   const seen = new Set<string>()
 
   for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*Current\s+(session|week)\s*(?:\(([^)]*)\))?\s*:\s*(\d+(?:\.\d+)?)%\s*used(?:\s*[·•|-]\s*resets\s+(.+?))?\s*$/i)
+    const m = line.match(/^\s*Current\s+(session|week)\s*(?:\(([^)]*)\))?\s*:\s*(\d+(?:\.\d+)?)%\s*used(?:.*?[·•|-]\s*resets\s+(.+?)|\s*[·•|-].*?)?\s*$/i)
     if (!m) continue
     const isSession = m[1].toLowerCase() === 'session'
     const scope = m[2]?.replace(/\s*only$/i, '').trim()
@@ -106,26 +105,34 @@ export function parseClaudeUsageText(text: string, checkedAt: string): UsageLimi
   return makeUsageLimits({ checkedAt, windows })
 }
 
-async function findClaude(env: NodeJS.ProcessEnv): Promise<string | undefined> {
-  const onPath = await findOnPath(['claude'], env)
-  if (onPath) return onPath
-  // Apps started from the Start menu often lack ~/.local/bin on PATH.
-  for (const p of [join(homedir(), '.local', 'bin', 'claude.exe'), join(homedir(), '.local', 'bin', 'claude')]) {
-    if (await exists(p)) return p
-  }
-  return undefined
+export function findClaude(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  const name = process.platform === 'win32' ? 'claude.exe' : 'claude'
+  return findCli('claude', env, [join(homedir(), '.local', 'bin', name)])
 }
 
-export async function readClaudeUsageViaCli(env: NodeJS.ProcessEnv = process.env, timeoutMs = 45_000): Promise<UsageLimits> {
+/** Who is signed in, as Claude Code reports it. */
+export async function readClaudeEmail(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  const bin = await findClaude(env)
+  if (!bin) return undefined
+  const res = await runCli(bin, ['auth', 'status', '--json'], env, 15_000)
+  try {
+    const email = (JSON.parse(res.stdout) as { email?: unknown }).email
+    return typeof email === 'string' && email ? email : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// Skip MCP servers: nothing here needs them, and each poll would start them.
+const ARGS = ['-p', '/usage', '--strict-mcp-config']
+
+export async function readClaudeUsageViaCli(env: NodeJS.ProcessEnv = process.env): Promise<UsageLimits> {
   const checkedAt = new Date().toISOString()
   const bin = await findClaude(env)
   if (!bin) return makeUnavailableLimits({ checkedAt, reason: 'unsupported', message: 'Claude Code was not found.' })
-  const out = await new Promise<string | undefined>((resolve) => {
-    // cwd = temp dir: avoids the workspace-trust notice and any project settings.
-    execFile(bin, ['-p', '/usage'], { cwd: tmpdir(), env, timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout) =>
-      resolve(err ? undefined : stdout)
-    )
-  })
-  if (!out) return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Claude Code /usage did not answer.' })
-  return parseClaudeUsageText(out, checkedAt)
+  // No session file per poll. Older CLIs do not know the flag, so fall back to without it.
+  let res = await runCli(bin, [...ARGS, '--no-session-persistence'], env)
+  if (!res.ok && /unknown option/i.test(res.stderr)) res = await runCli(bin, ARGS, env)
+  if (!res.ok) return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Claude Code /usage did not answer.' })
+  return parseClaudeUsageText(res.stdout, checkedAt)
 }

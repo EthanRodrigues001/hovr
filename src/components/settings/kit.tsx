@@ -26,10 +26,12 @@ export function Card({ children, pad, className = '' }: { children: ReactNode; p
 export function KRow({ title, hint, stack, children }: { title: string; hint?: ReactNode; stack?: boolean; children?: ReactNode }) {
   return (
     <div className={`k-row ${stack ? 'stack' : ''}`}>
-      <div className="k-t">
-        <b>{title}</b>
-        {hint && <small>{hint}</small>}
-      </div>
+      {title && (
+        <div className="k-t">
+          <b>{title}</b>
+          {hint && <small>{hint}</small>}
+        </div>
+      )}
       {children && <div className="k-ctl">{children}</div>}
     </div>
   )
@@ -43,5 +45,44 @@ export function Keys({ combo }: { combo: string }) {
         <kbd key={k}>{k === 'Control' ? 'Ctrl' : k}</kbd>
       ))}
     </span>
+  )
+}
+
+/** Placeholder rows while something is being read, so a loading screen has the shape of what is coming. */
+export function Skeleton({ rows = 3, label }: { rows?: number; label: string }) {
+  return (
+    <div className="skel" role="status" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => (
+        <i key={i} />
+      ))}
+      <span>{label}</span>
+    </div>
+  )
+}
+
+/** A small set of options drawn as picture cards, like the ones in Appearance. */
+export function Choices<T extends string>({
+  label,
+  value,
+  onChange,
+  options
+}: {
+  label: string
+  value: T
+  onChange: (value: T) => void
+  options: ReadonlyArray<{ value: T; pic: ReactNode; title: string; hint: string }>
+}) {
+  return (
+    <div className="choices" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" className={`choice ${value === o.value ? 'on' : ''}`} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+          <span className="choice-pic" aria-hidden>
+            {o.pic}
+          </span>
+          <b>{o.title}</b>
+          <small>{o.hint}</small>
+        </button>
+      ))}
+    </div>
   )
 }

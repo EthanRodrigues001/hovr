@@ -100,6 +100,7 @@ export function mergeUsageUpdate(input: {
       : {}),
     ...(previous?.account ? { account: previous.account } : {}),
     ...(previous?.plan ? { plan: previous.plan } : {}),
+    ...(previous?.resets !== undefined ? { resets: previous.resets } : {}),
     ...(unavailable ? { unavailable } : {})
   }
 }
@@ -137,6 +138,11 @@ export function limitsNotice(limits: UsageLimits): string | null {
     return limits.unavailable.message ?? 'Could not read limits.'
   }
   return limits.windows.length === 0 ? 'No limits reported.' : null
+}
+
+/** Least remaining first; tools with no reading go last. */
+export function tightestFirst<T extends { remaining: number | null }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (a.remaining ?? Infinity) - (b.remaining ?? Infinity))
 }
 
 export function remainingPercent(window: UsageWindow): number {

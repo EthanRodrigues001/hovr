@@ -8,7 +8,9 @@ import { create } from 'zustand'
 import { edge } from '../lib/edge'
 import type { Settings, UpdateStatus } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
-import type { ProviderId, ProviderStatus, UsageLimits, UsageState } from '../../shared/usage'
+import type { NotchMode } from '../dictation/ui/levelBus'
+import type { AgentEvent } from '../../shared/agentState'
+import type { ProviderId, ProviderStatus, UsageLimits, UsageState, LimitBack } from '../../shared/usage'
 
 /** A transient user-facing notice shown as a toast. */
 export interface ToastMsg {
@@ -18,8 +20,8 @@ export interface ToastMsg {
 }
 
 export type View = 'usage' | 'settings' | 'analytics'
-export type SettingsTab = 'providers' | 'general' | 'updates' | 'about'
-export type AnalyticsTab = 'forecast' | 'spend' | 'timeline'
+export type SettingsTab = 'home' | 'providers' | 'general' | 'dictation' | 'dictation-models' | 'dictation-vocab' | 'dictation-output' | 'appearance' | 'notch' | 'dictation-look' | 'updates' | 'about'
+export type AnalyticsTab = 'forecast' | 'spend' | 'timeline' | 'monitor'
 
 interface AppState {
   settings: Settings
@@ -37,9 +39,18 @@ interface AppState {
   view: View
   settingsTab: SettingsTab
   analyticsTab: AnalyticsTab
+  /** Height Forecast and Spend need, so the panel ends where they do; null = full height. */
+  analyticsH: number | null
 
+  /** A limit that just came back, waiting for the closed notch to play it. */
+  back: LimitBack | null
+  /** An agent that just finished or is waiting, for the closed notch to play once. */
+  agent: AgentEvent | null
   toasts: ToastMsg[]
   updateStatus: UpdateStatus
+  /** What the notch shows for dictation ('off' = the normal chips). */
+  dictMode: NotchMode
+  setDictMode: (mode: NotchMode) => void
 
   hydrate: () => Promise<void>
   setSettings: (next: Settings) => void
@@ -53,6 +64,11 @@ interface AppState {
   showUsage: () => void
   setAnalyticsTab: (tab: AnalyticsTab) => void
   setSettingsTab: (tab: SettingsTab) => void
+
+  /** The dictation setup tour; null when closed. `prevEnabled` is restored if the person leaves before finishing. */
+  setup: { prevEnabled: boolean } | null
+  startSetup: () => void
+  endSetup: (finished: boolean) => void
 
   pushToast: (toast: ToastMsg) => void
   dismissToast: (id: string) => void
@@ -75,11 +91,16 @@ export const useStore = create<AppState>((set, get) => ({
 
   open: false,
   view: 'usage',
-  settingsTab: 'providers',
+  settingsTab: 'home',
   analyticsTab: 'forecast',
+  analyticsH: null,
 
+  back: null,
+  agent: null,
   toasts: [],
   updateStatus: { phase: 'idle' },
+  dictMode: 'off',
+  setDictMode: (dictMode) => set({ dictMode }),
 
   async hydrate() {
     const [{ settings, version }, usage, updateStatus] = await Promise.all([edge.loadState(), edge.getUsage(), edge.getUpdateStatus()])
@@ -108,11 +129,25 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   setOpen: (open) => set(open ? { open } : { open, view: 'usage' }),
-  openSettings: (tab) => set({ open: true, view: 'settings', ...(tab ? { settingsTab: tab } : {}) }),
+  openSettings: (tab) => set({ open: true, view: 'settings', settingsTab: tab ?? 'home' }),
   openAnalytics: (tab) => set({ open: true, view: 'analytics', ...(tab ? { analyticsTab: tab } : {}) }),
   showUsage: () => set({ view: 'usage' }),
   setAnalyticsTab: (analyticsTab) => set({ analyticsTab }),
   setSettingsTab: (settingsTab) => set({ settingsTab }),
+
+  setup: null,
+  startSetup: () => {
+    if (get().setup) return
+    set({ open: true, view: 'settings', settingsTab: 'dictation', setup: { prevEnabled: get().settings.dictation.enabled } })
+  },
+  endSetup: (finished) => {
+    const cur = get().setup
+    set({ setup: null })
+    if (!cur || finished) return
+    // Left early: put the master switch back the way it was (the tour turns it on so the microphone check can run).
+    const d = get().settings.dictation
+    if (d.enabled !== cur.prevEnabled) void get().patchSettings({ dictation: { ...d, enabled: cur.prevEnabled } })
+  },
 
   pushToast: (toast) => {
     set((s) => ({ toasts: [...s.toasts.filter((t) => t.id !== toast.id), toast] }))

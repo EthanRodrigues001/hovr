@@ -16,7 +16,17 @@ import type { PasteMethod } from '../../../shared/dictation/settings'
 
 export interface Snapshot {
   empty: boolean
+  /** True when some of what was on the clipboard could not be saved (too large, unsupported, delayed rendering). */
+  lossy?: boolean
 }
+
+/** What `paste` has to report besides "done": a note for the log/UI when the user's clipboard could not be fully kept. */
+export interface PasteResult {
+  note?: string
+}
+
+const BUSY_RETRIES = 4
+const BUSY_BACKOFF_MS = 40
 
 export interface PastePorts<S extends Snapshot = Snapshot> {
   snapshot(): Promise<S>
@@ -77,11 +87,40 @@ export class PasteService<S extends Snapshot = Snapshot> {
 
   constructor(private readonly p: PastePorts<S>) {}
 
-  async paste(text: string, opts: PasteOptions): Promise<void> {
+  /** Retry a clipboard call that fails while another app holds the clipboard (backoff 40, 80, 160 ms). */
+  private async retry<T>(fn: () => Promise<T>): Promise<T> {
+    for (let i = 0; ; i++) {
+      try {
+        return await fn()
+      } catch (e) {
+        if (i >= BUSY_RETRIES) throw e
+        await this.p.sleep(BUSY_BACKOFF_MS * 2 ** i)
+      }
+    }
+  }
+
+  async paste(text: string, opts: PasteOptions): Promise<PasteResult> {
     await this.flushPendingRestore()
 
-    const snapshot = opts.restoreClipboard ? await this.p.snapshot() : null
-    const wroteSequence = await this.p.setText(text, opts.keepInHistory)
+    let note: string | undefined
+    let snapshot: S | null = null
+    if (opts.restoreClipboard) {
+      try {
+        snapshot = await this.retry(() => this.p.snapshot())
+        if (snapshot.lossy) note = 'Your clipboard held something HOVR could not fully save; only part of it was put back.'
+      } catch {
+        // Busy clipboard: the dictated text matters more. Paste it, and say the old clipboard could not be kept.
+        note = 'The clipboard was busy, so your previous clipboard content could not be saved and was replaced by the dictated text.'
+      }
+    }
+    let wroteSequence: number
+    try {
+      wroteSequence = await this.retry(() => this.p.setText(text, opts.keepInHistory))
+    } catch (e) {
+      // The write may have emptied the clipboard before failing: give the user's content back.
+      if (snapshot) await this.p.restore(snapshot).catch(() => undefined)
+      throw new Error(`Could not put the text on the clipboard (${(e as Error).message}). It is saved: use Copy last dictation in the tray menu.`)
+    }
 
     await this.waitForKeysUp()
 
@@ -104,6 +143,7 @@ export class PasteService<S extends Snapshot = Snapshot> {
       pending.timer = this.p.setTimer(() => void this.restoreNow(pending), RESTORE_DELAY_MS)
       this.pending = pending
     }
+    return { note }
   }
 
   /** Restore anything still waiting (before the next paste, and when the app quits). */
@@ -119,6 +159,8 @@ export class PasteService<S extends Snapshot = Snapshot> {
     this.pending = null
     // Someone else wrote to the clipboard since: their copy wins.
     if (this.p.sequence() !== pending.wroteSequence) return
+    // Nothing could be saved from a clipboard that held something: restoring would only empty it.
+    if (pending.snapshot.lossy && pending.snapshot.empty) return
     try {
       await this.p.restore(pending.snapshot)
     } catch {

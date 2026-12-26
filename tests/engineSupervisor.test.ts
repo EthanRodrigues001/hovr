@@ -263,10 +263,27 @@ describe('EngineSupervisor failures', () => {
     const { sup, workers } = setup([hang])
     await sup.ensureReady()
     const p = sup.transcribe(pcm)
-    const assertion = expect(p).rejects.toMatchObject({ kind: 'crashed' })
+    const assertion = expect(p).rejects.toMatchObject({ kind: 'stopped' })
     sup.shutdown()
     await assertion
     expect(workers[0].killed).toBe(true)
+  })
+
+  it('shutdown during a GPU load is not a GPU crash: no CPU fallback, no respawn', async () => {
+    const hangLoad: Behavior = (msg, w) => {
+      if (msg.type === 'load') return
+      happy(msg, w)
+    }
+    const { sup, workers, events, forceChanges } = setup([hangLoad])
+    const p = sup.ensureReady()
+    const assertion = expect(p).rejects.toMatchObject({ kind: 'stopped' })
+    sup.shutdown()
+    await assertion
+    expect(workers).toHaveLength(1)
+    expect(sup.running).toBe(false)
+    expect(sup.isForcedCpu).toBe(false)
+    expect(forceChanges).toEqual([])
+    expect(events.some((e) => e.type === 'fallback-cpu')).toBe(false)
   })
 })
 

@@ -1,4 +1,5 @@
 /** App-wide constants and environment flags for the main process. */
+import { app } from 'electron'
 
 /** Mutable runtime flags (kept separate from the frozen config object). */
 export const runtime = {
@@ -14,7 +15,8 @@ export const APP_CONFIG = {
   imageProtocol: 'edgelocal',
   is: {
     get dev(): boolean {
-      return !!process.env.ELECTRON_RENDERER_URL || process.env.NODE_ENV === 'development'
+      // A packaged build never loads a renderer URL from the environment.
+      return !app.isPackaged && (!!process.env.ELECTRON_RENDERER_URL || process.env.NODE_ENV === 'development')
     }
   }
 } as const

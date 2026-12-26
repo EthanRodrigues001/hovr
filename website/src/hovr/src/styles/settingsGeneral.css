@@ -1,0 +1,87 @@
+/* General page (components/settings/GeneralTab.tsx). Fills the sheet: cards, warning preview, rows. */
+.gn { height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.gn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gn i { font-style: normal; }
+
+.gn-cards { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gn .gn-card { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 6px 6px 10px; border: 0; border-radius: 19px; background: #0c0c0e; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.gn .gn-card:hover { background: #151518; }
+.gn .gn-card:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.gn-card b { font-size: 12.5px; padding: 8px 7px 0; }
+.gn-card small { font-size: 11.5px; color: #ffffff73; padding: 0 7px; }
+.gn-tick { position: absolute; right: 13px; bottom: 15px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #ffffff4d; }
+.gn-card.on .gn-tick { background: #fff; border-color: #fff; }
+.gn-card.on .gn-tick::after { content: ''; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #000; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.gn-art { display: block; position: relative; overflow: hidden; width: 100%; height: 122px; border-radius: 13px; background: #2a2a30; }
+.gn-art > span, .gn-video span, .gn-usage > span { display: block; }
+.gn-art svg { display: block; }
+
+/* the real notch: black, flared into the top edge, holding the real collapsed pill */
+.gn-art .gn-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 168px; max-width: calc(100% - 18px); height: 34px; background: #000; border-radius: 0 0 17px 17px; z-index: 2; }
+.gn-flare { position: absolute; top: 0; width: 8px; height: 8px; fill: #000; }
+.gn-flare.l { right: 100%; }
+.gn-flare.r { left: 100%; }
+.gn-art .gn-in { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.gn-in .pill { position: absolute; left: 0; right: 0; top: 0; height: 34px; padding: 0; }
+.gn-pointer { position: absolute; left: 30%; top: 66%; width: 12px; height: 16px; z-index: 3; }
+.gn-pointer path { fill: #fff; stroke: #000; }
+
+/* fullscreen: click the video's fullscreen button; it fills the screen and, selected, the notch leaves */
+.gn-art .gn-video { position: absolute; inset: 50px 24px 14px; border-radius: 10px; background: linear-gradient(#1f1f25, #101013); box-shadow: 0 6px 16px #0006; animation: gn-fill 5s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
+.gn-art .gn-play { position: absolute; left: 10px; bottom: 9px; border-left: 7px solid #fff; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.gn-art .gn-time { position: absolute; left: 24px; right: 30px; bottom: 12px; height: 2px; background: #ffffff26; }
+.gn-art .gn-time span { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; animation: gn-play 5s linear infinite; }
+.gn-art .gn-fsb { position: absolute; right: 8px; bottom: 7px; width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.gn-card.full .gn-pointer { animation: gn-click 5s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+.gn-card.full.on .gn-notch { animation: gn-leave 5s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
+@keyframes gn-click { 0% { left: 30%; top: 66%; opacity: 1; } 24% { left: calc(100% - 40px); top: calc(100% - 28px); } 27% { transform: scale(0.8); } 31% { transform: none; opacity: 1; } 38%, 92% { opacity: 0; left: calc(100% - 40px); top: calc(100% - 28px); } 100% { left: 30%; top: 66%; opacity: 1; } }
+@keyframes gn-fill { 0%, 28%, 86%, 100% { inset: 50px 24px 14px; border-radius: 10px; } 42%, 74% { inset: 0; border-radius: 0; } }
+@keyframes gn-play { from { width: 5%; } to { width: 92%; } }
+@keyframes gn-leave { 0%, 28%, 88%, 100% { top: 0; } 40%, 76% { top: -38px; } }
+
+/* reduce motion: the pointer arrives and the notch opens into the usage bars, with a spring or (selected) at once */
+.gn-card.calm .gn-notch { animation: gn-open 4s cubic-bezier(0.3, 1.6, 0.4, 1) infinite; }
+.gn-card.calm .pill { animation: gn-hide 4s infinite; }
+.gn-art .gn-usage { position: absolute; left: 50%; width: 136px; margin-left: -68px; top: 28px; }
+.gn-usage > span { opacity: 0; margin-bottom: 9px; font-size: 10px; font-weight: 600; animation: gn-row 4s cubic-bezier(0.2, 0.9, 0.3, 1.3) infinite both; }
+.gn-usage > span + span { animation-delay: 0.1s; }
+.gn-usage i { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: #ffffff1f; }
+.gn-usage i i { height: 100%; margin: 0; }
+.gn-card.calm .gn-pointer { left: 80%; top: 76%; animation: gn-point 4s ease-in-out infinite; }
+.gn-card.calm.on .gn-notch, .gn-card.calm.on .pill { animation-timing-function: steps(1, end); }
+.gn-card.calm.on .gn-usage > span { animation: gn-row-now 4s steps(1, end) infinite both; }
+@keyframes gn-open { 0%, 22%, 80%, 100% { min-width: 90px; height: 34px; border-radius: 0 0 17px 17px; } 36%, 68% { min-width: 168px; height: 98px; border-radius: 0 0 22px 22px; } }
+@keyframes gn-hide { 0%, 24%, 80%, 100% { opacity: 1; } 34%, 70% { opacity: 0; } }
+@keyframes gn-row { 0%, 28% { opacity: 0; transform: translateY(-10px); } 40%, 66% { opacity: 1; transform: none; } 72%, 100% { opacity: 0; } }
+@keyframes gn-row-now { 0% { opacity: 0; } 36% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes gn-point { 0%, 92%, 100% { left: 80%; top: 76%; } 20%, 70% { left: 58%; top: 16px; } }
+
+/* smoother animation: the wave itself (drawn in GeneralTab) in an open notch */
+.gn-card.smooth .gn-notch { height: 98px; border-radius: 0 0 22px 22px; }
+.gn-wave { position: absolute; left: 50%; top: 25px; width: 150px; height: 48px; margin-left: -75px; }
+
+.gn-warn, .gn-list { background: #0c0c0e; border-radius: 19px; }
+.gn-warn { flex: 1; min-height: 190px; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.gn-row { display: flex; align-items: center; gap: 10px; }
+.gn-row > span:first-child { margin-right: auto; min-width: 0; }
+.gn-row b { display: block; font-size: 12.5px; font-weight: 600; }
+.gn-row small { display: block; font-size: 11.5px; color: #ffffff73; }
+.gn-warn .gn-row { padding: 5px 6px 1px 7px; }
+.gn-desk { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 13px; background: #000; }
+.gn-toasts { width: min(390px, 94%); display: grid; gap: 8px; }
+.gn-toast { background: #232327; border: 1px solid #ffffff1a; border-radius: 11px; padding: 9px 14px 10px; animation: gn-in 0.45s ease-out; }
+.gn-toast div { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 11px; color: #ffffffa6; }
+.gn-toast div span { margin-left: auto; }
+.gn-toast b { display: block; font-size: 12.5px; }
+.gn-toast p { margin: 1px 0 0; font-size: 12px; color: #ffffffa6; }
+.gn-off { color: #ffffff59; font-weight: 600; }
+@keyframes gn-in { from { transform: translateX(40px); opacity: 0; } }
+
+.gn-list { flex: none; padding: 0 14px; }
+.gn-list .gn-row { min-height: 48px; }
+.gn-list .gn-row + .gn-row { border-top: 1px solid #ffffff0f; }
+.gn-every i { color: #ffffff73; margin-left: 4px; }
+
+:root[data-motion='reduce'] .gn * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .gn * { animation: none !important; } }

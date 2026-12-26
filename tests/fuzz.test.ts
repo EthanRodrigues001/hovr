@@ -27,7 +27,7 @@ describe('fuzz: settings sanitize', () => {
       expect(out.usageRefreshMinutes).toBeGreaterThanOrEqual(1)
       expect(out.usageRefreshMinutes).toBeLessThanOrEqual(60)
       expect(Array.isArray(out.disabledProviders)).toBe(true)
-      expect(['chips', 'compact']).toContain(out.collapsedStyle)
+      expect(['chips', 'compact', 'edge', 'mini']).toContain(out.collapsedStyle)
       expect(typeof out.launchAtLogin).toBe('boolean')
       expect(({} as Record<string, unknown>).polluted).toBeUndefined()
     }

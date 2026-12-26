@@ -21,7 +21,8 @@ import { pushState } from './state'
 import { refreshUsage } from './usageService'
 import { runtime } from './config'
 import { setPaused } from './pause'
-import { applySettings as applyDictation } from './dictation/service'
+import { applySettings as applyDictation, lastDictationText } from './dictation/service'
+import { setClipboardText } from './dictation/winclip'
 import { checkForUpdatesNow, getUpdateStatus, onUpdateStatusChange, quitAndInstallUpdate } from './updater'
 
 let tray: Tray | null = null
@@ -149,6 +150,12 @@ export function createTray(): Tray {
             void applyDictation()
             rebuild()
           }
+        },
+        {
+          label: 'Copy last dictation',
+          visible: !!lastDictationText(),
+          // Same privacy flags as a paste: no Win+V history unless the user opted in, never cloud synced.
+          click: () => void setClipboardText(lastDictationText() ?? '', loadSettings().dictation.keepInHistory).catch(() => undefined)
         },
         {
           label: 'Dictation settings',

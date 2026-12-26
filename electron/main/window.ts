@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { NOTCH } from '../../shared/notch'
 import { APP_CONFIG, runtime } from './config'
 import { PATHS } from '../store/paths'
-import { computeNotchBounds, resolveDisplay, type DisplayInfo } from './geometry'
+import { computeNotchBounds, planDisplayChoice, resolveDisplay, type DisplayInfo } from './geometry'
 import { loadSettings, saveSettings } from '../store/settings'
 import { isFullscreenAppActive, registerFullscreenActiveListener } from './fullscreen'
 
@@ -145,37 +145,20 @@ function getNotchGeometry(): { x: number; y: number; width: number; height: numb
   })
   const resolved = result.resolvedDisplay
 
-  // Self-heal: keep the persisted display fingerprint in step with what resolved.
-  const savedId = settings.stickDisplayId
-  const idWasStale = savedId !== undefined && !displays.some((d) => d.id === savedId)
-  if (idWasStale) {
-    // The saved id is gone (disconnected, or renumbered after a reboot).
-    const recoveredViaBounds = settings.stickDisplayWorkArea !== undefined && !resolved.isPrimary
-    console.log(
-      recoveredViaBounds
-        ? `[Main] Display ${savedId} re-matched via geometry to display ${resolved.id}.`
-        : `[Main] Display ${savedId} disconnected or unrecognised. Falling back to display ${resolved.id}.`
-    )
-    settings = saveSettings({
-      stickDisplayId: recoveredViaBounds ? resolved.id : undefined,
-      stickDisplayWorkArea: recoveredViaBounds ? resolved.workArea : undefined,
-      stickDisplayScaleFactor: recoveredViaBounds ? resolved.scaleFactor : undefined
-    })
+  // Self-heal the saved display fingerprint; a mere fallback never erases the choice.
+  const plan = planDisplayChoice(
+    displays,
+    { savedId: settings.stickDisplayId, savedWorkArea: settings.stickDisplayWorkArea, savedScaleFactor: settings.stickDisplayScaleFactor },
+    resolved
+  )
+  if (plan.persist) {
+    settings = saveSettings(plan.persist)
     sendSettings(settings)
-    // A genuine fallback moved the notch to a different screen: show where it went.
-    if (!recoveredViaBounds) popUpAndRetract(1500)
-  } else if (savedId !== undefined && savedId !== resolved.id) {
-    settings = saveSettings({
-      stickDisplayId: resolved.id,
-      stickDisplayWorkArea: resolved.workArea,
-      stickDisplayScaleFactor: resolved.scaleFactor
-    })
-    sendSettings(settings)
-  } else if (
-    savedId !== undefined &&
-    (settings.stickDisplayWorkArea === undefined || settings.stickDisplayScaleFactor === undefined)
-  ) {
-    saveSettings({ stickDisplayWorkArea: resolved.workArea, stickDisplayScaleFactor: resolved.scaleFactor })
+  }
+  if (plan.fellBack) {
+    console.log(`[Main] Display ${settings.stickDisplayId} disconnected or unrecognised. Using display ${resolved.id} for now.`)
+    // The notch moved to a different screen: show where it went.
+    popUpAndRetract(1500)
   }
 
   return { x: result.x, y: result.y, width: result.width, height: result.height }

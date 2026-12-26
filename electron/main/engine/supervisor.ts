@@ -28,7 +28,7 @@ export type EngineEvent =
 
 export class EngineError extends Error {
   constructor(
-    public readonly kind: 'timeout' | 'crashed' | 'no-model' | 'engine',
+    public readonly kind: 'timeout' | 'crashed' | 'no-model' | 'engine' | 'stopped',
     message: string,
     public readonly detail?: { name: string }
   ) {
@@ -248,7 +248,7 @@ export class EngineSupervisor {
 
   private request(msg: WithoutId<ToWorker>, timeoutMs: number): Promise<unknown> {
     const w = this.worker
-    if (!w) return Promise.reject(new EngineError('crashed', 'Engine is not running'))
+    if (!w) return Promise.reject(new EngineError('stopped', 'Engine is not running'))
     this.clearIdle()
     const id = this.nextId++
     return new Promise((resolve, reject) => {
@@ -321,7 +321,7 @@ export class EngineSupervisor {
     this.clearIdle()
     for (const [, p] of this.pending) {
       clearTimeout(p.timer)
-      p.reject(new EngineError('crashed', 'Engine stopped'))
+      p.reject(new EngineError('stopped', 'Engine stopped'))
     }
     this.pending.clear()
     this.activeSession = null

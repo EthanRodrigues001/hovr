@@ -137,6 +137,10 @@ THE SOFTWARE.
 
 ### Other npm packages
 
-React, Electron, electron-updater, koffi, sql.js, recharts, motion, gsap, lucide-react (ISC), Radix UI and the rest of the production
+React, Electron, electron-updater, koffi, sql.js, recharts, motion, lucide-react (ISC) and the rest of the production
 dependencies in package.json are under MIT, ISC, BSD or Apache-2.0 licences. Their full texts ship in node_modules and in the Electron
 distribution (LICENSES.chromium.html, LICENSE.electron.txt).
+
+## Caveat (font, setup window)
+
+Copyright the Caveat Project Authors (https://github.com/googlefonts/caveat). Licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).

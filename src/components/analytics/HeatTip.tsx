@@ -33,7 +33,7 @@ export function useFloatTip() {
   const box = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState<{ cx: number; top: number; bottom: number; text: ReactNode } | null>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
-  const show = (e: MouseEvent<Element>, text: ReactNode) => {
+  const show = (e: { currentTarget: Element }, text: ReactNode) => {
     const r = e.currentTarget.getBoundingClientRect()
     setPos(null)
     setTip({ cx: r.left + r.width / 2, top: r.top, bottom: r.bottom, text })

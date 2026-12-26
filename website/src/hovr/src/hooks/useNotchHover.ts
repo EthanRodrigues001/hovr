@@ -12,7 +12,7 @@
 import { useEffect } from 'react'
 import { NOTCH } from '../../shared/notch'
 import { edge } from '../lib/edge'
-import { useStore } from '../store/appStore'
+import { useStore, type SettingsTab } from '../store/appStore'
 
 const DWELL_MS = 160
 const CLOSE_DELAY_MS = 280
@@ -104,6 +104,11 @@ export function useNotchHover(): void {
 
       // Open: stay while the cursor is over the card (or above it, off the screen top).
       if (Date.now() < graceUntil) return
+      // The setup tour is a task, not a glance: it stays open until the person closes it.
+      if (state.setup) {
+        cancelClose()
+        return
+      }
       const rect = notchEl?.getBoundingClientRect()
       const inside = rect
         ? x >= rect.left - PAD_X && x <= rect.right + PAD_X && y <= rect.bottom + PAD_BOTTOM
@@ -126,9 +131,9 @@ export function useNotchHover(): void {
       }
     })
 
-    const offSettings = edge.onOpenSettings(() => {
+    const offSettings = edge.onOpenSettings((tab) => {
       graceUntil = Date.now() + TOGGLE_GRACE_MS
-      useStore.getState().openSettings()
+      useStore.getState().openSettings(tab as SettingsTab | undefined)
       open()
     })
 

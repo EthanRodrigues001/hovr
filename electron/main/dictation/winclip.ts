@@ -39,6 +39,8 @@ export interface Snapshot {
   formats: SavedFormat[]
   /** True when the clipboard held nothing we could save (empty, or only unsupported formats). */
   empty: boolean
+  /** True when a format was left out (too large, unsupported, or delayed rendering failed): the restore is partial. */
+  lossy: boolean
 }
 
 interface Api {
@@ -142,14 +144,31 @@ export async function snapshotClipboard(): Promise<Snapshot> {
   const a = await openClipboard()
   try {
     const formats: SavedFormat[] = []
+    let lossy = false
     for (let f = a.EnumClipboardFormats(0); f !== 0; f = a.EnumClipboardFormats(f)) {
-      if (SKIP_FORMATS.has(f)) continue
+      if (SKIP_FORMATS.has(f)) {
+        if (f !== 2) lossy = true // CF_BITMAP is rebuilt from CF_DIB by Windows
+        continue
+      }
+      if (f >= 0x300 && f <= 0x3ff) {
+        lossy = true // GDI object handles, not memory
+        continue
+      }
       const h = a.GetClipboardData(f)
-      if (!h) continue // delayed rendering the owner could not satisfy
+      if (!h) {
+        lossy = true // delayed rendering the owner could not satisfy
+        continue
+      }
       const size = a.GlobalSize(h)
-      if (size <= 0 || size > MAX_FORMAT_BYTES) continue
+      if (size <= 0 || size > MAX_FORMAT_BYTES) {
+        lossy = true
+        continue
+      }
       const p = a.GlobalLock(h)
-      if (!p) continue
+      if (!p) {
+        lossy = true
+        continue
+      }
       try {
         const data = Buffer.alloc(size)
         a.copyOut(data, p, size)
@@ -158,7 +177,7 @@ export async function snapshotClipboard(): Promise<Snapshot> {
         a.GlobalUnlock(h)
       }
     }
-    return { formats, empty: formats.length === 0 }
+    return { formats, empty: formats.length === 0, lossy }
   } finally {
     a.CloseClipboard()
   }

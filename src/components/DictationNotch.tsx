@@ -89,8 +89,9 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
   }, [])
 
   const ending = mode === 'done' || mode === 'failed'
+  const endLabel = mode === 'failed' ? 'Dictation failed. Open Settings > Voice typing to check the model and microphone.' : 'Dictation done'
   return (
-    <div className="dict-notch" aria-hidden>
+    <div className="dict-notch" aria-hidden={ending ? undefined : true} role={ending ? 'img' : undefined} aria-label={ending ? endLabel : undefined} title={ending ? endLabel : undefined}>
       <canvas ref={bgRef} className="dict-bg" width={DICT_NOTCH.width} height={DICT_NOTCH.height} />
       <canvas ref={animRef} className="dict-anim" width={ANIM_W} height={ANIM_H} style={{ opacity: ending ? 0 : 1 }} />
       {ending && (

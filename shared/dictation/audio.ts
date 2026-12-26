@@ -11,6 +11,34 @@ export function rms(pcm: Float32Array): number {
   return Math.sqrt(s / pcm.length)
 }
 
+/**
+ * A 100 ms chunk louder than this counts as speech.
+ * shortcut: plain loudness, so a loud cough counts too; it only decides whether to keep recording a moment longer
+ * or to double-check the text, never what is pasted. Upgrade to the engine's voice detector if that ever matters.
+ */
+export const SPEECH_RMS = 0.02
+
+/** Seconds of speech-loud audio, from 100 ms chunks. */
+export function speechSeconds(chunks: readonly Float32Array[]): number {
+  return chunks.filter((c) => rms(c) > SPEECH_RMS).length * (CHUNK_SAMPLES / SAMPLE_RATE)
+}
+
+/**
+ * The text has far fewer words than the speech heard: a stream that dropped a phrase.
+ * A normal speaking pace is two or three words a second, so under one word per second of speech is suspect.
+ */
+export function looksIncomplete(chunks: readonly Float32Array[], text: string): boolean {
+  const seconds = speechSeconds(chunks)
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0
+  return seconds >= 1.5 && words < seconds
+}
+
+/** getUserMedia could not find the chosen microphone (unplugged, or its id changed). */
+export function isMissingMic(e: unknown): boolean {
+  const name = (e as { name?: string } | null)?.name
+  return name === 'NotFoundError' || name === 'OverconstrainedError'
+}
+
 /** 0..1 loudness for the notch animation: gentle curve so quiet speech still moves it. */
 export function level(pcm: Float32Array): number {
   const r = rms(pcm)

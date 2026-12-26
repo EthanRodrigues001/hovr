@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNewWindow } from '../shared/alertLogic'
+import { isBack, isNewWindow } from '../shared/alertLogic'
 import type { UsageWindow } from '../shared/usage'
 
 const base = Date.UTC(2026, 9, 31, 0, 3, 33)
@@ -30,5 +30,17 @@ describe('isNewWindow', () => {
 
   it('does not treat normal growth as a new window', () => {
     expect(isNewWindow({ resetsAt: base, used: 50 }, win({ usedPercent: 60 }))).toBe(false)
+  })
+})
+
+describe('isBack', () => {
+  const next = new Date(base + 300 * 60_000).toISOString()
+  it('fires when a nearly empty window resets', () => {
+    expect(isBack({ resetsAt: base, used: 92 }, win({ resetsAt: next, usedPercent: 0 }))).toBe(true)
+  })
+  it('stays quiet for a routine reset, for jitter, and when the new window is already nearly empty', () => {
+    expect(isBack({ resetsAt: base, used: 60 }, win({ resetsAt: next, usedPercent: 0 }))).toBe(false)
+    expect(isBack({ resetsAt: base, used: 95 }, win({ usedPercent: 96 }))).toBe(false)
+    expect(isBack({ resetsAt: base, used: 95 }, win({ resetsAt: next, usedPercent: 93 }))).toBe(false)
   })
 })

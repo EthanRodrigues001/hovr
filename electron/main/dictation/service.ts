@@ -5,7 +5,7 @@
  * With dictation off nothing here starts a process or a timer. The engine is only spawned the first time
  * it is needed (a device probe from Settings, or a dictation).
  */
-import { setTrayDictationDot } from '../tray'
+import { rebuildTrayMenu, setTrayDictationDot } from '../tray'
 import { basename } from 'node:path'
 import { app, dialog, globalShortcut, ipcMain, net } from 'electron'
 import type { DeviceInfo } from '../../../shared/dictation/engineProtocol'
@@ -342,9 +342,10 @@ function getSession(): DictationSession {
       stop: (id) => pushState.captureStop({ session: id })
     },
     paste: async (text) => {
+      lastResult = text // keep it even if the paste fails: the tray can still copy it
       const d = settings()
-      await pasteService().paste(text, { method: d.pasteMethod, restoreClipboard: d.restoreClipboard, keepInHistory: d.keepInHistory, autoSubmit: d.autoSubmit })
-      lastResult = text
+      const r = await pasteService().paste(text, { method: d.pasteMethod, restoreClipboard: d.restoreClipboard, keepInHistory: d.keepInHistory, autoSubmit: d.autoSubmit })
+      if (r.note) console.warn('[dictation]', r.note)
     },
     postProcess: (text) => {
       const d = settings()
@@ -371,7 +372,10 @@ function onUi(e: UiEvent): void {
     setEscape(e.phase === 'locked')
     if (e.phase === 'error' && e.message) problem = e.message
   }
-  if (e.type === 'result') lastResult = e.text
+  if (e.type === 'result') {
+    lastResult = e.text
+    rebuildTrayMenu() // shows "Copy last dictation"
+  }
 }
 
 function setEscape(on: boolean): void {

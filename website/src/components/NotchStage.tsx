@@ -4,6 +4,7 @@ import { Pause, Play } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Notch } from '@/hovr/src/components/Notch'
 import { useStore } from '@/hovr/src/store/appStore'
+import { VoiceDemo } from './VoiceDemo'
 
 const W = 1080
 const H = 770
@@ -20,11 +21,12 @@ const PHASES: Phase[] = [
   { label: 'Usage', note: 'Hover it: every limit, with the pace marker and reset time.', ms: 5200, apply: () => useStore.setState({ open: true, view: 'usage' }) },
   { label: 'Forecast', note: 'Which limits run out before they reset, and when.', ms: 5200, apply: () => useStore.setState({ open: true, view: 'analytics', analyticsTab: 'forecast' }) },
   { label: 'Spend', note: 'Tokens and estimated cost, per day and per model.', ms: 5200, apply: () => useStore.setState({ open: true, view: 'analytics', analyticsTab: 'spend' }) },
-  { label: 'Timeline', note: 'Every limit window on one calendar.', ms: 5200, apply: () => useStore.setState({ open: true, view: 'analytics', analyticsTab: 'timeline' }) }
+  { label: 'Timeline', note: 'Every limit window on one calendar.', ms: 5200, apply: () => useStore.setState({ open: true, view: 'analytics', analyticsTab: 'timeline' }) },
+  { label: 'Voice', note: 'Hold Ctrl + Space, talk, release. Try it: hold the key below.', ms: 12000, apply: () => useStore.setState({ open: false, view: 'usage' }) }
 ]
 
 /**
- * The real HOVR notch on sample data, inside a mock desktop. It plays through five phases on its own
+ * The real HOVR notch on sample data, inside a mock desktop. It plays through six phases on its own
  * (pill, usage, forecast, spend, timeline); click a phase to jump to it, or hover the pill to use it like the app.
  */
 export function NotchStage() {
@@ -66,7 +68,7 @@ export function NotchStage() {
   const onMove = useCallback(
     (e: React.PointerEvent) => {
       const rect = canvas.current?.querySelector<HTMLElement>('.notch')?.getBoundingClientRect()
-      if (!rect) return
+      if (!rect || PHASES[phase].label === 'Voice') return
       const { open, setOpen } = useStore.getState()
       const padX = 18
       const inside = e.clientX >= rect.left - padX && e.clientX <= rect.right + padX && e.clientY <= rect.bottom + 14
@@ -94,7 +96,7 @@ export function NotchStage() {
         }
       }
     },
-    [auto]
+    [auto, phase]
   )
 
   return (
@@ -107,6 +109,7 @@ export function NotchStage() {
       >
         <div className="hovr-stage absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }} ref={canvas}>
           <Notch />
+          {PHASES[phase].label === 'Voice' && <VoiceDemo onTouch={() => setAuto(false)} />}
         </div>
       </div>
 
@@ -119,7 +122,7 @@ export function NotchStage() {
         >
           {auto ? <Pause size={15} /> : <Play size={15} />}
         </button>
-        <div className="grid min-w-0 flex-1 grid-cols-5 gap-2">
+        <div className="grid min-w-0 flex-1 grid-cols-6 gap-2">
           {PHASES.map((p, i) => {
             const active = i === phase
             return (

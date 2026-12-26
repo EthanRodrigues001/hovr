@@ -106,14 +106,17 @@ function createCpuBackground(): BackgroundDrawer {
       const px = img.data
       px.fill(0)
       const alpha = Math.round((kind === 'ripples' ? 200 : 160) * Math.min(1, intensity))
-      const put = (i: number, j: number): void => {
+      const put = (i: number, j: number, a = alpha): void => {
         const k = (j * w + i) * 4
         px[k] = color[0]
         px[k + 1] = color[1]
         px[k + 2] = color[2]
-        px[k + 3] = alpha
+        px[k + 3] = a
       }
-      if (dither === 'atkinson') {
+      if (dither === 'none') {
+        // no grain: the field itself is the opacity
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(i, j, alpha * Math.max(0, Math.min(1, field[j * w + i])))
+      } else if (dither === 'atkinson') {
         // True error diffusion (Atkinson): spreads 6/8 of each pixel's error to its neighbours.
         for (let j = 0; j < h; j++) {
           for (let i = 0; i < w; i++) {

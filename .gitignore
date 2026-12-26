@@ -31,3 +31,6 @@ skills-lock.json
 
 .claude/skills/
 skills-lock.json
+
+# Manager board: local only.
+.manager/

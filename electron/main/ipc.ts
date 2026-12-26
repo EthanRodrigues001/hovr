@@ -1,3 +1,4 @@
+import { getSetupWindow, openSetupWindow } from './setupWindow'
 /**
  * IPC handler registration.
  *
@@ -5,7 +6,7 @@
  * renderer calls them through the typed preload bridge, so a signature mismatch
  * is a compile-time error rather than a runtime one.
  */
-import { app, ipcMain } from 'electron'
+import { app, ipcMain, shell } from 'electron'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type InvokeMap, type InvokeChannel } from '../../shared/ipc'
@@ -16,6 +17,8 @@ import { checkForUpdatesNow, getUpdateStatus, quitAndInstallUpdate } from './upd
 import { getHistory } from './history/historyService'
 import { readSamples } from './usageSamples'
 import { sendTestAlert } from './alerts'
+import { addAccount, cancelAccount, pendingCommand, removeAccount, updateAccount } from './accounts'
+import { installCli } from './providers/install'
 import { getUsageState, onUsageSettingsChanged, refreshUsage } from './usageService'
 import * as dictation from './dictation/service'
 
@@ -114,6 +117,9 @@ export function registerIpc(): void {
     return next
   })
 
+  handle('setup:open', () => openSetup())
+  handle('setup:minimise', () => getSetupWindow()?.minimize())
+
   handle('window:set-interactive', (value) => {
     setInteractive(value)
   })
@@ -121,6 +127,35 @@ export function registerIpc(): void {
 
   handle('usage:get', () => getUsageState())
   handle('alerts:test', () => sendTestAlert())
+  handle('provider:install', async (id) => {
+    const result = await installCli(id)
+    if (result.ok) await refreshUsage(true)
+    return result
+  })
+  const pushAccounts = (): void => pushState.usage(getUsageState())
+  const settleAccounts = async (): Promise<void> => {
+    pushState.settings(loadSettings())
+    pushAccounts()
+    await refreshUsage()
+  }
+  handle('account:add', async (provider, label, key) => {
+    const result = await addAccount(provider, label, pushAccounts, key)
+    void settleAccounts()
+    return result
+  })
+  handle('account:cancel', () => {
+    cancelAccount()
+    pushAccounts()
+  })
+  handle('account:command', () => pendingCommand())
+  handle('account:update', (id, patch) => {
+    updateAccount(String(id), patch)
+    void settleAccounts()
+  })
+  handle('account:remove', async (id) => {
+    await removeAccount(String(id))
+    void settleAccounts()
+  })
   handle('usage:refresh', async () => {
     await refreshUsage(true)
     return getUsageState()
@@ -137,8 +172,25 @@ export function registerIpc(): void {
   handle('dictation:status', () => dictation.status())
   handle('dictation:devices', () => dictation.listDevices())
   handle('dictation:warm', () => dictation.warm())
+  // fixed URI, no renderer input: nothing else can be opened through this
+  handle('dictation:open-mic-settings', () => shell.openExternal('ms-settings:privacy-microphone'))
 
   handle('displays:list', () => {
     return getDisplayListOptions()
+  })
+}
+
+/** Opens the setup window. Closing it early puts the voice typing switch back, so "Not now" changes nothing. */
+export function openSetup(): void {
+  const before = loadSettings().dictation
+  if (getSetupWindow()) return openSetupWindow(() => {})
+  // setupDone is cleared while the window is open, so "finished" and "closed early" can be told apart on a re-run too.
+  pushState.settings(saveSettings({ dictation: { ...before, setupSeen: true, setupDone: false } }))
+  openSetupWindow(() => {
+    const d = loadSettings().dictation
+    if (d.setupDone) return
+    pushState.settings(saveSettings({ dictation: { ...d, enabled: before.enabled, setupDone: before.setupDone } }))
+    void dictation.applySettings()
+    rebuildTrayMenu()
   })
 }

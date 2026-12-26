@@ -58,3 +58,25 @@ describe('parseClaudeUsageText', () => {
     expect(parseClaudeUsageText('', AT).unavailable).toBeTruthy()
   })
 })
+
+describe('newer /usage lines', () => {
+  it('reads the reset after the elapsed-time segment', () => {
+    const out = parseClaudeUsageText(
+      'Current session: 16% used · 2h 43m of 5h · resets Nov 26, 3am (Asia/Kolkata)\n' +
+        'Current week (all models): 19% used · day 3 of 7 · resets Dec 2, 3:30pm (Asia/Kolkata)',
+      AT
+    )
+    expect(out.windows.map((w) => [w.id, w.usedPercent])).toEqual([
+      ['five_hour', 16],
+      ['seven_day', 19]
+    ])
+    expect(out.windows[0].resetsAt).toBe('2026-11-25T21:30:00.000Z')
+    expect(out.windows[1].resetsAt).toBeDefined()
+  })
+
+  it('keeps the percentage when there is no reset at all', () => {
+    const out = parseClaudeUsageText('Current session: 0% used · 0h of 5h', AT)
+    expect(out.windows[0]).toMatchObject({ usedPercent: 0 })
+    expect(out.windows[0].resetsAt).toBeUndefined()
+  })
+})

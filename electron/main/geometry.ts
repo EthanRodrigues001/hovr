@@ -113,3 +113,28 @@ function findNearestDisplay(displays: DisplayInfo[], point: { x: number; y: numb
   }
   return nearest
 }
+
+export interface DisplayChoice {
+  savedId?: number
+  savedWorkArea?: { x: number; y: number; width: number; height: number }
+  savedScaleFactor?: number
+}
+
+/**
+ * What to do with the persisted display choice after placing the notch on `resolved`.
+ * A fallback to another screen (the chosen monitor is asleep or undocked) is temporary:
+ * the saved choice is kept so the notch returns when the monitor does.
+ */
+export function planDisplayChoice(
+  displays: DisplayInfo[],
+  saved: DisplayChoice,
+  resolved: DisplayInfo
+): { persist?: { stickDisplayId: number; stickDisplayWorkArea: DisplayInfo['workArea']; stickDisplayScaleFactor?: number }; fellBack: boolean } {
+  if (saved.savedId === undefined) return { fellBack: false }
+  const idWasStale = !displays.some((d) => d.id === saved.savedId)
+  const recoveredViaBounds = saved.savedWorkArea !== undefined && !resolved.isPrimary
+  const fingerprint = { stickDisplayId: resolved.id, stickDisplayWorkArea: resolved.workArea, stickDisplayScaleFactor: resolved.scaleFactor }
+  if (idWasStale) return recoveredViaBounds ? { persist: fingerprint, fellBack: false } : { fellBack: true }
+  if (saved.savedWorkArea === undefined || saved.savedScaleFactor === undefined) return { persist: fingerprint, fellBack: false }
+  return { fellBack: false }
+}

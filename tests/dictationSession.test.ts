@@ -161,6 +161,39 @@ describe('DictationSession: happy path', () => {
     expect(s.capture.stopped).toContain(1)
   })
 
+  it('keeps recording while the last word is still being said, then stops', async () => {
+    const s = setup({ tailMs: 200 })
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(0)
+    const id = s.session.controller.session
+    s.session.onChunk(id, chunk(0.1))
+    await vi.advanceTimersByTimeAsync(60)
+    s.session.release()
+    await vi.advanceTimersByTimeAsync(60) // grace over, tail running
+    for (let i = 0; i < 2; i++) {
+      s.session.onChunk(id, chunk(0.1)) // still talking through the 200 ms tail
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    expect(s.capture.stopped).toEqual([]) // the tail ended on speech, so it waits one more chunk
+    s.session.onChunk(id, chunk(0.001)) // quiet: that was the end
+    await vi.advanceTimersByTimeAsync(150)
+    expect(s.capture.stopped).toContain(1)
+  })
+
+  it('never keeps recording more than 400 ms past the tail', async () => {
+    const s = setup({ tailMs: 200 })
+    s.session.press()
+    await vi.advanceTimersByTimeAsync(0)
+    const id = s.session.controller.session
+    s.session.release()
+    await vi.advanceTimersByTimeAsync(60)
+    for (let t = 0; t < 1000; t += 100) {
+      s.session.onChunk(id, chunk(0.1)) // never goes quiet
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    expect(s.capture.stopped).toContain(1)
+  })
+
   it('emits a level for every chunk', async () => {
     const s = setup()
     s.session.press()
@@ -189,6 +222,23 @@ describe('DictationSession: no streaming model', () => {
     s.session.release()
     await vi.advanceTimersByTimeAsync(2000)
     expect(s.pasted).toEqual(['first part second part'])
+  })
+})
+
+describe('DictationSession: a stream that drops a phrase', () => {
+  it('uses the whole-clip text when the stream is thin for the speech heard', async () => {
+    const s = setup()
+    s.engine.finalText = 'only'
+    s.engine.batchTexts = ['the full sentence that was said out loud today']
+    await dictate(s, 2000)
+    expect(s.pasted).toEqual(['the full sentence that was said out loud today'])
+  })
+  it('keeps the stream text when it is fuller, and does not read the clip twice for a good stream', async () => {
+    const s = setup()
+    s.engine.finalText = 'a normal sentence with plenty of words in it for two seconds of speech'
+    await dictate(s, 2000)
+    expect(s.pasted).toEqual([s.engine.finalText])
+    expect(s.engine.calls.some((c) => c.startsWith('transcribe'))).toBe(false)
   })
 })
 

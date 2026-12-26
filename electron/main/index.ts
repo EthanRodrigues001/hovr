@@ -14,12 +14,14 @@ import { join } from 'node:path'
 import { runtime } from './config'
 import { createWindow, getMainWindow, setVisible, startCursorPoll, stopCursorPoll, stopHeartbeat } from './window'
 import { createTray } from './tray'
-import { registerIpc } from './ipc'
+import { openSetup, registerIpc } from './ipc'
+import { getSetupWindow } from './setupWindow'
 import { loadSettings, pushState } from './state'
 import { initAutoUpdater } from './updater'
 import { startFullscreenMonitor, stopFullscreenMonitor, triggerFullscreenCheck } from './fullscreen'
 import { prewarmHistory } from './history/historyService'
 import { startUsageService, stopUsageService } from './usageService'
+import { startAgentWatch } from './agents'
 import * as dictation from './dictation/service'
 import { loadSettings as readStoredSettings, settingsLoadProblem } from '../store/settings'
 
@@ -54,7 +56,8 @@ if (!gotLock) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    // A second copy just reveals the existing notch.
+    // A second copy just reveals the existing notch (a paused HOVR stays hidden).
+    if (runtime.paused) return
     setVisible(true)
     pushState.togglePanel(true)
   })
@@ -155,8 +158,8 @@ app.whenReady().then(() => {
   const micAllowed = (wc: Electron.WebContents | null, permission: string, mediaTypes?: string[]): boolean =>
     permission === 'media' &&
     wc !== null &&
-    wc === (getMainWindow()?.webContents ?? null) &&
-    readStoredSettings().dictation.enabled &&
+    // the setup window checks microphones before voice typing is switched on
+    (wc === getSetupWindow()?.webContents || (wc === getMainWindow()?.webContents && readStoredSettings().dictation.enabled)) &&
     (mediaTypes === undefined || mediaTypes.every((t) => t === 'audio'))
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) =>
     cb(micAllowed(wc, perm, (details as { mediaTypes?: string[] }).mediaTypes))
@@ -172,6 +175,7 @@ app.whenReady().then(() => {
   createTray()
   registerIpc()
   startUsageService()
+  startAgentWatch()
   prewarmHistory()
   void dictation.applySettings()
   if (!app.isPackaged && process.env.HOVR_DICTATION_SELFTEST) void import('./dictation/selftest').then((m) => m.runSelfTest())
@@ -197,6 +201,11 @@ app.whenReady().then(() => {
   }
   pushState.settings(settings)
   initAutoUpdater()
+
+  // First run: offer voice typing once.
+  const { setupDone, setupSeen } = settings.dictation
+  // HOVR_SETUP=1 opens it on a dev run even after it was finished.
+  if ((!setupDone && !setupSeen) || (!app.isPackaged && process.env.HOVR_SETUP)) openSetup()
 })
 
 app.on('window-all-closed', () => {

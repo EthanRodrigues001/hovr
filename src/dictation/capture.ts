@@ -9,7 +9,7 @@
  * 450 ms rolling pre-roll is kept in memory only, and is sent first when the next dictation starts.
  * Nothing is stored; after WARM_MS the microphone is released and the Windows mic indicator goes off.
  */
-import { PrerollBuffer, SAMPLE_RATE } from '../../shared/dictation/audio'
+import { PrerollBuffer, SAMPLE_RATE, isMissingMic } from '../../shared/dictation/audio'
 
 export const WARM_MS = 20_000
 const PREROLL_SAMPLES = Math.round(0.45 * SAMPLE_RATE)
@@ -44,7 +44,8 @@ export class Capture {
     this.session = session
     this.clearWarm()
     try {
-      const o = await this.ensureOpen(deviceId)
+      // A saved microphone that is gone falls back to the system default rather than failing the dictation.
+      const o = await this.ensureOpen(deviceId).catch((e) => (deviceId && isMissingMic(e) ? this.ensureOpen('') : Promise.reject(e)))
       if (this.session !== session) return
       // Pre-roll first (what was said just before the key went down), then live audio.
       for (const c of this.preroll.drain()) this.sink.chunk(session, c)

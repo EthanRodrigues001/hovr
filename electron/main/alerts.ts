@@ -2,6 +2,7 @@
  * Desktop alerts for limits. Each kind of alert fires at most once per limit window:
  *  - "low": 10% left or less
  *  - "may run out": at the current pace the window empties before it resets
+ *  - "back": a nearly empty window has reset (shown by the notch itself, not as a toast)
  *
  * A window is identified by provider + id, NOT by its reset time, because providers
  * report that time with a few seconds of jitter between reads. A new window is only
@@ -12,13 +13,13 @@ import { Notification } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { forecastOf } from '../../shared/forecast'
-import { isNewWindow } from '../../shared/alertLogic'
-import type { UsageState } from '../../shared/usage'
+import { isBack, isNewWindow, LOW_AT } from '../../shared/alertLogic'
+import type { ProviderId, UsageState } from '../../shared/usage'
 import { remainingPercent } from '../../shared/usageMath'
 import { PATHS } from '../store/paths'
 import { loadSettings } from '../store/settings'
+import { pushState } from './state'
 
-const LOW_AT = 10
 /** Needs this much of the window elapsed before a pace-based warning is trusted. */
 const MIN_ELAPSED = 0.1
 
@@ -62,6 +63,9 @@ function saveState(): void {
 export function sendTestAlert(): boolean {
   const ok = Notification.isSupported()
   if (ok) notify('HOVR', 'Alerts are working. You will be told when a limit is nearly used up.')
+  // Also queue the "it's back" moment: the notch plays it once Settings is closed.
+  loadState()
+  pushState.limitBack({ provider: ([...cycles.keys()][0]?.split(':')[0] ?? 'claude') as ProviderId, from: 8, remaining: 100 })
   return ok
 }
 
@@ -87,6 +91,7 @@ export function checkAlerts(state: UsageState, now = Date.now()): void {
       const runsOut = f !== null && f.runOutAt !== null && f.elapsed >= MIN_ELAPSED && f.runOutAt > now
 
       let cycle = cycles.get(key)
+      if (enabled && cycle && isBack(cycle, w)) pushState.limitBack({ provider: provider as ProviderId, from: 100 - cycle.used, remaining })
       if (!cycle || isNewWindow(cycle, w)) {
         // First sight (or a fresh window): whatever is already true counts as announced
         // during the baseline pass, and as new news afterwards.

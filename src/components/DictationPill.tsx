@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Background, DictationSettings, PillLayout } from '../../shared/dictation/settings'
+import { truncateAtWord } from '../dictation/errorText'
 import { createBackground } from '../dictation/ui/background'
 import { bus, stepLevel } from '../dictation/ui/levelBus'
 import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
@@ -12,6 +13,8 @@ import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
 export interface PillWord {
   text: string
   final: boolean
+  /** My words page: marks the misheard word and its replacement. */
+  tone?: 'bad' | 'good'
 }
 
 export type PillIcon = 'spinner' | 'check' | 'quiet' | 'micoff' | 'x' | 'alert'
@@ -37,6 +40,8 @@ interface Props {
 }
 
 export const PILL_H = 34
+/** Longest status title shown whole; longer engine errors are cut at a word with an ellipsis (full text in the tooltip). */
+const TITLE_MAX = 48
 
 const GLYPHS = '▒░▓#%@&*+=?/<>'.split('')
 
@@ -178,7 +183,7 @@ export function DictationPill({ words, status, layout, background, look, reduceM
         <div className="dpill-text">
           <span className="dpill-run">
             {words.map((w, i) => (
-              <span key={i} className={`dw ${w.final ? 'dw-final' : 'dw-tent'}`}>
+              <span key={i} className={`dw ${w.final ? 'dw-final' : 'dw-tent'} ${w.tone ? `dw-${w.tone}` : ''}`}>
                 {w.text}{' '}
               </span>
             ))}
@@ -188,8 +193,10 @@ export function DictationPill({ words, status, layout, background, look, reduceM
         status && (
           <>
             {status.icon && <Icon kind={status.icon} />}
-            <span className={`dt ${status.shake && !reduceMotion ? 'shake' : ''}`}>{status.scramble ? <Scramble text={status.title} still={reduceMotion} /> : status.title}</span>
-            {status.detail && <span className="dd">{status.detail}</span>}
+            <span className={`dt ${status.shake && !reduceMotion ? 'shake' : ''}`} title={status.title.length > TITLE_MAX ? status.title : undefined}>
+              {status.scramble ? <Scramble text={status.title} still={reduceMotion} /> : truncateAtWord(status.title, TITLE_MAX)}
+            </span>
+            {status.detail && <span className="dd">{truncateAtWord(status.detail, 40)}</span>}
           </>
         )
       )}

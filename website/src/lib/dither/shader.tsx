@@ -486,7 +486,7 @@ const useContextSlot = (ref: RefObject<Element | null>): boolean => {
           releaseContext(slot);
         }
       },
-      { rootMargin: "200px" }
+      { rootMargin: "900px" }
     );
     // Coming on screen can take a context from one that is only nearby, and
     // leaving the screen hands it to an on-screen shader that is waiting.

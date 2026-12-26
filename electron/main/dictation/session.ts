@@ -9,7 +9,7 @@
  * and then flushed in order. After a stop request the microphone keeps running for `tailMs` so the last
  * word is not cut, then capture is stopped and the stream finalized.
  */
-import { SAMPLE_RATE, concat, isDigitalSilence, level, splitForBatch } from '../../../shared/dictation/audio'
+import { SAMPLE_RATE, SPEECH_RMS, concat, isDigitalSilence, level, looksIncomplete, rms, splitForBatch } from '../../../shared/dictation/audio'
 import {
   DEFAULT_CONFIG,
   initialState,
@@ -65,6 +65,9 @@ const FIRST_AUDIO_MS = 6000
 const AUDIO_GAP_MS = 4000
 /** Longest the engine may take to turn the audio into text (a cold GPU start alone can take ~25 s). */
 const TRANSCRIBE_TIMEOUT_MS = 90_000
+/** Still talking when the release tail ends: keep recording in steps of one chunk, at most this much longer. */
+const TAIL_STEP_MS = 100
+const TAIL_EXTRA_MAX_MS = 400
 
 interface Current {
   id: number
@@ -81,6 +84,8 @@ interface Current {
   failed: boolean
   lastChunkAt: number
   watchdog: unknown
+  /** How much longer the release tail may still grow. */
+  tailExtra: number
 }
 
 export class DictationSession {
@@ -202,7 +207,8 @@ export class DictationSession {
       captureStopped: null,
       failed: false,
       lastChunkAt: 0,
-      watchdog: null
+      watchdog: null,
+      tailExtra: TAIL_EXTRA_MAX_MS
     }
     this.cur = c
     this.watch(c, FIRST_AUDIO_MS)
@@ -279,7 +285,19 @@ export class DictationSession {
     const c = this.cur
     if (!c || c.id !== id) return
     const tail = Math.max(0, this.d.settings().tailMs)
-    c.stopTimer = this.d.setTimer(() => void this.finish(c), tail)
+    c.stopTimer = this.d.setTimer(() => this.tailEnd(c, tail > 0), tail)
+  }
+
+  /** The tail is over. If the last chunk is still speech, the last word is not finished: wait one more chunk. */
+  private tailEnd(c: Current, mayGrow: boolean): void {
+    const last = c.chunks[c.chunks.length - 1]
+    const live = this.d.now() - c.lastChunkAt <= TAIL_STEP_MS * 1.5
+    if (mayGrow && c.tailExtra > 0 && live && last && rms(last) > SPEECH_RMS) {
+      c.tailExtra -= TAIL_STEP_MS
+      c.stopTimer = this.d.setTimer(() => this.tailEnd(c, true), TAIL_STEP_MS)
+      return
+    }
+    void this.finish(c)
   }
 
   // ---- finishing -------------------------------------------------------------------------------
@@ -323,13 +341,21 @@ export class DictationSession {
       if (c.streaming) {
         for (const h of c.held.splice(0)) this.d.engine.feed(c.id, h)
         text = await this.d.engine.endStream(c.id)
+        // A stream can drop a phrase. When the text is thin for the speech heard, read the whole clip too and keep the fuller one.
+        if (looksIncomplete(c.chunks, text)) {
+          const whole = await this.transcribeWhole(c)
+          if (whole.split(/\s+/).filter(Boolean).length > text.split(/\s+/).filter(Boolean).length) text = whole
+        }
       } else {
-        const all = concat(c.chunks)
-        const parts = []
-        for (const piece of splitForBatch(all, 30)) parts.push((await this.d.engine.transcribe(piece)).trim())
-        text = parts.filter(Boolean).join(' ')
+        text = await this.transcribeWhole(c)
       }
       await this.deliver(c, text)
+  }
+
+  private async transcribeWhole(c: Current): Promise<string> {
+    const parts = []
+    for (const piece of splitForBatch(concat(c.chunks), 30)) parts.push((await this.d.engine.transcribe(piece)).trim())
+    return parts.filter(Boolean).join(' ')
   }
 
   private async deliver(c: Current, raw: string): Promise<void> {

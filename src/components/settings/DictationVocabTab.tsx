@@ -1,18 +1,74 @@
 /**
- * Settings > Dictation > Vocabulary: words to spell your way. Each line is stored as "term" or
- * "term | sounds like, sounds like" (see parseVocabularyEntry), so a long list scrolls instead of growing the page.
+ * My words page: words to spell your way. Each line is stored as "term" or
+ * "term | sounds like, sounds like" (see parseVocabularyEntry). The pill on top shows what an entry does.
  */
-import { ClipboardPaste, Plus, Search, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Search, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { parseVocabularyEntry } from '../../../shared/dictation/postprocess'
 import { MAX_VOCABULARY, MAX_VOCABULARY_ENTRY } from '../../../shared/dictation/settings'
+import { useStore } from '../../store/appStore'
+import { DictationPill, type PillWord } from '../DictationPill'
+import { useFakeVoice } from './AppearanceTab'
 import { useDictationSettings } from './dictationHooks'
-import { Card, Page } from './kit'
+import '../../styles/settingsWords.css'
 
 const lineOf = (term: string, sounds: string): string => {
   const t = term.replace(/\s+/g, ' ').trim()
   const s = sounds.split(',').map((x) => x.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join(', ')
   return s ? `${t} | ${s}` : t
+}
+
+const SENTENCES: ReadonlyArray<readonly [string, string]> = [
+  ['push it to', 'tonight'],
+  ['open', 'for me'],
+  ['ask about', 'tomorrow'],
+  ['we moved to', 'today']
+]
+const STEP_MS = 130
+const LOOP_MS = 4200
+
+/** You talk, the misheard word turns orange, then it is written your way. Cycles through the user's own words. */
+function Demo({ pairs }: { pairs: ReadonlyArray<readonly [string, string]> }) {
+  const { d } = useDictationSettings()
+  const reduceMotion = useStore((s) => s.settings.reduceMotion)
+  const [ms, setMs] = useState(0)
+  useFakeVoice()
+  useEffect(() => {
+    if (reduceMotion) return
+    const id = window.setInterval(() => setMs((t) => t + STEP_MS), STEP_MS)
+    return () => window.clearInterval(id)
+  }, [reduceMotion])
+
+  const now = reduceMotion ? 3000 : ms
+  const n = Math.floor(now / LOOP_MS)
+  const t = now % LOOP_MS
+  const [heard, term] = pairs[n % pairs.length]
+  const [before, after] = SENTENCES[n % SENTENCES.length]
+  const phase = t < 1500 ? 0 : t < 2300 ? 1 : 2
+  const all: PillWord[] = [
+    ...before.split(' ').map((text) => ({ text, final: true })),
+    { text: phase === 2 ? term : heard, final: true, tone: phase === 1 ? ('bad' as const) : phase === 2 ? ('good' as const) : undefined },
+    ...after.split(' ').map((text) => ({ text, final: true }))
+  ]
+  const count = Math.min(all.length, Math.floor(t / 260) + 1)
+  const words = all.slice(0, count).map((w, i) => ({ ...w, final: phase > 0 || i < count - 2 }))
+
+  return (
+    <section className="mw-demo" aria-hidden>
+      <div className="mw-stage">
+        <DictationPill words={words} layout={d.pillLayout} background={d.pillBackground} look={d} reduceMotion={reduceMotion} />
+        <span className="mw-cap">
+          {phase === 0 ? 'You talk' : phase === 1 ? (
+            <>
+              It heard <b>{heard}</b>, one of your words
+            </>
+          ) : (
+            'Written your way'
+          )}
+        </span>
+      </div>
+    </section>
+  )
 }
 
 export function DictationVocabTab() {
@@ -30,6 +86,7 @@ export function DictationVocabTab() {
   const needle = q.trim().toLowerCase()
   const shown = needle ? entries.filter((e) => e.line.toLowerCase().includes(needle)) : entries
   const full = d.vocabulary.length >= MAX_VOCABULARY
+  const heardPairs = entries.filter((e) => e.aliases.length).map((e) => [e.aliases[0], e.term] as const)
 
   /** Add lines; a line whose term already exists replaces the old one. */
   const addLines = (lines: string[]): void => {
@@ -43,8 +100,9 @@ export function DictationVocabTab() {
     }
     set({ vocabulary: next })
   }
-  const add = (): void => {
-    if (!term.trim()) return
+  const add = (e: FormEvent): void => {
+    e.preventDefault()
+    if (!term.trim() || full) return
     addLines([lineOf(term, sounds)])
     setTerm('')
     setSounds('')
@@ -54,57 +112,88 @@ export function DictationVocabTab() {
     setPaste('')
     setPasting(false)
   }
-  const onKey = (e: React.KeyboardEvent): void => {
-    if (e.key === 'Enter') add()
-  }
+  const typed = term.trim()
+  const typedHeard = sounds.split(',')[0].trim()
 
   return (
-    <Page title="Vocabulary" count={d.vocabulary.length} sub="Names and terms to spell your way. Add what it hears as “sounds like” if it keeps getting one wrong." right={<span>saved on this PC</span>}>
-      <Card>
-        <div className="k-addrow">
-          <input className="k-input" name="term" autoComplete="off" spellCheck={false} placeholder="Term, for example hovr…" value={term} maxLength={60} onChange={(e) => setTerm(e.target.value)} onKeyDown={onKey} aria-label="Term" />
-          <input className="k-input" name="sounds-like" autoComplete="off" spellCheck={false} placeholder="Sounds like (optional)…" value={sounds} maxLength={90} onChange={(e) => setSounds(e.target.value)} onKeyDown={onKey} aria-label="Sounds like" />
-          <button className="btn btn-primary" onClick={add} disabled={!term.trim() || full}>
-            <Plus size={13} />
-            Add
-          </button>
-        </div>
-        <div className="k-addrow">
-          <label className="k-search">
-            <Search size={13} />
-            <input className="k-input" type="search" name="vocab-search" autoComplete="off" spellCheck={false} placeholder={`Search ${d.vocabulary.length} terms…`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search terms" />
-          </label>
-          <button className="btn btn-ghost" onClick={() => setPasting((p) => !p)} aria-expanded={pasting}>
-            <ClipboardPaste size={13} />
-            Paste list…
-          </button>
-        </div>
-        {pasting && (
-          <div className="k-addrow" style={{ flexDirection: 'column' }}>
-            <textarea className="ds-text" rows={5} name="vocab-paste" autoComplete="off" spellCheck={false} placeholder={'One per line. Add what it hears after a bar:\nKubernetes | cooper nettys\nhovr'} value={paste} onChange={(e) => setPaste(e.target.value)} />
-            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-              <button className="btn btn-ghost" onClick={() => setPasting(false)}>
-                Cancel
-              </button>
-              <button className="btn btn-primary" onClick={addPasted} disabled={!paste.trim()}>
-                Add all
-              </button>
-            </div>
+    <div className="mw">
+      <h2 className="mw-sr">My words</h2>
+      <Demo pairs={heardPairs.length ? heardPairs : [['hover', 'hovr']]} />
+      <div className="mw-top">
+        <label className="mw-search">
+          <Search size={13} />
+          <input type="search" name="vocab-search" autoComplete="off" spellCheck={false} placeholder="Search words" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search words" />
+        </label>
+        <button className="mw-btn" onClick={() => setPasting((p) => !p)} aria-expanded={pasting}>
+          Paste a list
+        </button>
+      </div>
+
+      {pasting ? (
+        <section className="mw-box mw-paste">
+          <p>
+            One per line. To add what it hears, put it after a bar: <b>hovr | hover</b>
+          </p>
+          <textarea name="vocab-paste" autoComplete="off" spellCheck={false} placeholder="Kubernetes | cooper nettys" value={paste} onChange={(e) => setPaste(e.target.value)} aria-label="Words to add" autoFocus />
+          <div>
+            <button className="mw-btn" onClick={() => setPasting(false)}>
+              Cancel
+            </button>
+            <button className="mw-btn" onClick={addPasted} disabled={!paste.trim()}>
+              Add all
+            </button>
           </div>
-        )}
-        <div className="k-scroll">
-          {shown.map((e) => (
-            <div key={e.i} className="k-vr">
-              <b title={e.term}>{e.term}</b>
-              <span title={e.aliases.join(', ')}>{e.aliases.length ? e.aliases.join(', ') : '—'}</span>
-              <button className="k-iconbtn" aria-label={`Remove ${e.term}`} onClick={() => set({ vocabulary: d.vocabulary.filter((_, i) => i !== e.i) })}>
-                <X size={13} />
-              </button>
-            </div>
-          ))}
-          {shown.length === 0 && <div className="k-empty">{d.vocabulary.length === 0 ? 'Nothing here yet. Add a name it gets wrong.' : 'No terms match.'}</div>}
-        </div>
-      </Card>
-    </Page>
+        </section>
+      ) : (
+        <section className="mw-box">
+          <div className="mw-grid mw-head" aria-hidden>
+            <span>
+              When it hears <i>optional</i>
+            </span>
+            <span />
+            <span>It writes</span>
+          </div>
+          <form className="mw-grid mw-add" onSubmit={add}>
+            <input name="sounds-like" autoComplete="off" spellCheck={false} placeholder="hover" value={sounds} maxLength={90} onChange={(e) => setSounds(e.target.value)} aria-label="When it hears (optional)" />
+            <span className="mw-arrow">→</span>
+            <input className="mw-word" name="term" autoComplete="off" spellCheck={false} placeholder="hovr" value={term} maxLength={60} onChange={(e) => setTerm(e.target.value)} aria-label="It writes" />
+            <button className="mw-go" disabled={!typed || full}>
+              Add
+            </button>
+          </form>
+          <ul className="mw-rows">
+            {shown.map((e) => (
+              <li key={e.i} className="mw-grid">
+                <span className="mw-heard">{e.aliases.length ? e.aliases.map((a) => <span key={a}>{a}</span>) : <em>anything close</em>}</span>
+                <span className="mw-arrow">→</span>
+                <b title={e.term}>{e.term}</b>
+                <button className="mw-del" aria-label={`Remove ${e.term}`} onClick={() => set({ vocabulary: d.vocabulary.filter((_, i) => i !== e.i) })}>
+                  <Trash2 size={14} />
+                </button>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="mw-none">{d.vocabulary.length === 0 ? 'No words yet. Start with your name, or one it keeps getting wrong.' : 'No words match.'}</li>}
+          </ul>
+        </section>
+      )}
+
+      {!pasting && (
+        <p className="mw-foot">
+          {full ? (
+            `The list is full (${MAX_VOCABULARY} words). Remove one to add another.`
+          ) : !typed ? (
+            'Type the right spelling on the right. What it hears is optional.'
+          ) : typedHeard ? (
+            <>
+              When it hears <b>{typedHeard}</b>, it writes <b>{typed}</b>. Press Enter to add.
+            </>
+          ) : (
+            <>
+              Words that sound close are written as <b>{typed}</b>. Press Enter to add.
+            </>
+          )}
+        </p>
+      )}
+    </div>
   )
 }

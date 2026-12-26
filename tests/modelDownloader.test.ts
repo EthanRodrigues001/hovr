@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -185,5 +185,12 @@ describe('downloadModelFile', () => {
       kind: 'disk-space'
     })
     expect(hits).toBe(0)
+  })
+
+  it('fails with a write error (no hang, no retry) when the partial file cannot be written', async () => {
+    const dir = tmp()
+    mkdirSync(partialPath(dir, 'm.gguf')) // a directory where the file should be: the write stream errors
+    await expect(downloadModelFile(spec(), { dir, ...fast })).rejects.toMatchObject({ kind: 'write' })
+    expect(hits).toBe(1)
   })
 })

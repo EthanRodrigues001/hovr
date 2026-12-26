@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseClaudeUsage } from '../electron/main/providers/claudeParse'
-import { parseCodexUsage } from '../electron/main/providers/codexParse'
+import { parseClaudeUsageText } from '../electron/main/providers/claudeCli'
+import { parseCodexRateLimits } from '../electron/main/providers/codexParse'
 import { parseCursorUsage } from '../electron/main/providers/cursorParse'
 import { parseGrokUsage } from '../electron/main/providers/grokParse'
 import { parseOpenCodeGoUsage } from '../electron/main/providers/opencodeParse'
-import { parseQuotaSummary, parseAvailableModels } from '../electron/main/providers/antigravityParse'
+import { parseAgyUsage } from '../electron/main/providers/antigravityParse'
 import { parseClaudeLine, parseCodexLine, initialCodexState } from '../electron/main/history/parse'
 import { parseCursorEvents } from '../electron/main/history/cursorEvents'
 import { readFields, recordsFromRows } from '../electron/main/history/antigravityParse'
@@ -26,7 +26,10 @@ const checkLimits = (l: { windows?: { usedPercent: number }[] }): void => {
 }
 
 describe('fuzz: usage response parsers never throw and never emit non-finite percents', () => {
-  const parsers = { claude: parseClaudeUsage, codex: parseCodexUsage, cursor: parseCursorUsage, grok: parseGrokUsage, opencode: parseOpenCodeGoUsage }
+  const parsers = {
+    claude: (v: unknown, at: string) => parseClaudeUsageText(String(JSON.stringify(v)), at),
+    codex: (v: unknown, at: string) => parseCodexRateLimits(v, v, at),
+    cursor: parseCursorUsage, grok: parseGrokUsage, opencode: parseOpenCodeGoUsage }
   for (const [name, fn] of Object.entries(parsers)) {
     it(name, () => {
       for (let i = 0; i < N; i++) checkLimits(fn(junk(), '2026-01-01T00:00:00Z') as never)
@@ -34,7 +37,7 @@ describe('fuzz: usage response parsers never throw and never emit non-finite per
   }
   it('antigravity', () => {
     for (let i = 0; i < N; i++) {
-      for (const w of [...parseQuotaSummary(junk()), ...parseAvailableModels(junk())]) expect(Number.isFinite(w.usedPercent)).toBe(true)
+      for (const w of parseAgyUsage(junk())) expect(Number.isFinite(w.usedPercent)).toBe(true)
     }
   })
 })

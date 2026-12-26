@@ -15,7 +15,7 @@ const ITEMS = [
   },
   {
     title: 'Finds your tools by itself',
-    text: 'It reads the sign-in files your tools already keep. No account, key or config to enter, and those files are never changed.'
+    text: 'It uses the sign-ins your tools already have. No account, key or config to enter, and HOVR never changes them.'
   },
   {
     title: 'A pill that stays out of the way',

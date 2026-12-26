@@ -75,6 +75,20 @@ export function ToolGrid() {
   )
 }
 
+/** Compact row of tool marks for the hero. */
+export function ToolLogos() {
+  return (
+    <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-white/55">
+      {ALL.filter((id) => LOGOS[id]).slice(0, 6).map((id) => (
+        <li key={id} className="inline-flex items-center gap-1.5">
+          <ProviderLogo id={id} size={16} />
+          {PROVIDER_META[id].short}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** A Windows-style notification, as HOVR sends when a limit is about to run out. */
 export function NotificationMock() {
   return (

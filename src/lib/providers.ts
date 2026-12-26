@@ -33,13 +33,22 @@ export function remainingTone(remaining: number): 'ok' | 'low' | 'critical' {
   return 'ok'
 }
 
+/** The terminal command that signs each tool in. OpenCode has none. */
+export const SIGN_IN_COMMAND: Partial<Record<ProviderId, string>> = {
+  claude: 'claude',
+  codex: 'codex login',
+  cursor: 'cursor-agent login',
+  antigravity: 'agy',
+  grok: 'grok'
+}
+
 /** What each driver reads and where it talks, shown in Settings so nothing is hidden. */
 export const PROVIDER_SOURCE: Record<ProviderId, string> = {
-  claude: 'Reads the login in ~/.claude/.credentials.json and asks api.anthropic.com for your limits.',
-  codex: 'Reads the login in ~/.codex/auth.json and asks chatgpt.com for your limits.',
+  claude: 'Asks Claude Code itself (`claude -p /usage`). HOVR never sends your sign-in anywhere.',
+  codex: 'Asks Codex itself (`codex app-server`). HOVR never sends your sign-in anywhere.',
   cursor: 'Uses the Cursor CLI or IDE login and asks api2.cursor.sh for your plan usage.',
-  antigravity: 'Reuses an existing Antigravity Google login (T3 Code or Gemini CLI) and asks Google Cloud Code for quotas.',
-  grok: 'Reads the login in ~/.grok/auth.json and asks cli-chat-proxy.grok.com for your credits.',
+  antigravity: 'Asks the Antigravity CLI (`agy usage`). HOVR never reads your Google sign-in.',
+  grok: 'Asks the Grok CLI (`grok usage`). HOVR never sends your sign-in anywhere.',
   opencode: 'Uses the OpenCode Go key in auth.json and asks opencode.ai for Go plan usage.',
   muse: 'Detected on this PC only. Muse reports limits during live turns, so there is nothing to read.',
   pi: 'Detected on this PC only. Pi has no usage-limit source.',

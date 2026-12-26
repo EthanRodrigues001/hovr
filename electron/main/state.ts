@@ -13,14 +13,14 @@ import { loadSettings, saveSettings } from '../store/settings'
 import type { Settings } from '../../shared/types'
 import type { UsageState } from '../../shared/usage'
 import { getMainWindow } from './window'
+import { getSetupWindow } from './setupWindow'
 import { runtime } from './config'
 
 /** Send to the renderer if there is a live window to send to. */
 function send(channel: string, ...args: unknown[]): void {
   if (runtime.quitting) return
-  const win = getMainWindow()
-  if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) {
-    win.webContents.send(channel, ...args)
+  for (const win of [getMainWindow(), getSetupWindow()]) {
+    if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, ...args)
   }
 }
 
@@ -30,6 +30,12 @@ export const pushState = {
   },
   usage(state: UsageState): void {
     send('usage:update', state)
+  },
+  limitBack(back: import('../../shared/usage').LimitBack): void {
+    send('ui:limit-back', back)
+  },
+  agentPop(event: import('../../shared/agentState').AgentEvent): void {
+    send('ui:agent-pop', event)
   },
   togglePanel(open?: boolean): void {
     send('window:toggle', open)

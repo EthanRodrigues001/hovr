@@ -38,6 +38,8 @@ export interface UsageLimits {
   account?: string
   /** Plan / tier label, e.g. "Pro", "Free". */
   plan?: string
+  /** Saved limit resets the account holds. Shown only; hovr never redeems one. */
+  resets?: number
   unavailable?: { reason: UsageUnavailableReason; message?: string }
 }
 
@@ -93,4 +95,13 @@ export interface UsageState {
 export interface UsageSample {
   t: number
   used: number
+}
+
+/** A limit that was nearly empty has reset. */
+export interface LimitBack {
+  provider: ProviderId
+  /** 0-100 that was left before the reset. */
+  from: number
+  /** 0-100 left in the new window. */
+  remaining: number
 }

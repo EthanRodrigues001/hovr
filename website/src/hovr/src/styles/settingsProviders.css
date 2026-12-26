@@ -1,0 +1,32 @@
+/* Providers page (components/settings/ProvidersTab.tsx): four short groups of sign-in rows. */
+.pv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 8px; }
+.pv small { display: block; font-size: 11.5px; color: #ffffff73; }
+.pv h3 { display: flex; align-items: center; gap: 7px; margin: 9px 8px 4px; font-size: 11.5px; font-weight: 600; color: #ffffff8c; }
+.pv h3::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #55555c; }
+.pv h3.pv-ok::before { background: var(--ok, #4cd47e); }
+.pv h3.pv-warn::before { background: var(--low, #f2b13c); }
+.pv h3 span { color: #ffffff4d; }
+.pv-group { background: #0c0c0e; border-radius: 14px; overflow: hidden; }
+.pv-item + .pv-item { border-top: 1px solid #ffffff0d; }
+.pv-head { display: flex; align-items: center; gap: 11px; padding: 0 12px; min-height: 46px; }
+.pv button.pv-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pv button.pv-main:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.pv-main svg { flex: none; }
+.pv-main span { min-width: 0; }
+.pv-main b { display: block; font-size: 12.5px; font-weight: 600; }
+.pv-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-item.pv-missing .pv-main svg { opacity: 0.45; filter: grayscale(1); }
+.pv-chev { flex: none; color: #ffffff59; transition: transform 0.2s; }
+.pv-item.open .pv-chev { transform: rotate(90deg); }
+.pv-body { padding: 0 12px 11px 45px; }
+.pv-body p { margin: 0; font-size: 11.5px; line-height: 1.5; color: #ffffff73; overflow-wrap: anywhere; }
+.pv-body ol { list-style: none; counter-reset: pv; margin: 0 0 10px; padding: 0; display: grid; gap: 7px; }
+.pv-body li { counter-increment: pv; position: relative; padding-left: 26px; font-size: 12px; line-height: 18px; }
+.pv-body li::before { content: counter(pv); position: absolute; left: 0; width: 17px; height: 17px; border-radius: 50%; background: #ffffff14; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.pv-cmd { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 5px 5px 5px 11px; background: #000; border-radius: 9px; }
+.pv-cmd code { flex: 1; font-size: 11.5px; }
+.pv .pv-cmd button { border: 0; border-radius: 999px; padding: 3px 12px; background: #fff; color: #000; cursor: pointer; }
+.pv .pv-cmd button { font: inherit; font-size: 11.5px; font-weight: 600; }
+.pv .btn svg { margin-right: 5px; }
+.pv button.pv-link { border: 0; padding: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

@@ -1,98 +1,119 @@
 /**
- * Providers tab: every tool hovr knows about, its detected state, an on/off switch,
- * a "Test" action, and (expandable) exactly what it reads and where it talks.
- * Detection is automatic; there is nothing to "add".
+ * Providers tab: sign-in setup only (limits live in the usage view). Detection is automatic;
+ * a tool that is not ready shows the steps to fix it, and every row says what hovr reads.
  */
-import { ChevronDown, FlaskConical, RefreshCw } from 'lucide-react'
+import { ChevronRight, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import type { ProviderStatus } from '../../../shared/usage'
-import { worstRemainingPercent } from '../../../shared/usageMath'
+import type { ProviderId, ProviderStatus } from '../../../shared/usage'
 import { PROVIDER_SOURCE } from '../../lib/providers'
 import { useStore } from '../../store/appStore'
-import { ProviderRing } from '../ProviderRing'
-import { SegmentBar } from '../analytics/SegmentBar'
+import { ProviderLogo } from '../ProviderLogo'
 import { Switch } from '../ui'
+import '../../styles/settingsProviders.css'
 
-type Tone = 'ok' | 'warn' | 'muted'
+type Group = 'ok' | 'warn' | 'detected' | 'missing'
 
-function describe(p: ProviderStatus, hasBars: boolean): { tone: Tone; text: string } {
-  if (!p.installed) return { tone: 'muted', text: 'Not installed' }
-  if (!p.supportsLimits) return { tone: 'muted', text: 'Detected · no usage limits available' }
-  if (hasBars) {
-    const parts = ['Connected', p.plan].filter(Boolean)
-    return { tone: p.stale ? 'warn' : 'ok', text: parts.join(' · ') + (p.stale ? ' · last read failed' : '') }
-  }
-  if (p.authState === 'unauthenticated') return { tone: 'warn', text: p.hint ?? 'Sign-in needed' }
-  return { tone: 'warn', text: p.lastError ?? p.hint ?? 'No limits reported' }
+const GROUPS: ReadonlyArray<[Group, string]> = [
+  ['ok', 'Connected'],
+  ['warn', 'Needs attention'],
+  ['detected', 'Detected, no limits'],
+  ['missing', 'Not installed']
+]
+
+/** How to sign in to each tool that has limits. Commands match the hints in electron/main/providers. */
+const SIGN_IN: Partial<Record<ProviderId, { text: string; command?: string }>> = {
+  claude: { text: 'Run this in a terminal and sign in', command: 'claude' },
+  codex: { text: 'Run this in a terminal and sign in', command: 'codex login' },
+  cursor: { text: 'Sign in to Cursor, or run', command: 'cursor-agent login' },
+  grok: { text: 'Run this in a terminal and sign in', command: 'grok' },
+  antigravity: { text: 'Sign in with your Google account in T3 Code or Gemini CLI' },
+  opencode: { text: 'Add your OpenCode Go key in OpenCode (limits need the Go plan)' }
 }
 
-function ProviderRow({ p }: { p: ProviderStatus }) {
-  const usage = useStore((s) => s.usage[p.id])
-  const patchSettings = useStore((s) => s.patchSettings)
+function groupOf(p: ProviderStatus, hasBars: boolean, enabled: boolean): Group {
+  if (!p.installed) return 'missing'
+  if (!p.supportsLimits) return 'detected'
+  // A turned-off tool is not read, so having no limits says nothing about its sign-in.
+  return hasBars || (!enabled && p.authState === 'authenticated') ? 'ok' : 'warn'
+}
+
+function Command({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <span className="pv-cmd">
+      <code>{value}</code>
+      <button
+        type="button"
+        onClick={() =>
+          void navigator.clipboard.writeText(value).then(() => {
+            setCopied(true)
+            window.setTimeout(() => setCopied(false), 1200)
+          })
+        }
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </span>
+  )
+}
+
+function Row({ p, group, enabled, open, onOpen }: { p: ProviderStatus; group: Group; enabled: boolean; open: boolean; onOpen: () => void }) {
   const disabled = useStore((s) => s.settings.disabledProviders)
+  const patchSettings = useStore((s) => s.patchSettings)
   const refresh = useStore((s) => s.refresh)
-  const pushToast = useStore((s) => s.pushToast)
-  const [open, setOpen] = useState(false)
-  const [testing, setTesting] = useState(false)
+  const refreshing = useStore((s) => s.refreshing)
+  const signIn = SIGN_IN[p.id]
+  const signedOut = p.authState !== 'authenticated'
 
-  // From the setting, not from p.enabled: that only changes after the next (slow, networked) refresh.
-  const enabled = !disabled.includes(p.id)
-  const hasBars = (usage?.windows.length ?? 0) > 0
-  const { tone, text } = describe(p, hasBars)
+  const sub = !enabled
+    ? 'Turned off'
+    : group === 'ok'
+      ? p.stale
+        ? 'Last read failed'
+        : ([p.account, p.plan].filter(Boolean).join(' · ') || 'Signed in')
+      : group === 'warn'
+        ? (p.lastError ?? 'Sign-in needed')
+        : group === 'detected'
+          ? (p.hint ?? 'Installed. Nothing to read.')
+          : 'Not on this PC'
 
-  const toggle = (enabled: boolean) => {
-    const next = enabled ? disabled.filter((id) => id !== p.id) : [...new Set([...disabled, p.id])]
-    void patchSettings({ disabledProviders: next })
-  }
-
-  const test = async () => {
-    setTesting(true)
-    try {
-      await refresh()
-      const state = useStore.getState()
-      const status = state.providers.find((x) => x.id === p.id)
-      const windows = state.usage[p.id]?.windows ?? []
-      const worst = worstRemainingPercent(windows)
-      const id = `test-${p.id}`
-      if (windows.length > 0 && !status?.stale) {
-        state.pushToast({ id, tone: 'info', message: `${p.label}: ${worst}% left on the tightest limit.` })
-      } else {
-        state.pushToast({ id, tone: 'error', message: `${p.label}: ${status?.lastError ?? status?.hint ?? 'no limits reported'}` })
-      }
-    } catch {
-      pushToast({ id: `test-${p.id}`, tone: 'error', message: `${p.label}: test failed.` })
-    } finally {
-      setTesting(false)
-    }
-  }
+  const toggle = (on: boolean) => void patchSettings({ disabledProviders: on ? disabled.filter((id) => id !== p.id) : [...new Set([...disabled, p.id])] })
 
   return (
-    <div className={`prow ${enabled ? '' : 'prow-off'} ${p.installed ? '' : 'prow-missing'}`}>
-      <div className="prow-main">
-        <ProviderRing id={p.id} remaining={hasBars ? worstRemainingPercent(usage!.windows) : null} size={22} />
-        <div className="prow-text">
-          <div className="prow-name">{p.label}</div>
-          <div className={`prow-status tone-${tone}`}>
-            <span className="status-dot" />
-            {text}
-          </div>
-        </div>
-        {p.installed && p.supportsLimits && (
-          <button className="btn btn-ghost" onClick={() => void test()} disabled={testing || !enabled} title="Read limits now">
-            {testing ? <RefreshCw size={13} className="spin-icon" /> : <FlaskConical size={13} />}
-            Test
-          </button>
-        )}
-        {p.installed && <Switch checked={enabled} onChange={toggle} label={`Show ${p.label}`} />}
-        <button className={`icon-btn chev ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-label="Details" aria-expanded={open}>
-          <ChevronDown size={15} />
+    <div className={`pv-item pv-${group} ${open ? 'open' : ''}`}>
+      <div className="pv-head">
+        <button type="button" className="pv-main" onClick={onOpen} aria-expanded={open}>
+          <ProviderLogo id={p.id} size={22} />
+          <span>
+            <b>{p.label}</b>
+            <small>{sub}</small>
+          </span>
         </button>
+        {p.installed && <Switch checked={enabled} onChange={toggle} label={`Show ${p.label}`} />}
+        <ChevronRight size={14} className="pv-chev" aria-hidden />
       </div>
       {open && (
-        <div className="prow-detail">
+        <div className="pv-body">
+          {(group === 'warn' || group === 'missing') && signIn && (
+            <ol>
+              {group === 'missing' && <li>Install {p.label}</li>}
+              {group === 'warn' && !signedOut ? (
+                <li>Open {p.label} once so it refreshes its sign-in</li>
+              ) : (
+                <li>
+                  {signIn.text}
+                  {signIn.command && <Command value={signIn.command} />}
+                </li>
+              )}
+              <li>
+                Come back and{' '}
+                <button type="button" className="pv-link" onClick={() => void refresh()} disabled={refreshing}>
+                  {refreshing ? 'checking…' : 'check again'}
+                </button>
+              </li>
+            </ol>
+          )}
           <p>{PROVIDER_SOURCE[p.id]}</p>
-          {p.lastError && <p className="tone-warn">Last message: {p.lastError}</p>}
-          {p.hint && !p.lastError && <p>{p.hint}</p>}
         </div>
       )}
     </div>
@@ -102,52 +123,43 @@ function ProviderRow({ p }: { p: ProviderStatus }) {
 export function ProvidersTab() {
   const providers = useStore((s) => s.providers)
   const usage = useStore((s) => s.usage)
+  const disabled = useStore((s) => s.settings.disabledProviders)
   const refreshing = useStore((s) => s.refreshing)
   const refresh = useStore((s) => s.refresh)
+  const [open, setOpen] = useState<ProviderId | null>(null)
 
-  const has = (p: ProviderStatus) => (usage[p.id]?.windows.length ?? 0) > 0
-  const connected = providers.filter((p) => p.installed && p.supportsLimits && has(p))
-  const attention = providers.filter((p) => p.installed && p.supportsLimits && !has(p))
-  const detected = providers.filter((p) => p.installed && !p.supportsLimits)
-  const missing = providers.filter((p) => !p.installed)
-
-  const group = (title: string, list: ProviderStatus[]) =>
-    list.length > 0 && (
-      <section className="pgroup">
-        <h3>{title}</h3>
-        {list.map((p) => (
-          <ProviderRow key={p.id} p={p} />
-        ))}
-      </section>
-    )
+  // From the setting, not from p.enabled: that only changes after the next (slow, networked) refresh.
+  const rows = providers.map((p) => {
+    const enabled = !disabled.includes(p.id)
+    return { p, enabled, group: groupOf(p, (usage[p.id]?.windows.length ?? 0) > 0, enabled) }
+  })
 
   return (
-    <div className="tab-body">
-      <div className="tab-head">
-        <div>
-          <h2>Providers</h2>
-          <p className="muted">hovr finds supported AI tools on this PC and reads their usage automatically. No keys to paste.</p>
-        </div>
-        <button className="btn" onClick={() => void refresh()} disabled={refreshing}>
-          <RefreshCw size={13} className={refreshing ? 'spin-icon' : ''} />
-          Rescan
+    <div className="pv">
+      <h2 className="pv-sr">Providers</h2>
+      <div className="pv-top">
+        <small>Found automatically. Nothing to paste.</small>
+        <button type="button" className="btn" onClick={() => void refresh()} disabled={refreshing}>
+          <RefreshCw size={12} className={refreshing ? 'spin-icon' : ''} />
+          Scan again
         </button>
       </div>
-      <div className="pcount">
-        <SegmentBar
-          hideEmpty
-          segments={[
-            { label: 'Connected', value: connected.length, color: '#3f9d6b' },
-            { label: 'Need attention', value: attention.length, color: '#b8892f' },
-            { label: 'Detected, no limits', value: detected.length, color: '#7c8594' },
-            { label: 'Not installed', value: missing.length, color: '#3f3f46' }
-          ]}
-        />
-      </div>
-      {group('Connected', connected)}
-      {group('Needs attention', attention)}
-      {group('Detected, no limits', detected)}
-      {group('Not installed', missing)}
+      {GROUPS.map(([group, title]) => {
+        const list = rows.filter((r) => r.group === group)
+        if (list.length === 0) return null
+        return (
+          <section key={group}>
+            <h3 className={`pv-${group}`}>
+              {title} <span>{list.length}</span>
+            </h3>
+            <div className="pv-group">
+              {list.map((r) => (
+                <Row key={r.p.id} {...r} open={open === r.p.id} onOpen={() => setOpen(open === r.p.id ? null : r.p.id)} />
+              ))}
+            </div>
+          </section>
+        )
+      })}
     </div>
   )
 }

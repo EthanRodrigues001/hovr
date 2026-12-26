@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PrerollBuffer, SAMPLE_RATE, concat, isDigitalSilence, level, rms, splitForBatch } from '../shared/dictation/audio'
+import { PrerollBuffer, SAMPLE_RATE, concat, isDigitalSilence, isMissingMic, level, looksIncomplete, rms, speechSeconds, splitForBatch } from '../shared/dictation/audio'
 
 const f = (n: number, v: number): Float32Array => new Float32Array(n).fill(v)
 
@@ -42,5 +42,23 @@ describe('audio helpers', () => {
     expect(splitForBatch(f(SAMPLE_RATE * 10, 1))).toHaveLength(1)
     const parts = splitForBatch(f(SAMPLE_RATE * 70, 1), 30)
     expect(parts.map((p) => p.length / SAMPLE_RATE)).toEqual([30, 30, 10])
+  })
+})
+
+describe('speech checks', () => {
+  const loud = (n: number) => Array.from({ length: n }, () => f(1600, 0.1))
+  it('counts only loud 100 ms chunks as speech', () => {
+    expect(speechSeconds([...loud(5), f(1600, 0.001)])).toBeCloseTo(0.5)
+  })
+  it('flags text that is thin for the speech heard', () => {
+    expect(looksIncomplete(loud(30), 'hello there')).toBe(true) // 3 s of speech, 2 words
+    expect(looksIncomplete(loud(30), 'a normal sentence with enough words in it')).toBe(false)
+    expect(looksIncomplete(loud(5), '')).toBe(false) // too short to judge
+  })
+  it('knows a missing microphone from other errors', () => {
+    expect(isMissingMic({ name: 'NotFoundError' })).toBe(true)
+    expect(isMissingMic({ name: 'OverconstrainedError' })).toBe(true)
+    expect(isMissingMic({ name: 'NotAllowedError' })).toBe(false)
+    expect(isMissingMic(null)).toBe(false)
   })
 })

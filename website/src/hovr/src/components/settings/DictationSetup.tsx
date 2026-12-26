@@ -74,7 +74,7 @@ function useMicCheck(deviceId: string, active: boolean): { state: 'idle' | 'chec
   return { state, level }
 }
 
-type Practice = 'waiting' | 'listening' | 'transcribing' | 'landed' | 'missed' | 'failed'
+type Practice = 'waiting' | 'listening' | 'transcribing' | 'landed' | 'lost' | 'missed' | 'failed'
 
 /** Follows the live dictation events while the practice step is open. */
 function usePractice(active: boolean): { practice: Practice; warming: boolean; text: string; message: string } {
@@ -88,7 +88,8 @@ function usePractice(active: boolean): { practice: Practice; warming: boolean; t
     const off = edge.onDictationUi((e) => {
       if (e.type === 'result') {
         setText(e.text)
-        setPractice('landed')
+        // The paste goes to whatever has focus, so look in the box before claiming success.
+        window.setTimeout(() => setPractice(document.querySelector<HTMLTextAreaElement>('.su-box')?.value.trim() ? 'landed' : 'lost'), 500)
         return
       }
       if (e.type !== 'phase') return
@@ -320,6 +321,7 @@ export function DictationSetup() {
                   <Check size={14} /> That worked.
                 </>
               )}
+              {pr.practice === 'lost' && 'I heard you, but the words didn’t land here. Click the box and try again.'}
               {pr.practice === 'missed' && 'Didn’t catch anything. Try again, a little closer to the microphone.'}
               {pr.practice === 'failed' && pr.message}
             </div>

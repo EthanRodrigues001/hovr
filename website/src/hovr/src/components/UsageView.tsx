@@ -2,14 +2,16 @@
  * The open notch's main view: one card per provider with its usage windows, then a
  * short list of tools that were detected but cannot show limits.
  */
+import { RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { ProviderId, ProviderStatus, UsageLimits } from '../../shared/usage'
+import type { ProviderId, ProviderStatus, UsageLimits, UsageWindow } from '../../shared/usage'
 import { PROVIDER_META } from '../lib/providers'
 import { ProviderLogo } from './ProviderLogo'
 import { limitsNotice, worstRemainingPercent } from '../../shared/usageMath'
 import { useStore } from '../store/appStore'
 import { ProviderRing } from './ProviderRing'
-import { WindowRow } from './WindowRow'
+import { RingRow, WindowRow } from './WindowRow'
+import { Skeleton } from './settings/kit'
 
 function ago(iso: string | undefined, now: number): string {
   if (!iso) return ''
@@ -29,18 +31,60 @@ function ProviderCard({
   now: number
 }) {
   const windows = limits?.windows ?? []
+  // "Claude & GPT (shared) · 5-hour", "… · Weekly": say the shared part once, in the heading.
+  const [head, ...rest] = windows.map((w) => w.label.split(' · ')[0])
+  const group = rest.length && rest.every((h) => h === head) && windows.every((w) => w.label.includes(' · ')) ? head : undefined
+  const resets = limits?.resets ?? 0
+  const rings = useStore((s) => s.settings.usageStyle === 'rings')
+  const short = (w: UsageWindow) => (group ? { ...w, label: w.label.slice(group.length + 3) } : w)
+  const stale = status.stale && <div className="pcard-warn">Showing the last reading. {status.lastError}</div>
+  // Ring rows carry the tool's logo, so they need no card heading; the name goes under each title.
+  if (rings) {
+    const sub = [status.label, status.plan, group?.replace(' (shared)', '')].filter(Boolean).join(' · ')
+    return (
+      <section className="pcard">
+        <div className="pgroup">
+          {windows.map((w, i) => (
+            <RingRow
+              key={w.id}
+              window={short(w)}
+              now={now}
+              provider={status.id}
+              sub={i === 0 && resets > 0 ? `${sub} · ${resets} ${resets === 1 ? 'reset' : 'resets'}` : sub}
+            />
+          ))}
+        </div>
+        {stale}
+      </section>
+    )
+  }
   return (
     <section className="pcard">
       <header className="pcard-head">
         <ProviderRing id={status.id} remaining={worstRemainingPercent(windows)} size={28} />
         <span className="pcard-name">{status.label}</span>
         {status.plan && <span className="pcard-plan">{status.plan}</span>}
+        {group && <span className="pcard-plan">{group.replace(' (shared)', '')}</span>}
+        <span className="spacer" />
+        {resets > 0 && (
+          <span className="pcard-resets" title="Saved limit resets you can use to clear a limit early">
+            <RotateCw size={11} aria-hidden />
+            {resets} {resets === 1 ? 'reset' : 'resets'}
+          </span>
+        )}
         <span className="pcard-updated">{ago(limits?.checkedAt, now)}</span>
       </header>
-      {windows.map((w) => (
-        <WindowRow key={w.id} window={w} now={now} provider={status.id} />
-      ))}
-      {status.stale && <div className="pcard-warn">Showing the last reading. {status.lastError}</div>}
+      <div className="pgroup">
+        {windows.map((w) => (
+          <WindowRow
+            key={w.id}
+            window={short(w)}
+            now={now}
+            provider={status.id}
+          />
+        ))}
+      </div>
+      {stale}
     </section>
   )
 }
@@ -102,7 +146,9 @@ export function UsageView() {
     }
   }, [providers, usage])
 
-  if (providers.length > 0 && live.length + attention.length + detected.length === 0) {
+  if (providers.length === 0) return <Skeleton rows={3} label="Reading your AI tools…" />
+
+  if (live.length + attention.length + detected.length === 0) {
     return <EmptyState />
   }
 
@@ -116,6 +162,7 @@ export function UsageView() {
           <header className="pcard-head">
             <span className="pcard-name">Needs attention</span>
           </header>
+          <div className="pgroup">
           {attention.map((p) => {
             const limits = usage[p.id]
             const message = p.lastError ?? p.hint ?? (limits ? limitsNotice(limits) : null) ?? 'No limits reported.'
@@ -127,6 +174,7 @@ export function UsageView() {
               </div>
             )
           })}
+          </div>
         </section>
       )}
       {detected.length > 0 && (
