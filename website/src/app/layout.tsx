@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from 'next'
 import { Caveat, Fragment_Mono, Inter, Instrument_Serif } from 'next/font/google'
+import Script from 'next/script'
 import { SITE_URL } from '@/lib/site'
 import './globals.css'
+
+// Google Analytics 4 measurement ID for the website (not the app). Only loaded in production builds.
+const GA_ID = 'G-TGR11QVRX4'
 
 // Inter's optical-size axis gives the large "Display" cut automatically on big headings.
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'], display: 'swap', axes: ['opsz'] })
@@ -77,7 +81,17 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${serif.variable} ${fragment.variable} ${hand.variable} dark`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {process.env.NODE_ENV === 'production' && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
+            <Script id="ga4" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');`}
+            </Script>
+          </>
+        )}
+      </body>
     </html>
   )
 }

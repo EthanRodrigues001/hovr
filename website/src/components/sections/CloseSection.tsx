@@ -15,7 +15,7 @@ export const FAQ_ITEMS: { q: string; a: string }[] = [
   { q: 'Which voice models are there?', a: 'Parakeet Unified English (the default), Moonshine Streaming Small, Parakeet TDT v3, Whisper Small and Whisper Large v3 Turbo. You switch them in Settings.' },
   { q: 'Which tools show live limits?', a: 'Claude Code, Codex, Cursor, Antigravity, Grok and OpenCode. Muse, Pi, Fx, Devin, Droid, Copilot and Gemini CLI are detected, but have no usage source yet.' },
   { q: 'Is Windows 10 supported?', a: 'HOVR is built for Windows x64 and is tested on Windows 11. Windows 10 has not been tested.' },
-  { q: 'Where does my data go?', a: 'Nowhere but the service it belongs to. There is no telemetry, and the only other calls are a GitHub update check and an optional daily price list.' }
+  { q: 'Where does my data go?', a: 'Nowhere but the service it belongs to. The app has no telemetry, and its only other calls are a GitHub update check and an optional daily price list. This website counts visits with Google Analytics.' }
 ]
 
 const FOOTER_LINKS: [string, string][] = [
