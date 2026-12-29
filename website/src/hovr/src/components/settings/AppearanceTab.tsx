@@ -28,7 +28,7 @@ import {
   type PillWord,
 } from "../DictationPill";
 import { IdleBackground } from "../IdleBackground";
-import { CollapsedPill, collapsedWidthFor, useChips } from "../Notch";
+import { CollapsedPill, useChips } from "../Notch";
 import { AGENT_POP_ENABLED } from "../../../shared/agentState";
 import { AGENT_SIZE, AgentPop } from "../AgentPop";
 import { ProviderPicker } from "../ProviderPicker";
@@ -171,19 +171,19 @@ function Stage({ height, children }: { height: number; children: ReactNode }) {
 /** The everyday notch as it looks right now. */
 function useClosedNotch() {
   const settings = useStore((s) => s.settings);
-  const loaded = useStore((s) => s.providers.length > 0);
   const chips = useChips();
+  const [width, setWidth] = useState(96);
   const d = settings.dictation;
   return (
     <MiniNotch
-      width={collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)}
+      width={width}
     >
       <IdleBackground
         kind={d.baseBackground}
         look={d}
         reduceMotion={settings.reduceMotion}
       />
-      <CollapsedPill chips={chips} style={settings.collapsedStyle} />
+      <CollapsedPill chips={chips} style={settings.collapsedStyle} onWidth={setWidth} />
     </MiniNotch>
   );
 }
@@ -192,8 +192,10 @@ function useLook() {
   const settings = useStore((s) => s.settings);
   const patch = useStore((s) => s.patchSettings);
   const d = settings.dictation;
+  // merged into the current store state, so two quick changes don't overwrite each other
+  const patchDictation = useStore((s) => s.patchDictation);
   const set = (change: Partial<DictationSettings>): void =>
-    void patch({ dictation: { ...d, ...change } });
+    void patchDictation(change);
   return { settings, patch, d, set };
 }
 

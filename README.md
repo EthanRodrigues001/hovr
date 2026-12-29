@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.png?v=3" alt="HOVR" width="100%" />
+  <img src=".github/assets/banner.png?v=4" alt="HOVR" width="100%" />
 </p>
 
 <p align="center">
@@ -52,16 +52,6 @@ HOVR does not track anything for you, run a server, or send your usage anywhere.
 
 HOVR is for **Windows** (x64).
 
-**With winget** (one line, also works for scripts and AI agents):
-
-```powershell
-winget install hovr
-```
-
-Add `--silent` for an unattended install.
-
-**Or by hand:**
-
 1. Download **`HOVR-Setup-1.0.4.exe`** from the [latest release](https://github.com/EthanRodrigues001/hovr/releases/latest).
 2. Run it and press **Install**. It installs for your account only and needs no admin rights. HOVR opens when it finishes.
 
@@ -74,23 +64,28 @@ Running the setup again on a PC that already has HOVR offers **Reinstall** or **
 
 ## Features
 
-- **At-a-glance pill.** The collapsed notch shows what is left on the limit you will hit first, as a small ring with the number inside. Settings → General → *Tools in the notch* picks which tools appear.
+- **At-a-glance pill.** The collapsed notch shows what is left on the limit you will hit first, as a small ring with the number inside. Settings → Appearance → *Tools in the notch* picks which tools appear.
 - **Every limit in one card.** Session, weekly, monthly and per-model windows, each as a bar of what is **left**, with the reset countdown inside it. Hover any part for the detail.
 - **Forecast.** Which limits will run out before they reset, when, and how long they stay locked.
 - **Spend.** Tokens and estimated API cost per day and per model, read from your tools' local session logs.
-- **Timeline.** Every limit window on one time axis, with the next window shown as a dashed bar and a "resets by when" summary.
+- **Timeline.** Every limit window on a time axis, as a Gantt chart, a calendar of resets or your activity.
+- **Monitor.** One chart per tool: the readings HOVR saved while running, and a dashed line for where the recent pace leads.
 - **Alerts.** A Windows notification when a limit is nearly used up or will run out early. Each alert shows once per window and survives restarts. *Send test* in Settings checks that it reaches you.
 - **Voice typing.** Hold a key, speak, and your words are typed into the app you are in. It runs on your PC. See [Voice typing](#voice-typing).
 - **Smoother animation.** An optional setting that draws with your graphics card. Helps on large screens and while screen recording.
 
 <table>
   <tr>
-    <td width="50%"><img src=".github/assets/usage.png" alt="The usage card: session, weekly and monthly bars with a pace marker on each" /><br/><sub><b>Usage.</b> What is left in each window, and the white marker for an even spend.</sub></td>
+    <td width="50%"><img src=".github/assets/notch.png" alt="Four closed notch styles (Percentages, Compact, Edge glow, and Mini as a Dynamic Island), each with the dictation pill in a different state" /><br/><sub><b>Notch and pill.</b> Four closed styles, and the pill while you dictate.</sub></td>
+    <td width="50%"><img src=".github/assets/settings.png" alt="Settings: tiles for providers, voice typing, dictation look, voice model and my words" /><br/><sub><b>Settings.</b> The things you change most, on one screen.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/assets/usage.png" alt="The usage card: session, weekly and monthly bars with a pace marker on each, and a warning where a limit will run out early" /><br/><sub><b>Usage.</b> What is left in each window, and the white marker for an even spend.</sub></td>
     <td width="50%"><img src=".github/assets/forecast.png" alt="Forecast: which limits run out before they reset" /><br/><sub><b>Forecast.</b> Which limits run out early, and when.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src=".github/assets/spend.png" alt="Spend: daily cost and cost by model" /><br/><sub><b>Spend.</b> Tokens and estimated cost per day and per model.</sub></td>
-    <td width="50%"><img src=".github/assets/timeline.png" alt="Timeline: every limit window on one time axis" /><br/><sub><b>Timeline.</b> Every limit window on one axis.</sub></td>
+    <td width="50%"><img src=".github/assets/timeline.png" alt="Timeline: every limit window on one time axis" /><br/><sub><b>Timeline.</b> Every limit window on a time axis.</sub></td>
   </tr>
 </table>
 

@@ -10,8 +10,14 @@ import { DICT_NOTCH, DictationNotch } from '../DictationNotch'
 import { Select, Switch } from '../ui'
 import { useFakeVoice } from './AppearanceTab'
 import { useDictationSettings, useMicrophones, useModels, useStatus } from './dictationHooks'
-import { SHORTCUTS } from './DictationSetup'
 import '../../styles/settingsVoice.css'
+
+const SHORTCUTS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'Control+Space', label: 'Ctrl + Space' },
+  { value: 'Control+Shift+Space', label: 'Ctrl + Shift + Space' },
+  { value: 'Control+Alt+D', label: 'Ctrl + Alt + D' },
+  { value: 'F9', label: 'F9' }
+]
 
 const SENTENCE = 'Send the build notes to the team before lunch.'
 const STYLES: ReadonlyArray<[DictationMode, string, string]> = [

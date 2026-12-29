@@ -2,33 +2,20 @@
 
 import { ArrowUpRight } from 'lucide-react'
 import { useEffect } from 'react'
-import { CollapsedPill, useChips } from '@/hovr/src/components/Notch'
+import { useChips } from '@/hovr/src/components/Notch'
 import { useStore } from '@/hovr/src/store/appStore'
 import { REPO } from '@/lib/site'
 import { PressLink } from '../PressLink'
+import { RealNotch } from '../RealNotch'
 import { Reveal } from '../Reveal'
 import { WindowsIcon } from '../WindowsIcon'
 
 const HAND = { fontFamily: 'var(--font-hand)' } as const
 
-function Flare({ side }: { side: 'l' | 'r' }) {
-  return (
-    <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" className="absolute top-0" style={side === 'l' ? { right: '100%' } : { left: '100%' }}>
-      <path d={side === 'l' ? 'M0 0H10V10A10 10 0 0 0 0 0Z' : 'M10 0H0V10A10 10 0 0 1 10 0Z'} fill="#000" />
-    </svg>
-  )
-}
-
-/** The real closed notch, drawn like the page's own nav: thin, hanging from the card's top edge, with inverse corners. */
+/** The real closed notch, hanging from the card's top edge. */
 function TopNotch() {
   const chips = useChips().filter((c) => ['claude', 'codex', 'antigravity'].includes(c.status.id))
-  return (
-    <div className="hovr-stage absolute left-1/2 top-0 inline-flex h-[34px] -translate-x-1/2 items-center justify-center rounded-b-[17px] bg-[#000] px-3" style={{ fontFamily: 'var(--font-inter), system-ui, sans-serif' }}>
-      <Flare side="l" />
-      <Flare side="r" />
-      <CollapsedPill chips={chips} style="chips" />
-    </div>
-  )
+  return <RealNotch chips={chips} className="absolute left-1/2 top-0 -translate-x-1/2" />
 }
 
 /** Closing panel: a notch to hover, the one-line setup, the download. */

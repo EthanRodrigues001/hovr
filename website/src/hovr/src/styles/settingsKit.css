@@ -492,7 +492,5 @@
 .chip-pct.tone-unknown, .ring-num.tone-unknown { color: var(--text-faint); }
 .empty-actions .btn { border: 0; background: rgba(255, 255, 255, 0.08); }
 .empty .empty-tool { border: 0; background: rgba(255, 255, 255, 0.04); }
-.su { overflow-y: auto; }
-.su-status.lost { color: var(--low); }
 .k-page .btn-ghost, .k-page .btn { border: 0; background: rgba(255, 255, 255, 0.07); }
 .k-page .btn-primary { background: #fff; }

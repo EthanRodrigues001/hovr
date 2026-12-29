@@ -7,13 +7,15 @@
  * The inverse-corner "flares" at the top blend the notch into the screen edge.
  */
 import { AnimatePresence, motion } from 'motion/react'
-import { BarChart3, ChevronRight, Download, RefreshCw, Settings as Cog, X } from 'lucide-react'
+import { BarChart3, Download, RefreshCw, Settings as Cog, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { NOTCH } from '../../shared/notch'
 import type { CollapsedStyle } from '../../shared/types'
-import { primaryRemainingPercent, tightestFirst } from '../../shared/usageMath'
+import { pillChips, pinnedChips } from '../../shared/closedChips'
+import { primaryRemainingPercent } from '../../shared/usageMath'
 import type { ProviderStatus } from '../../shared/usage'
 import { closeNotch, registerNotchElement } from '../hooks/useNotchHover'
+import { useReduceMotion } from '../hooks/useReduceMotion'
 import { PROVIDER_META, remainingTone } from '../lib/providers'
 import { useStore } from '../store/appStore'
 import { AGENT_MS, AGENT_SIZE, AgentPop } from './AgentPop'
@@ -42,15 +44,17 @@ const ISLAND_OPEN = { width: spring(0.517, 0.824), default: spring(0.497, 0.825)
 const ISLAND_CLOSE = { width: spring(0.46, 0.555), default: spring(0.453, 0.928) }
 
 /** How a view's content arrives and leaves; the island also sharpens it from a short blur. */
-function reveal(island: boolean, delay: number) {
+const QUICK_EXIT = 0.06
+function reveal(island: boolean, delay: number, quickExit = false) {
   const transition = { duration: island ? 0.24 : delay ? 0.16 : 0.14, delay }
-  if (!island) return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition }
+  // quickExit: the pill-sized layers leave fast so the old text does not ghost under the new
+  const out = quickExit ? { transition: { duration: QUICK_EXIT, delay: 0 } } : {}
+  if (!island) return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, ...out }, transition }
   const hidden = { opacity: 0, scale: 0.92, filter: 'blur(10px)' }
   // the filter is dropped once sharp, so settled text is not drawn through it
-  return { initial: hidden, animate: { opacity: 1, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }, exit: hidden, transition }
+  return { initial: hidden, animate: { opacity: 1, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }, exit: { ...hidden, ...out }, transition }
 }
-const HEADER_H = 46
-const FOOTER_H = 30
+const HEADER_H = 36
 const MAX_CHIPS = 4
 
 export interface Chip {
@@ -80,87 +84,106 @@ export function useChips(): Chip[] {
   }, [providers, usage, pillHidden])
 }
 
-/** Edge glow gives each tool a slot of its own, so it grows with the count. */
-function edgeWidth(count: number): number {
-  const slots = Math.min(count, MAX_CHIPS) * 66 + (count > MAX_CHIPS ? 26 : 0)
-  return Math.min(NOTCH.collapsedWidth + 40, 38 + slots)
+function Percent({ value }: { value: number | null }) {
+  return (
+    <span className={`chip-pct ${value !== null && remainingTone(value) === 'critical' ? 'tone-critical' : ''}`}>
+      {value === null ? '–' : value}
+      {value !== null && <i>%</i>}
+    </span>
+  )
 }
 
 /** One tool as logo and figure (the Mini and Edge glow styles). */
 function LogoChip({ chip: { status, remaining } }: { chip: Chip }) {
   return (
     <span className="chip" title={`${status.label}: ${remaining === null ? (status.lastError ?? 'no reading yet') : `${remaining}% left`}`}>
-      <ProviderLogo id={status.id} size={13} />
-      <span className={`chip-pct ${remaining !== null && remainingTone(remaining) === 'critical' ? 'tone-critical' : ''}`}>{remaining === null ? '–' : `${remaining}%`}</span>
+      <ProviderLogo id={status.id} size={14} />
+      <Percent value={remaining} />
     </span>
   )
 }
 
-export function CollapsedPill({ chips, style }: { chips: Chip[]; style: CollapsedStyle }) {
+export function CollapsedPill({ chips, style, onWidth }: { chips: Chip[]; style: CollapsedStyle; onWidth?: (w: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState<{ width: number; xs: number[] }>({ width: 0, xs: [] })
+  // Unchanged readings set nothing: this effect runs after every render, and even a no-op setState there can loop.
+  const seen = useRef('')
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = (): void => {
+      const xs = [...el.querySelectorAll<HTMLElement>(':scope > .chip')].map((c) => c.offsetLeft + c.offsetWidth / 2)
+      const width = el.offsetWidth
+      const key = `${width}|${xs.join()}`
+      if (key === seen.current) return
+      seen.current = key
+      setSize({ width, xs })
+      onWidth?.(width)
+    }
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    measure()
+    return () => ro.disconnect()
+  })
   const loaded = useStore((s) => s.providers.length > 0)
   const island = useStore((s) => s.settings.notchShape === 'island')
+  const pinned = useStore((s) => s.settings.pinned)
   if (chips.length === 0) {
     return (
-      <div className="pill pill-empty">
+      <div ref={ref} className="pill pill-empty">
         <Logo size={14} />
         <span>{loaded ? 'No tools connected' : 'HOVR'}</span>
       </div>
     )
   }
-  if (style === 'mini') {
-    return (
-      <div className="pill">
-        <LogoChip chip={tightestFirst(chips)[0]} />
-      </div>
-    )
-  }
-  const shown = chips.slice(0, MAX_CHIPS)
-  const extra = chips.length - shown.length
+  const { shown, extra, hiddenCritical } = pillChips(pinnedChips(chips, style, pinned), MAX_CHIPS)
+  const more = extra > 0 && <span className={`chip-more ${hiddenCritical ? 'tone-critical' : ''}`}>+{extra}</span>
   if (style === 'edge') {
-    const width = edgeWidth(chips.length)
-    const pad = 7
-    const slot = (width - 2 * pad - (extra > 0 ? 26 : 0)) / shown.length
     return (
-      <div className={`pill pill-edge ${island ? 'is-island' : ''}`} style={{ width }}>
-        <EdgeGlow width={width} tools={shown.map(({ status, remaining }, i) => ({ color: PROVIDER_META[status.id].accent, remaining, x: pad + slot * (i + 0.5) }))} />
+      <div ref={ref} className={`pill pill-edge ${island ? 'is-island' : ''}`}>
+        {size.width > 0 && (
+          <EdgeGlow width={size.width} tools={shown.map(({ status, remaining }, i) => ({ color: PROVIDER_META[status.id].accent, remaining, x: size.xs[i] ?? size.width / 2 }))} />
+        )}
         {shown.map((chip) => (
           <LogoChip key={chip.status.id} chip={chip} />
         ))}
-        {extra > 0 && <span className="chip-more">+{extra}</span>}
+        {more}
+      </div>
+    )
+  }
+  if (style === 'mini') {
+    return (
+      <div ref={ref} className="pill pill-mini">
+        {shown.map((chip) => (
+          <LogoChip key={chip.status.id} chip={chip} />
+        ))}
+        {more}
       </div>
     )
   }
   return (
-    <div className="pill">
+    <div ref={ref} className={`pill pill-${style}`}>
       {shown.map(({ status, remaining }) => {
         const tone = remaining === null ? 'unknown' : remainingTone(remaining)
         return (
           <span className="chip" key={status.id} title={`${status.label}: ${remaining === null ? (status.lastError ?? 'no reading yet') : `${remaining}% left`}`}>
             {style === 'chips' ? (
               <>
-                <ProviderRing id={status.id} remaining={remaining} size={18} ring />
-                <span className={`chip-pct ${tone === 'critical' ? 'tone-critical' : ''}`}>{remaining === null ? '–' : `${remaining}%`}</span>
+                <ProviderRing id={status.id} remaining={remaining} size={16} ring />
+                <Percent value={remaining} />
               </>
             ) : (
               <span className="ring-num-wrap">
-                <ProviderRing id={status.id} remaining={remaining} size={26} ring />
+                <ProviderRing id={status.id} remaining={remaining} size={20} ring />
                 <span className={`ring-num ${tone === 'critical' ? 'tone-critical' : ''}`}>{remaining === null ? '–' : remaining}</span>
               </span>
             )}
           </span>
         )
       })}
-      {extra > 0 && <span className="chip-more">+{extra}</span>}
+      {more}
     </div>
   )
-}
-
-export function collapsedWidthFor(count: number, style: CollapsedStyle, loaded: boolean): number {
-  if (count === 0) return loaded ? 168 : 110
-  if (style === 'edge') return edgeWidth(count)
-  if (style === 'mini') return 96
-  const per = style === 'chips' ? 62 : 34
-  return Math.min(NOTCH.collapsedWidth + 40, 28 + Math.min(count, MAX_CHIPS) * per + (count > MAX_CHIPS ? 26 : 0))
 }
 
 export function UsageLayer({ onContentHeight }: { onContentHeight: (h: number) => void }) {
@@ -171,23 +194,6 @@ export function UsageLayer({ onContentHeight }: { onContentHeight: (h: number) =
   const update = useStore((s) => s.updateStatus)
   const installUpdate = useStore((s) => s.installUpdate)
   const contentRef = useRef<HTMLDivElement>(null)
-  const usage = useStore((s) => s.usage)
-  const checked = useStore((s) => s.providers.length > 0)
-  const refreshMinutes = useStore((s) => s.settings.usageRefreshMinutes)
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000)
-    return () => window.clearInterval(t)
-  }, [])
-  const newest = Math.max(0, ...Object.values(usage).map((u) => (u ? Date.parse(u.checkedAt) || 0 : 0)))
-  const mins = newest ? Math.floor((now - newest) / 60_000) : null
-  const footerText =
-    mins === null
-      ? checked
-        ? 'Nothing to read yet'
-        : 'Waiting for the first reading'
-      : `Updated ${mins < 1 ? 'just now' : `${mins}m ago`} · refreshes every ${refreshMinutes} min`
-
   useLayoutEffect(() => {
     const el = contentRef.current
     if (!el) return
@@ -234,13 +240,6 @@ export function UsageLayer({ onContentHeight }: { onContentHeight: (h: number) =
           <UsageView />
         </div>
       </ScrollArea>
-      <div className="nfoot" style={{ height: FOOTER_H }}>
-        <span className="nfoot-text">{footerText}</span>
-        <span className="spacer" />
-        <button className="nfoot-link" onClick={() => openAnalytics()}>
-          Analytics <ChevronRight size={13} />
-        </button>
-      </div>
     </div>
   )
 }
@@ -259,9 +258,7 @@ export function Notch() {
     return () => registerNotchElement(null)
   }, [])
 
-  const loaded = useStore((s) => s.providers.length > 0)
   const dictMode = useStore((s) => s.dictMode)
-  const inSetup = useStore((s) => s.setup !== null)
   const atHome = useStore((s) => s.settingsTab === 'home')
   const analyticsH = useStore((s) => s.analyticsH)
   const dictating = !open && dictMode !== 'off'
@@ -289,7 +286,7 @@ export function Notch() {
       dismiss()
     }
   }, [showBack])
-  const collapsedW = collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)
+  const [collapsedW, setCollapsedW] = useState(96)
   const island = settings.notchShape === 'island'
   const target = dictating
     ? { width: DICT_NOTCH.width, height: DICT_NOTCH.height, radius: 17 }
@@ -300,12 +297,12 @@ export function Notch() {
     : !open
     ? { width: collapsedW, height: NOTCH.collapsedHeight, radius: NOTCH.collapsedHeight / 2 }
     : view === 'settings'
-      ? { width: NOTCH.settingsWidth, height: inSetup ? Math.min(500, NOTCH.settingsHeight) : atHome ? NOTCH.settingsHomeHeight : NOTCH.settingsHeight, radius: 26 }
+      ? { width: NOTCH.settingsWidth, height: atHome ? NOTCH.settingsHomeHeight : NOTCH.settingsHeight, radius: 26 }
       : view === 'analytics'
         ? { width: NOTCH.analyticsWidth, height: Math.min(NOTCH.analyticsHeight, analyticsH ?? NOTCH.analyticsHeight), radius: 28 }
-        : { width: NOTCH.cardWidth, height: Math.min(NOTCH.cardMaxHeight, contentH + HEADER_H + FOOTER_H + 14), radius: 26 }
+        : { width: NOTCH.cardWidth, height: Math.min(NOTCH.cardMaxHeight, contentH + HEADER_H + 10), radius: 26 }
 
-  const motionOff = settings.reduceMotion
+  const motionOff = useReduceMotion()
   const shape = motionOff
     ? { duration: 0 }
     : island
@@ -320,6 +317,9 @@ export function Notch() {
       <motion.div
         ref={ref}
         className={`notch ${open ? 'is-open' : ''}`}
+        role={open ? 'dialog' : undefined}
+        aria-label={open ? (view === 'settings' ? 'HOVR settings' : view === 'analytics' ? 'HOVR analytics' : 'HOVR usage') : undefined}
+        tabIndex={open ? -1 : undefined}
         initial={false}
         animate={{
           top: island ? ISLAND_TOP : 0,
@@ -351,24 +351,24 @@ export function Notch() {
         <div className="clip">
           <AnimatePresence initial={false}>
             {dictating && (
-              <motion.div key="dictation" className="layer" {...reveal(soft, 0)}>
+              <motion.div key="dictation" className="layer" {...reveal(soft, 0, true)}>
                 <DictationNotch mode={dictMode as Exclude<typeof dictMode, 'off'>} look={settings.dictation} reduceMotion={settings.reduceMotion} />
               </motion.div>
             )}
             {showBack && back && (
-              <motion.div key="back" className="layer layer-center" {...reveal(soft, 0)}>
+              <motion.div key="back" className="layer layer-center" {...reveal(soft, QUICK_EXIT, true)}>
                 <BackReset back={back} />
               </motion.div>
             )}
             {showAgent && agent && (
-              <motion.div key="agent" className="layer layer-center" {...reveal(soft, 0)}>
+              <motion.div key="agent" className="layer layer-center" {...reveal(soft, QUICK_EXIT, true)}>
                 <AgentPop event={agent} />
               </motion.div>
             )}
             {!open && !dictating && !showBack && !showAgent && (
-              <motion.div key="collapsed" className="layer layer-center" {...reveal(soft, 0)}>
+              <motion.div key="collapsed" className="layer layer-center" {...reveal(soft, 0, true)}>
                 <IdleBackground kind={settings.dictation.baseBackground} look={settings.dictation} reduceMotion={settings.reduceMotion} />
-                <CollapsedPill chips={chips} style={settings.collapsedStyle} />
+                <CollapsedPill chips={chips} style={settings.collapsedStyle} onWidth={setCollapsedW} />
               </motion.div>
             )}
             {open && view === 'usage' && (

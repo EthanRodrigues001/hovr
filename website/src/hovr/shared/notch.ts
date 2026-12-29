@@ -12,7 +12,7 @@ export const NOTCH = {
   windowHeight: 760,
   /** Collapsed pill. */
   collapsedWidth: 268,
-  collapsedHeight: 34,
+  collapsedHeight: 28,
   /** Usage card. */
   cardWidth: 640,
   cardMaxHeight: 690,

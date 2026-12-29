@@ -4,6 +4,7 @@
  * The main process is the source of truth for settings and usage; the renderer
  * mostly applies what it is pushed and keeps view state (open, which view/tab).
  */
+import type { AccountStatus, PendingAccount } from '../../shared/accounts'
 import { create } from 'zustand'
 import { edge } from '../lib/edge'
 import type { Settings, UpdateStatus } from '../../shared/types'
@@ -31,6 +32,8 @@ interface AppState {
 
   usage: Partial<Record<ProviderId, UsageLimits>>
   providers: ProviderStatus[]
+  accounts: AccountStatus[]
+  pendingAccount?: PendingAccount
   /** True while a manual refresh is in flight. */
   refreshing: boolean
 
@@ -55,6 +58,8 @@ interface AppState {
   hydrate: () => Promise<void>
   setSettings: (next: Settings) => void
   patchSettings: (patch: Partial<Settings>) => Promise<void>
+  /** Merge into the CURRENT dictation settings (not a render-time copy), so quick successive changes both land. */
+  patchDictation: (change: Partial<Settings['dictation']>) => Promise<void>
   setUsageState: (state: UsageState) => void
   refresh: () => Promise<void>
 
@@ -65,10 +70,8 @@ interface AppState {
   setAnalyticsTab: (tab: AnalyticsTab) => void
   setSettingsTab: (tab: SettingsTab) => void
 
-  /** The dictation setup tour; null when closed. `prevEnabled` is restored if the person leaves before finishing. */
-  setup: { prevEnabled: boolean } | null
+  /** Opens the voice typing setup window and closes the notch so it is not in the way. */
   startSetup: () => void
-  endSetup: (finished: boolean) => void
 
   pushToast: (toast: ToastMsg) => void
   dismissToast: (id: string) => void
@@ -79,6 +82,10 @@ interface AppState {
 }
 
 const TOAST_MS = 3500
+/** Toasts are only drawn while the notch is open, so the dismiss timer starts when one has actually been visible. */
+const toastSeen = new Set<string>()
+/** Only the newest patch's reply may overwrite the store; an older reply would snap the UI back. */
+let patchSeq = 0
 
 export const useStore = create<AppState>((set, get) => ({
   settings: { ...DEFAULT_SETTINGS },
@@ -87,6 +94,7 @@ export const useStore = create<AppState>((set, get) => ({
 
   usage: {},
   providers: [],
+  accounts: [],
   refreshing: false,
 
   open: false,
@@ -104,54 +112,68 @@ export const useStore = create<AppState>((set, get) => ({
 
   async hydrate() {
     const [{ settings, version }, usage, updateStatus] = await Promise.all([edge.loadState(), edge.getUsage(), edge.getUpdateStatus()])
-    set({ settings, version, usage: usage.usage, providers: usage.providers, updateStatus, hydrated: true })
+    set({ settings, version, usage: usage.usage, providers: usage.providers, accounts: usage.accounts ?? [], pendingAccount: usage.pendingAccount, updateStatus, hydrated: true })
   },
 
   setSettings: (next) => set({ settings: next }),
 
   async patchSettings(patch) {
     // Optimistic: the UI reflects the change immediately; main's reply is authoritative.
+    const before = get().settings
+    const id = ++patchSeq
     set((s) => ({ settings: { ...s.settings, ...patch } }))
-    set({ settings: await edge.updateSettings(patch) })
+    try {
+      const next = await edge.updateSettings(patch)
+      if (id === patchSeq) set({ settings: next })
+    } catch {
+      if (id === patchSeq) set({ settings: before }) // main never accepted it
+    }
   },
+  patchDictation: (change) => get().patchSettings({ dictation: { ...get().settings.dictation, ...change } }),
 
-  setUsageState: (state) => set({ usage: state.usage, providers: state.providers }),
+  setUsageState: (state) => set({ usage: state.usage, providers: state.providers, accounts: state.accounts ?? [], pendingAccount: state.pendingAccount }),
 
   async refresh() {
     if (get().refreshing) return
     set({ refreshing: true })
     try {
       const state = await edge.refreshUsage()
-      set({ usage: state.usage, providers: state.providers })
+      get().setUsageState(state)
     } finally {
       set({ refreshing: false })
     }
   },
 
-  setOpen: (open) => set(open ? { open } : { open, view: 'usage' }),
+  setOpen: (open) => {
+    set(open ? { open } : { open, view: 'usage' })
+  },
   openSettings: (tab) => set({ open: true, view: 'settings', settingsTab: tab ?? 'home' }),
   openAnalytics: (tab) => set({ open: true, view: 'analytics', ...(tab ? { analyticsTab: tab } : {}) }),
   showUsage: () => set({ view: 'usage' }),
   setAnalyticsTab: (analyticsTab) => set({ analyticsTab }),
   setSettingsTab: (settingsTab) => set({ settingsTab }),
 
-  setup: null,
   startSetup: () => {
-    if (get().setup) return
-    set({ open: true, view: 'settings', settingsTab: 'dictation', setup: { prevEnabled: get().settings.dictation.enabled } })
-  },
-  endSetup: (finished) => {
-    const cur = get().setup
-    set({ setup: null })
-    if (!cur || finished) return
-    // Left early: put the master switch back the way it was (the tour turns it on so the microphone check can run).
-    const d = get().settings.dictation
-    if (d.enabled !== cur.prevEnabled) void get().patchSettings({ dictation: { ...d, enabled: cur.prevEnabled } })
+    get().setOpen(false)
+    void edge.openSetup()
   },
 
   pushToast: (toast) => {
     set((s) => ({ toasts: [...s.toasts.filter((t) => t.id !== toast.id), toast] }))
-    setTimeout(() => get().dismissToast(toast.id), TOAST_MS)
+    toastSeen.delete(toast.id)
+    const arm = (ms: number) =>
+      setTimeout(() => {
+        const s = get()
+        if (!s.toasts.some((t) => t.id === toast.id)) return toastSeen.delete(toast.id)
+        if (!s.open) return arm(500)
+        if (!toastSeen.has(toast.id)) {
+          toastSeen.add(toast.id)
+          return arm(TOAST_MS)
+        }
+        toastSeen.delete(toast.id)
+        s.dismissToast(toast.id)
+      }, ms)
+    arm(250)
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 

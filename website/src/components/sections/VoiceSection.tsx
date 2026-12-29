@@ -38,7 +38,7 @@ function VoiceStage() {
   const dictation = useStore((s) => s.settings.dictation)
   const reduceSetting = useStore((s) => s.settings.reduceMotion)
   const reduce = reduceSetting || still
-  const words = LINES[line.current % LINES.length].split(' ')
+  const [words, setWords] = useState(() => LINES[0].split(' '))
 
   const clear = () => {
     timers.current.forEach((t) => window.clearTimeout(t))
@@ -93,6 +93,7 @@ function VoiceStage() {
       setStage('done')
       setTyped(text)
       line.current++
+      setWords(LINES[line.current % LINES.length].split(' '))
     }, 900)
     later(() => setStage('idle'), 2600)
   }, [])

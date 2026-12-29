@@ -56,6 +56,15 @@ const bridge: EdgeApi = {
   getUsage: async () => sampleState(),
   refreshUsage: async () => sampleState(),
   testAlert: async () => true,
+  installProvider: async () => ({ ok: true }),
+  addAccount: async () => ({ ok: true }),
+  cancelAccount: async () => undefined,
+  accountCommand: async () => '',
+  updateAccount: async () => undefined,
+  removeAccount: async () => undefined,
+  openMicrophoneSettings: async () => undefined,
+  openSetup: async () => undefined,
+  minimiseSetup: async () => undefined,
   getHistory: async (days) => {
     const DAY = 86_400_000
     const byDay = Array.from({ length: days }, (_, i) => {

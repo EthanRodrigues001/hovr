@@ -3,6 +3,7 @@
  * Unknown keys are dropped; every field falls back to `base` when missing or the
  * wrong type; numbers are clamped.
  */
+import { isAccount } from './accounts'
 import { sanitizeDictation } from './dictation/settings'
 import type { CollapsedStyle, Settings } from './types'
 
@@ -44,7 +45,9 @@ export function sanitize(base: Settings, input: Partial<Record<keyof Settings, u
         ? undefined
         : pick('stickDisplayScaleFactor', num),
     disabledProviders: pick('disabledProviders', (v) => Array.isArray(v) && v.every((x) => typeof x === 'string')),
+    accounts: pick('accounts', (v) => Array.isArray(v) && v.every(isAccount)),
     pillHidden: pick('pillHidden', (v) => Array.isArray(v) && v.every((x) => typeof x === 'string')),
+    pinned: pick('pinned', (v) => Array.isArray(v) && v.every((x) => typeof x === 'string')),
     notifications: pick('notifications', bool),
     agentPop: pick('agentPop', bool),
     showCostEstimates: pick('showCostEstimates', bool),

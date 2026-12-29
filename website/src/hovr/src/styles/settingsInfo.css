@@ -45,3 +45,4 @@
 .si-credits details > small { display: block; padding: 0 10px 8px; font-size: 11px; line-height: 1.5; font-weight: 400; color: #ffffff59; }
 .si .si-quit { align-self: flex-end; }
 :root[data-motion='reduce'] .si summary > svg:last-child { transition: none; }
+.si-welcome { display: flex; align-items: center; gap: 12px; padding: 10px; }

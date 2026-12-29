@@ -18,6 +18,8 @@ export interface DictationSettings {
   enabled: boolean
   /** The first-run setup tour was finished. Dictation stays off until the person turns it on or finishes the tour. */
   setupDone: boolean
+  /** The setup window has been shown once, so it does not reopen at every launch. */
+  setupSeen: boolean
   mode: DictationMode
   /** Electron accelerator for the dictation chord, e.g. "Control+Alt+Space". */
   shortcut: string
@@ -62,6 +64,7 @@ export interface DictationSettings {
 export const DEFAULT_DICTATION: DictationSettings = {
   enabled: false,
   setupDone: false,
+  setupSeen: false,
   mode: 'hold-or-tap',
   shortcut: 'Control+Space',
   holdThresholdMs: 300,
@@ -152,6 +155,7 @@ export function sanitizeDictation(base: DictationSettings, input: unknown): Dict
   return {
     enabled: bool('enabled'),
     setupDone: bool('setupDone'),
+    setupSeen: bool('setupSeen'),
     mode: oneOf('mode', MODES),
     shortcut: has('shortcut') && isValidShortcut(i.shortcut) ? i.shortcut : base.shortcut,
     holdThresholdMs: int('holdThresholdMs', 150, 1000),

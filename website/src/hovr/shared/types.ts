@@ -14,6 +14,7 @@ export interface DisplayInfo {
   resolution: string
 }
 
+import type { Account } from './accounts'
 import { DEFAULT_DICTATION, type DictationSettings } from './dictation/settings'
 
 export type CollapsedStyle = 'chips' | 'compact' | 'edge' | 'mini'
@@ -53,12 +54,16 @@ export interface Settings {
   stickDisplayScaleFactor?: number
   /** Provider ids the user switched off (not read, not shown). */
   disabledProviders: string[]
+  /** Extra sign-ins added in hovr, beside each tool's own. */
+  accounts: Account[]
   /** Desktop notification when a limit is nearly used up or will run out early. */
   notifications: boolean
   /** The closed notch pops when Claude Code or Codex finishes or asks something. */
   agentPop: boolean
   /** Provider ids left out of the collapsed pill (empty = every tool shows). */
   pillHidden: string[]
+  /** Tools pinned to the closed notch in the Mini and Edge glow styles. */
+  pinned: string[]
   /** Minutes between usage refreshes (1-60). */
   usageRefreshMinutes: number
   /**
@@ -85,9 +90,11 @@ export const DEFAULT_SETTINGS: Settings = {
   stickDisplayWorkArea: undefined,
   stickDisplayScaleFactor: undefined,
   disabledProviders: [],
+  accounts: [],
   notifications: true,
   agentPop: false,
   pillHidden: [],
+  pinned: [],
   usageRefreshMinutes: 5,
   showCostEstimates: true,
   lastSeenChangelogVersion: undefined,

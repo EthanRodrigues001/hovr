@@ -41,7 +41,7 @@ export function AnalyticsView() {
   const showUsage = useStore((s) => s.showUsage)
   const [view, setView] = useState<TimelineMode>('gantt')
   const [days, setDays] = useState<number>(30)
-  const report = useHistory(days)
+  const report = useHistory(days, tab === 'spend')
   const [unit, setUnit] = useState<SpendUnit>('cost')
   const showCosts = useStore((s) => s.settings.showCostEstimates)
   // without prices there is nothing to switch to

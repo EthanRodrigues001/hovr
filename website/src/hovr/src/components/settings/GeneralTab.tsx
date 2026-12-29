@@ -10,7 +10,7 @@ import { edge } from '../../lib/edge'
 import { PROVIDER_META } from '../../lib/providers'
 import { useStore } from '../../store/appStore'
 import { Logo } from '../Logo'
-import { CollapsedPill, collapsedWidthFor, useChips } from '../Notch'
+import { CollapsedPill, useChips } from '../Notch'
 import { Segmented, Switch } from '../ui'
 import '../../styles/settingsGeneral.css'
 
@@ -93,9 +93,8 @@ export function GeneralTab() {
   const [sent, setSent] = useState(0)
   // Two tools at most: that is what fits a card.
   const chips = useChips().slice(0, 2)
-  const loaded = useStore((s) => s.providers.length > 0)
-  const notchW = collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)
-  const pill = <CollapsedPill chips={chips} style={settings.collapsedStyle} />
+  const [notchW, setNotchW] = useState(96)
+  const pill = <CollapsedPill chips={chips} style={settings.collapsedStyle} onWidth={setNotchW} />
 
   useEffect(() => {
     void edge.getDisplays().then(setDisplays)

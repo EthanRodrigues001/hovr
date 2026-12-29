@@ -6,6 +6,7 @@ import { DEFAULT_MODEL_ID, formatBytes } from '../../../shared/dictation/models'
 import { edge } from '../../lib/edge'
 import { Select } from '../ui'
 import { useDictationSettings, useModels, useStatus } from './dictationHooks'
+import { describeDownloadError } from '../../dictation/errorText'
 import { Skeleton } from './kit'
 import '../../styles/settingsVoiceModel.css'
 
@@ -57,7 +58,7 @@ function ModelRow({ row, inUse, progress, onUse, onChanged }: { row: DictationMo
         ) : (
           <small>{detail}</small>
         )}
-        {progress?.phase === 'failed' && <small className="vm-err">{progress.error ?? 'The download failed. Try again.'}</small>}
+        {progress?.phase === 'failed' && <small className="vm-err" title={progress.error}>{describeDownloadError(progress.error)}</small>}
       </div>
       {busy ? (
         <button className="vm-btn" onClick={() => void edge.cancelDictationDownload()}>
@@ -65,7 +66,7 @@ function ModelRow({ row, inUse, progress, onUse, onChanged }: { row: DictationMo
         </button>
       ) : !installed ? (
         <button className="vm-btn" onClick={() => void edge.downloadDictationModel(row.id, row.recommendedQuant).then(onChanged)}>
-          {q?.install === 'partial' ? 'Resume' : 'Download'}
+          {progress?.phase === 'failed' ? 'Retry' : q?.install === 'partial' ? 'Resume' : 'Download'}
         </button>
       ) : inUse ? (
         <span className="vm-tick" role="img" aria-label="In use" />
@@ -87,7 +88,7 @@ function ModelRow({ row, inUse, progress, onUse, onChanged }: { row: DictationMo
 
 export function DictationModelsTab() {
   const { d, set } = useDictationSettings()
-  const { models, progress, refresh } = useModels()
+  const { models, progress, refresh, load, retry } = useModels()
   const status = useStatus()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -108,8 +109,15 @@ export function DictationModelsTab() {
           Add file
         </button>
       </div>
-      {models.length === 0 ? (
+      {models.length === 0 && load === 'loading' ? (
         <Skeleton rows={3} label="Loading models…" />
+      ) : models.length === 0 ? (
+        <div className="vm-none" role="alert">
+          Couldn’t load the model list.{' '}
+          <button className="vm-btn" onClick={retry}>
+            Retry
+          </button>
+        </div>
       ) : (
         <ul className="vm-list">
           {shown.map((m) => (

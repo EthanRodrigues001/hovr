@@ -5,9 +5,10 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { BackReset } from '@/hovr/src/components/BackReset'
 import { Logo } from '@/hovr/src/components/Logo'
-import { CollapsedPill, useChips } from '@/hovr/src/components/Notch'
+import { useChips } from '@/hovr/src/components/Notch'
 import { useStore } from '@/hovr/src/store/appStore'
 import type { LimitBack, ProviderId } from '@/hovr/shared/usage'
+import { RealNotch } from '../RealNotch'
 import { Reveal } from '../Reveal'
 import { SectionHeading } from '../SectionHeading'
 import { useLive } from '../useInView'
@@ -28,11 +29,7 @@ function RealPill({ left }: { left: Partial<Record<ProviderId, number>> }) {
   const chips = useChips()
     .filter((c) => c.status.id in left)
     .map((c) => ({ ...c, remaining: left[c.status.id as ProviderId] ?? c.remaining }))
-  return (
-    <div className="hovr-stage inline-flex h-[44px] min-w-[228px] items-center justify-center rounded-[22px] bg-black px-3" style={{ fontFamily: 'var(--font-inter), system-ui, sans-serif' }}>
-      <CollapsedPill chips={chips} style="chips" />
-    </div>
-  )
+  return <RealNotch chips={chips} island />
 }
 
 const CALM = { claude: 62, codex: 69, antigravity: 88 } as const

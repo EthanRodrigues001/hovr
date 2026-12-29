@@ -1,1 +1,1 @@
-HOVR: a Dynamic Island for your AI limits. A notch showing 27%, 48% and 100% left on Claude Code, Codex and Antigravity.
+HOVR: a Dynamic Island for AI limits and voice. Parakeet, Whisper and Moonshine voice models run locally. An alternative to Hex, Handy and more.

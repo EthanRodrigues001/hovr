@@ -6,7 +6,7 @@
 .lk-off { opacity: 0.35; pointer-events: none; }
 .lk .gn-cards { grid-template-columns: 1fr 1fr; }
 /* each shape card shows its own shape, whatever is chosen */
-.root .lk .gn-card.lk-notch .gn-notch { top: 0 !important; border-radius: 0 0 17px 17px !important; }
+.root .lk .gn-card.lk-notch .gn-notch { top: 0 !important; border-radius: 0 0 14px 14px !important; }
 .root .lk .gn-card.lk-notch .gn-flare { display: block; }
 .root .lk .gn-card.lk-island .gn-notch { top: 10px !important; border-radius: 17px !important; }
 .root .lk .gn-card.lk-island .gn-flare { display: none; }

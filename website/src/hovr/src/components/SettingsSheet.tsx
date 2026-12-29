@@ -10,7 +10,6 @@ import '../styles/settingsPages.css'
 import { AboutTab } from './settings/AboutTab'
 import { AppearanceTab, DictationLookTab, NotchTab } from './settings/AppearanceTab'
 import { DictationModelsTab } from './settings/DictationModelsTab'
-import { DictationSetup } from './settings/DictationSetup'
 import { DictationOutputTab } from './settings/DictationOutputTab'
 import { DictationTab } from './settings/DictationTab'
 import { DictationVocabTab } from './settings/DictationVocabTab'
@@ -36,9 +35,7 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; Icon: LucideIcon }> 
 export function SettingsSheet() {
   const tab = useStore((s) => s.settingsTab)
   const setTab = useStore((s) => s.setSettingsTab)
-  const setup = useStore((s) => s.setup)
 
-  if (setup) return <DictationSetup />
   if (tab === 'home') return <SettingsHome />
 
   return (

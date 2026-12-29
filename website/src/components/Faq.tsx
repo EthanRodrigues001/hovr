@@ -8,11 +8,11 @@ export function Faq({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(null)
   // Switching items closes one panel while another opens; keep the tapped row under the finger while the heights animate.
   const toggle = (i: number, e: MouseEvent<HTMLButtonElement>) => {
-    const el = e.currentTarget, top = el.getBoundingClientRect().top, end = performance.now() + 450
+    const el = e.currentTarget, top = el.getBoundingClientRect().top, end = e.timeStamp + 450
     setOpen(open === i ? null : i)
-    const hold = () => {
+    const hold = (now: number) => {
       window.scrollBy(0, el.getBoundingClientRect().top - top)
-      if (performance.now() < end) requestAnimationFrame(hold)
+      if (now < end) requestAnimationFrame(hold)
     }
     if (open !== null && open < i) requestAnimationFrame(hold)
   }

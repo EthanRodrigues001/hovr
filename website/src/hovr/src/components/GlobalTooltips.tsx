@@ -30,8 +30,10 @@ export function GlobalTooltips() {
       if (!el) return
       const title = el.getAttribute('title')
       if (title !== null) {
-        if (title && !el.hasAttribute('data-tip')) el.setAttribute('data-tip', title)
-        if (title && !el.hasAttribute('aria-label') && !el.textContent?.trim()) el.setAttribute('aria-label', title)
+        // a fresh title means React re-rendered new text: it replaces the old tip (and our mirrored aria-label)
+        const mirrored = !el.hasAttribute('aria-label') || el.getAttribute('aria-label') === el.getAttribute('data-tip')
+        if (title) el.setAttribute('data-tip', title)
+        if (title && mirrored && !el.textContent?.trim()) el.setAttribute('aria-label', title)
         el.removeAttribute('title')
       }
       const text = el.getAttribute('data-tip')

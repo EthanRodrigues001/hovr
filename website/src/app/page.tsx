@@ -10,6 +10,7 @@ import { WindowsIcon } from '@/components/WindowsIcon'
 import { ClosedSection } from '@/components/sections/ClosedSection'
 import { CloseSection, FAQ_ITEMS } from '@/components/sections/CloseSection'
 import { CustomizeSection } from '@/components/sections/CustomizeSection'
+import { LimitsMobile } from '@/components/sections/LimitsMobile'
 import { LimitsSection } from '@/components/sections/LimitsSection'
 import { ToolsSection } from '@/components/sections/ToolsSection'
 import { VoiceSection } from '@/components/sections/VoiceSection'
@@ -72,9 +73,15 @@ export default async function Home() {
 
         <HeroLaptop />
         <div className="light relative -mt-[2px]">
-          <Gate id="limits" heights={[438, 547, 661, 822, 904]}>
-            <LimitsSection />
-          </Gate>
+          {/* phones get their own section: the hidden desktop demo never mounts, as it is never on screen */}
+          <div id="limits">
+            <div className="max-md:hidden">
+              <Gate heights={[438, 547, 640, 760, 845]}>
+                <LimitsSection />
+              </Gate>
+            </div>
+            <LimitsMobile />
+          </div>
           <Gate id="voice" heights={[538, 558, 532, 626, 660]}>
             <VoiceSection />
           </Gate>

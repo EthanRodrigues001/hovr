@@ -1,6 +1,6 @@
 /**
  * Small form primitives used by the settings sheet: an on/off switch and a
- * segmented control. Mouse-only on purpose: the notch window is not focusable.
+ * segmented control. Arrow keys in a radiogroup are handled once, in hooks/useA11y.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -45,6 +45,7 @@ export function Segmented<T extends string | number>({
           type="button"
           role="radio"
           aria-checked={o.value === value}
+          tabIndex={o.value === value || !options.some((x) => x.value === value) && o === options[0] ? 0 : -1}
           className={`seg ${o.value === value ? 'on' : ''}`}
           onClick={() => onChange(o.value)}
         >

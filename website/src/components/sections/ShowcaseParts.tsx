@@ -71,7 +71,9 @@ function Fill({ ms, hold, onEnd }: { ms: number; hold: boolean; onEnd: () => voi
   const el = useRef<HTMLSpanElement>(null)
   const anim = useRef<Animation | null>(null)
   const end = useRef(onEnd)
-  end.current = onEnd
+  useEffect(() => {
+    end.current = onEnd
+  })
   useEffect(() => {
     if (!el.current) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

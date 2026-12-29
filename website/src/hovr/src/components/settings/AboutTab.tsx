@@ -41,6 +41,16 @@ export function AboutTab() {
         </div>
       </section>
 
+      <section className="si-card si-welcome">
+        <span className="si-t">
+          <b>Welcome page</b>
+          <small>Run setup again</small>
+        </span>
+        <button className="si-btn" onClick={() => void edge.openSetup()}>
+          Open
+        </button>
+      </section>
+
       <section className="si-card si-rows">
         <p>
           <Mic size={15} aria-hidden />
@@ -48,7 +58,7 @@ export function AboutTab() {
         </p>
         <p>
           <Lock size={15} aria-hidden />
-          Your sign-in files are only read, never changed
+          Your tools keep their own sign-ins
         </p>
       </section>
 
@@ -67,7 +77,7 @@ export function AboutTab() {
               </li>
             ))}
           </ul>
-          <small>Usage comes from each tool’s private endpoints, which can change without notice. Brand marks belong to their owners.</small>
+          <small>Usage comes from each tool’s own command line or service, which can change without notice. Brand marks belong to their owners.</small>
         </details>
       </section>
 

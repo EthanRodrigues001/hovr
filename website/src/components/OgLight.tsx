@@ -8,35 +8,10 @@ import { Logo } from '@/hovr/src/components/Logo'
 import { ProviderLogo } from '@/hovr/src/components/ProviderLogo'
 import { ProviderRing } from '@/hovr/src/components/ProviderRing'
 import type { ProviderId } from '@/hovr/shared/usage'
+import { demoChips, RealNotch } from './RealNotch'
 import { WindowsIcon } from './WindowsIcon'
 
 const FONT = 'var(--font-inter), system-ui, sans-serif'
-
-function Flare({ side, size }: { side: 'l' | 'r'; size: number }) {
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute top-0 block" style={side === 'l' ? { right: '100%' } : { left: '100%' }}>
-      <path d={side === 'l' ? `M0 0 H${size} V${size} A${size} ${size} 0 0 0 0 0 Z` : `M${size} 0 H0 V${size} A${size} ${size} 0 0 1 ${size} 0 Z`} fill="#000" />
-    </svg>
-  )
-}
-
-/** The notch, hanging from the top edge of whatever contains it. */
-function Notch({ chips, h, ring, text, gap, px, flare }: { chips: Array<[ProviderId, number]>; h: number; ring: number; text: number; gap: number; px: number; flare: number }) {
-  return (
-    <div className="absolute left-1/2 top-0 z-10 flex -translate-x-1/2 items-center bg-black" style={{ height: h, gap, paddingInline: px, borderRadius: `0 0 ${h / 2}px ${h / 2}px` }}>
-      <Flare side="l" size={flare} />
-      <Flare side="r" size={flare} />
-      {chips.map(([id, left]) => (
-        <span key={id} className="flex items-center" style={{ gap: ring * 0.3 }}>
-          <ProviderRing id={id} remaining={left} size={ring} ring />
-          <span className={`font-semibold ${left < 30 ? 'text-[#f87171]' : 'text-white'}`} style={{ fontSize: text }}>
-            {left}%
-          </span>
-        </span>
-      ))}
-    </div>
-  )
-}
 
 function Brand({ size = 26, className = '' }: { size?: number; className?: string }) {
   return (
@@ -77,8 +52,7 @@ const TILES: Array<{ id: ProviderId; x: number; y: number; size: number; rot: nu
 function RealPanel() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    void useStore.getState().hydrate()
-    setReady(true)
+    void useStore.getState().hydrate().then(() => setReady(true))
   }, [])
   if (!ready) return null
   return (
@@ -108,7 +82,7 @@ function V1() {
           <ProviderLogo id={t.id} size={t.size * 0.5} />
         </span>
       ))}
-      <Notch chips={[['claude', 27], ['codex', 48], ['antigravity', 100]]} h={92} ring={44} text={34} gap={32} px={46} flare={20} />
+      <RealNotch chips={demoChips([['claude', 62], ['codex', 69], ['antigravity', 88]])} zoom={92 / 28} className="absolute left-1/2 top-0 z-10 -translate-x-1/2" />
       <div className="absolute inset-x-0 top-[122px] px-16 text-center">
         <h1 className="text-[84px] font-extrabold leading-[1.02] tracking-tighter">
           A Dynamic Island
@@ -132,7 +106,7 @@ function V2() {
     <Stage bg="#f7f7f5">
       <div className="absolute inset-y-0 left-0 w-1/2 bg-[#fdecec]" />
       <div className="absolute inset-y-0 right-0 w-1/2 bg-[#e6f7ec]" />
-      <Notch chips={[['claude', 27], ['codex', 48]]} h={84} ring={40} text={30} gap={30} px={44} flare={20} />
+      <RealNotch chips={demoChips([['claude', 27], ['codex', 48]])} zoom={84 / 28} className="absolute left-1/2 top-0 z-10 -translate-x-1/2" />
       <Brand className="absolute left-12 top-8" />
 
       <div className="absolute left-12 top-[170px] w-[500px]">

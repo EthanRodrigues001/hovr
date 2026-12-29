@@ -7,8 +7,8 @@ import { useStore } from '../../store/appStore'
 
 export function useDictationSettings(): { d: DictationSettings; set: (change: Partial<DictationSettings>) => void } {
   const d = useStore((s) => s.settings.dictation)
-  const patch = useStore((s) => s.patchSettings)
-  return { d, set: (change) => void patch({ dictation: { ...d, ...change } }) }
+  const patch = useStore((s) => s.patchDictation)
+  return { d, set: (change) => void patch(change) }
 }
 
 export function useStatus(): DictationStatus | null {
@@ -47,18 +47,36 @@ export function useMicrophones(): Array<{ id: string; label: string }> {
   return mics
 }
 
-export function useModels(): { models: DictationModelRow[]; progress: Record<string, DictationModelProgress>; gpus: DeviceChoice[]; refresh: () => void } {
+export function useModels(): { models: DictationModelRow[]; progress: Record<string, DictationModelProgress>; gpus: DeviceChoice[]; refresh: () => void; load: 'loading' | 'ready' | 'error'; retry: () => void } {
   const [models, setModels] = useState<DictationModelRow[]>([])
+  const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading')
   const [progress, setProgress] = useState<Record<string, DictationModelProgress>>({})
   const [gpus, setGpus] = useState<DeviceChoice[]>([])
-  const refresh = (): void => void edge.getDictationModels().then(setModels)
+  const refresh = (): void =>
+    void edge
+      .getDictationModels()
+      .then((m) => {
+        setModels(m)
+        setLoad('ready')
+      })
+      .catch(() => setLoad('error'))
+  const retry = (): void => {
+    setLoad('loading')
+    refresh()
+  }
   useEffect(() => {
     refresh()
+    // a call that never answers must not look like loading forever
+    const slow = window.setTimeout(() => setLoad((l) => (l === 'loading' ? 'error' : l)), 10_000)
     void edge.getDictationDevices().then(setGpus).catch(() => undefined)
-    return edge.onDictationProgress((p) => {
+    const off = edge.onDictationProgress((p) => {
       setProgress((prev) => ({ ...prev, [p.modelId]: p }))
       if (p.phase === 'done' || p.phase === 'failed' || p.phase === 'cancelled') refresh()
     })
+    return () => {
+      window.clearTimeout(slow)
+      off()
+    }
   }, [])
-  return { models, progress, gpus, refresh }
+  return { models, progress, gpus, refresh, load, retry }
 }

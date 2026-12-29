@@ -5,9 +5,10 @@
 import { useEffect, useId, useRef } from 'react'
 import { hexToRgb } from '../dictation/ui/palette'
 import { useStore } from '../store/appStore'
+import { NOTCH } from '../../shared/notch'
 import { blendAt } from './edgeLight'
 
-const H = 34
+const H = NOTCH.collapsedHeight
 const K = 1.5 // the rim's inset from the outline
 
 export function rimPath(w: number, island: boolean): string {
@@ -44,7 +45,7 @@ export function EdgeGlow({ width, tools }: { width: number; tools: GlowTool[] })
       for (let x = 0; x < width; x++) {
         const { i, j, k } = blendAt(x, xs)
         const share = left[i] + (left[j] - left[i]) * k
-        const height = 4 + share * 0.25 + Math.sin(x * 0.07 + time * 1.6) * 1.6 + Math.sin(x * 0.031 - time) * 1.2
+        const height = 3 + share * 0.17 + Math.sin(x * 0.07 + time * 1.6) * 1.3 + Math.sin(x * 0.031 - time)
         const color = rgb[i].map((c, n) => c + (rgb[j][n] - c) * k)
         for (let y = 0; y < H; y++) {
           const alpha = share <= 0 ? 0 : Math.max(0, 1 - (H - y - 0.5) / height) ** 1.3 * 0.68

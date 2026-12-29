@@ -17,5 +17,5 @@ const scroll = g.slice(g.indexOf('/* ---------- scroll areas'))
 fs.mkdirSync(path.join(out, 'styles'), { recursive: true })
 // components import their own page CSS by relative path, so the styles folder comes along too
 copy(path.join(root, 'src', 'styles'), path.join(out, 'src', 'styles'))
-fs.writeFileSync(path.join(out, 'styles', 'hovr.css'), [css('tokens.css'), scroll, css('notch.css'), css('analytics.css'), css('settingsKit.css'), css('dictationSetup.css')].join('\n'))
+fs.writeFileSync(path.join(out, 'styles', 'hovr.css'), [css('tokens.css'), scroll, css('notch.css'), css('analytics.css'), css('settingsKit.css')].join('\n'))
 console.log('synced UI into src/hovr')

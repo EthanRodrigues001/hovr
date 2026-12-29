@@ -224,9 +224,9 @@ export function HeroLaptop() {
       view.current = { w: window.innerWidth, h: window.innerHeight }
       setPhone(window.innerWidth < 768)
       if (section.current) pin.current = Math.max(1, section.current.getBoundingClientRect().top + window.scrollY)
+      setReady(true)
     }
     read()
-    setReady(true)
     window.addEventListener('resize', read)
     const ro = new ResizeObserver(read)
     ro.observe(document.body)

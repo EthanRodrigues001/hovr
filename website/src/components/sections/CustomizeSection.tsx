@@ -6,7 +6,7 @@ import { SectionHeading } from '../SectionHeading'
 import { DitherWallpaper } from '../DitherWallpaper'
 import { Reveal } from '../Reveal'
 import { useLive } from '../useInView'
-import { CollapsedPill, collapsedWidthFor, useChips } from '@/hovr/src/components/Notch'
+import { CollapsedPill, useChips } from '@/hovr/src/components/Notch'
 import { DICT_NOTCH, DictationNotch } from '@/hovr/src/components/DictationNotch'
 import { IdleBackground } from '@/hovr/src/components/IdleBackground'
 import { MiniNotch } from '@/hovr/src/components/settings/GeneralTab'
@@ -62,10 +62,12 @@ function usePhase(restart: unknown, live: boolean): { phase: Phase; lap: number 
   const [i, setI] = useState(0)
   const [lap, setLap] = useState(0)
   // picking a style or colour jumps back to recording, so the change is shown right away
-  useEffect(() => {
+  const [shownFor, setShownFor] = useState(restart)
+  if (shownFor !== restart) {
+    setShownFor(restart)
     setI(0)
     setLap((n) => n + 1)
-  }, [restart])
+  }
   useEffect(() => {
     if (!live) return
     const id = window.setTimeout(() => {
@@ -123,7 +125,7 @@ function DictationStage({ d, settings, live }: { d: Dictation; settings: Setting
 /** Switch the real notch's look: closed pill, shape, voice colour, animation and backgrounds, live. */
 export function CustomizeSection() {
   const settings = useStore((s) => s.settings)
-  const loaded = useStore((s) => s.providers.length > 0)
+  const [notchW, setNotchW] = useState(96)
   const chips = useChips()
   const d = settings.dictation
   const set = (patch: Partial<typeof settings>) => useStore.setState({ settings: { ...settings, ...patch } })
@@ -146,10 +148,10 @@ export function CustomizeSection() {
                 <div className="gn-art !relative !h-[112px] !w-full !overflow-hidden !rounded-[22px] !border-0 !shadow-none">
                   <DitherWallpaper />
                   <div className="absolute inset-x-0 top-0 h-[34px] [&_.idle-bg]:![mask-image:none] [&_.idle-bg]:![-webkit-mask-image:none]">
-                    <MiniNotch width={collapsedWidthFor(chips.length, settings.collapsedStyle, loaded)}>
+                    <MiniNotch width={notchW}>
                       {/* the app fades this to nothing past ~80% of 320px, which hides it in the narrow Mini/Compact pills */}
                       <IdleBackground kind={d.baseBackground} look={d} reduceMotion={settings.reduceMotion || !live} />
-                      <CollapsedPill chips={chips} style={settings.collapsedStyle} />
+                      <CollapsedPill chips={chips} style={settings.collapsedStyle} onWidth={setNotchW} />
                     </MiniNotch>
                   </div>
                   <span className="absolute inset-x-0 bottom-2 text-center text-[12px] font-medium text-[#fff] [text-shadow:0_1px_6px_#0009]">Idle · style and background</span>

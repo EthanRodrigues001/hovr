@@ -5,9 +5,10 @@
  * contract lives in one place. The actual implementation lives in the preload;
  * the renderer only ever sees `window.edge` typed as this interface.
  */
+import type { AccountProvider } from './accounts'
 import type { Settings, DisplayInfo, UpdateStatus } from './types'
 import type { HistoryReport } from './history'
-import type { UsageState } from './usage'
+import type { UsageState, ProviderId, InstallResult } from './usage'
 import type { DictationModelRow, DictationModelProgress, DictationStatus, DeviceChoice, UiEvent } from './dictation/ipcTypes'
 import type { Quant } from './dictation/models'
 
@@ -25,6 +26,12 @@ export interface EdgeApi {
   getDisplays: () => Promise<DisplayInfo[]>
   getUsage: () => Promise<UsageState>
   refreshUsage: () => Promise<UsageState>
+  installProvider: (id: ProviderId) => Promise<InstallResult>
+  addAccount: (provider: AccountProvider, label: string, key?: string) => Promise<InstallResult>
+  cancelAccount: () => Promise<void>
+  accountCommand: () => Promise<string>
+  updateAccount: (id: string, patch: { label?: string; off?: boolean }) => Promise<void>
+  removeAccount: (id: string) => Promise<void>
   /** Shows a test notification; false when the system cannot. */
   testAlert: () => Promise<boolean>
   getHistory: (days: number) => Promise<HistoryReport>
@@ -37,6 +44,10 @@ export interface EdgeApi {
   getDictationStatus: () => Promise<DictationStatus>
   getDictationDevices: () => Promise<DeviceChoice[]>
   warmDictation: () => Promise<void>
+  openMicrophoneSettings: () => Promise<void>
+  /** Opens the voice typing setup window. */
+  openSetup: () => Promise<void>
+  minimiseSetup: () => Promise<void>
 
   /* Main -> Renderer. Each returns an unsubscribe function. */
   onUsage: (cb: (state: UsageState) => void) => () => void

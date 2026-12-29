@@ -2,6 +2,7 @@
  * Settings home: six cards for the things people change often, two quick switches and the way into
  * every other setting. Each card does its main job in place; its corner or bottom bar opens the full page.
  */
+import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, Ban, ChevronRight, Download, SlidersHorizontal, X } from 'lucide-react'
 import type { DictationMode } from '../../../shared/dictation/controller'
 import { formatBytes } from '../../../shared/dictation/models'
@@ -13,7 +14,7 @@ import { useStore } from '../../store/appStore'
 import { DICT_NOTCH, DictationNotch } from '../DictationNotch'
 import { DictationPill } from '../DictationPill'
 import { Logo } from '../Logo'
-import { CollapsedPill, useChips, collapsedWidthFor } from '../Notch'
+import { CollapsedPill, useChips } from '../Notch'
 import { ProviderLogo } from '../ProviderLogo'
 import { useFakeVoice, useReplayWords } from './AppearanceTab'
 import { useDictationSettings, useMicrophones, useModels, useStatus } from './dictationHooks'
@@ -41,10 +42,11 @@ function ProvidersCard() {
   const chips = useChips()
   // Installed first, so the ones that can be switched are never scrolled out of sight.
   const list = providers.filter((p) => p.supportsLimits).sort((a, b) => Number(b.installed) - Number(a.installed))
+  const [notchW, setNotchW] = useState(96)
   return (
     <section className="hm-card hm-providers" aria-label="Providers">
-      <div className="hm-notch hm-chips" style={{ width: collapsedWidthFor(chips.length, style, providers.length > 0) }}>
-        <CollapsedPill chips={chips} style={style} />
+      <div className="hm-notch hm-chips" style={{ width: notchW }}>
+        <CollapsedPill chips={chips} style={style} onWidth={setNotchW} />
       </div>
       <div className="hm-dock">
         {providers.length === 0 && <span className="hm-dim">Looking for your tools…</span>}

@@ -158,6 +158,10 @@ function createRenderer(): Renderer | null {
     e.preventDefault()
     lost = true
   })
+  // Programs and textures died with the context: drop this renderer so the next draw builds a fresh one.
+  cv.addEventListener('webglcontextrestored', () => {
+    shared = undefined
+  })
 
   return {
     render(ctx, o, rings, ringCount) {
@@ -210,8 +214,7 @@ function createRenderer(): Renderer | null {
 /** A background drawer: its own ring bookkeeping, the shared GPU context for the drawing. */
 export function createGlBackground(): GlBackground | null {
   if (shared === undefined) shared = createRenderer()
-  const renderer = shared
-  if (!renderer) return null
+  if (!shared) return null
 
   let rings: Array<{ born: number; strength: number }> = []
   let lastPeak = -9
@@ -242,7 +245,9 @@ export function createGlBackground(): GlBackground | null {
         ringBuf[k * 2] = rings[k].born
         ringBuf[k * 2 + 1] = rings[k].strength
       }
-      return renderer.render(ctx, o, ringBuf, rings.length)
+      // Re-read per draw: a restored context replaces `shared`; null (WebGL gone) falls back to the CPU drawer.
+      if (shared === undefined) shared = createRenderer()
+      return shared ? shared.render(ctx, o, ringBuf, rings.length) : false
     }
   }
 }

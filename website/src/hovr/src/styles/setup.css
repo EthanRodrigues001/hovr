@@ -1,0 +1,95 @@
+/* The setup window (880x560): words on the left, the app's own UI on the right. */
+@font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('../assets/caveat-600.woff2') format('woff2'); }
+html.setup { background: transparent; color-scheme: dark; }
+.ob { position: fixed; inset: 0; border-radius: 16px; overflow: hidden; background: #000; color: #fff; font-size: 13px; }
+.ob button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
+.ob button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.ob-say { position: absolute; top: 0; bottom: 0; left: 0; width: 340px; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 26px 30px 36px; }
+/* only the top strip drags the window: a drag region swallows every click over it, even on a button drawn above */
+.ob-say::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 64px; -webkit-app-region: drag; }
+.ob button { -webkit-app-region: no-drag; }
+.ob-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ob-foot { display: flex; align-items: center; justify-content: space-between; }
+.ob .ob-skip { position: relative; z-index: 1; padding: 0; }
+.ob-dots { position: relative; z-index: 1; display: flex; margin-left: -4px; }
+/* a 14x24 hit area around each 6px dot */
+.ob .ob-dots button { display: grid; place-items: center; min-width: 14px; height: 24px; padding: 0 3px; cursor: default; }
+.ob .ob-dots button:not(:disabled) { cursor: pointer; }
+.ob-dots button::before { content: ''; width: 6px; height: 6px; border-radius: 6px; background: #ffffff24; }
+.ob-dots button:not(:disabled)::before { background: #ffffff66; }
+.ob-dots button:not(:disabled):hover::before { background: #fff; }
+.ob-dots button.on::before { width: 18px; background: #fff; }
+
+.ob-words { position: absolute; top: 0; bottom: 0; left: 36px; width: 278px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.ob h1 { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.028em; text-wrap: balance; }
+.ob-words p { margin-top: 12px; color: #ffffff94; font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+.ob-acts { display: flex; align-items: center; gap: 4px; margin-top: 20px; }
+.ob .ob-go { height: 30px; padding: 0 14px; font-size: 12px; border-radius: 999px; background: #fff; color: #000; font-weight: 600; white-space: nowrap; }
+.ob .ob-go:disabled { background: #1a1a1c; color: #ffffff59; cursor: default; }
+.ob .ob-txt { height: 30px; padding: 0 10px; font-size: 12px; color: #ffffff94; font-weight: 500; white-space: nowrap; }
+.ob .ob-txt:hover { color: #fff; }
+
+/* full bleed: only the window is rounded, and the notch hangs from its real top edge */
+.ob-stage, .ob-on { position: absolute; top: 0; right: 0; bottom: 0; left: 340px; overflow: hidden; }
+.ob-stage { background: #09090b; }
+.ob-waves { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0.55; }
+/* the real notch, centred on the stage; scaled down while its panel is open so it fits */
+.ob-notch { position: absolute; inset: 0; transform-origin: 50% 0; transform: scale(1); transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.ob-notch.is-open { transform: scale(0.6); height: 166.7%; }
+.ob-ctl { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; z-index: 3; }
+.ob .ob-ctl button { width: 32px; height: 28px; border-radius: 8px; background: #000; color: #ffffffb3; }
+.ob-on { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; pointer-events: none; z-index: 1; }
+.ob-on > * { pointer-events: auto; }
+
+.ob-card { width: 100%; max-height: 100%; overflow-y: auto; background: #0c0c0e; border-radius: 19px; padding: 4px; }
+.ob .ob-m { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px 9px 12px; border-radius: 15px; text-align: left; }
+.ob-m + .ob-m { margin-top: 2px; }
+.ob .ob-m:hover { background: #151518; }
+.ob .ob-m[aria-checked='true'] { background: #1d1d20; }
+.ob-t { flex: 1; min-width: 0; }
+.ob-t b { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.ob-t small { display: block; font-size: 11.5px; color: #ffffff73; }
+.ob-tag { padding: 0 7px; border-radius: 999px; background: #ffffff14; color: #ffffffbf; font-size: 10px; line-height: 16px; }
+.ob-meta { font-size: 11.5px; color: #ffffff73; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ob-tick { position: relative; width: 20px; height: 20px; flex: none; border-radius: 50%; background: #fff; visibility: hidden; }
+.ob-tick::after { content: ''; position: absolute; left: 7px; top: 4.5px; width: 4px; height: 8px; border: solid #000; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+[aria-checked='true'] > .ob-tick { visibility: visible; }
+.ob-wave { width: 64px; height: 18px; flex: none; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
+
+.ob-ring { position: relative; width: 200px; height: 200px; display: grid; place-items: center; }
+.ob-ring i { position: absolute; inset: 0; border-radius: 50%; mask: radial-gradient(circle, transparent 89px, #000 90px); }
+.ob-ring b { font-size: 46px; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.ob-under { margin-top: 18px; padding: 7px 14px; border-radius: 999px; background: #000; color: #ffffffb3; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.ob-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.ob-row > span:first-child { flex: 1; }
+.ob-row small { display: block; font-size: 11.5px; color: #ffffff73; }
+.ob-switch { width: 40px; height: 22px; flex: none; display: flex; padding: 3px; border-radius: 99px; background: #ffffff24; }
+.ob-switch i { width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+
+.ob-pad { flex: none; }
+.ob-pad header { padding: 8px 14px 8px; font-size: 12px; color: #ffffff73; }
+.ob .ob-pad > div, .ob .ob-pad textarea { display: block; width: 100%; height: 150px; padding: 16px; border: 0; border-radius: 15px; background: #151518; color: #fff; font: 16px/1.6 'Inter', 'Segoe UI', sans-serif; resize: none; outline: 0; user-select: text; }
+.ob .ob-pad textarea:focus-visible { box-shadow: inset 0 0 0 1px #ffffff73; }
+.ob-pad textarea::placeholder, .ob-ph { color: #ffffff59; }
+.ob-status { min-height: 20px; margin-top: 12px; font-size: 12px; color: #ffffffb3; text-align: center; }
+
+.ob-doodle { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px #000) drop-shadow(0 0 8px #000); }
+.ob-doodle path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ob-draw 0.8s 0.25s ease-out forwards; }
+.ob-doodle path + path { animation-duration: 0.25s; animation-delay: 1s; }
+.ob-doodle text { fill: #fff; stroke: none; font: 600 25px 'Caveat', 'Segoe Print', cursive; opacity: 0; animation: ob-note 0.4s 0.45s forwards; }
+@keyframes ob-draw { to { stroke-dashoffset: 0; } }
+@keyframes ob-note { to { opacity: 1; } }
+:root[data-motion='reduce'] .ob-doodle path { stroke-dashoffset: 0; animation: none; }
+:root[data-motion='reduce'] .ob-doodle text { opacity: 1; animation: none; }
+:root[data-motion='reduce'] .ob-notch { transition: none; }
+
+/* "Your tools" rows: the model rows, without being pickable */
+.ob .ob-tool:hover { background: none; }
+.ob-tool.on > .ob-tick { visibility: visible; }
+.ob .ob-pill { flex: none; height: 26px; padding: 0 12px; border-radius: 999px; background: #fff; color: #000; font-size: 11.5px; font-weight: 600; }
+.ob .ob-pill.dim { background: #2a2a2e; color: #fff; }
+.ob-spin { width: 14px; height: 14px; flex: none; margin-right: 3px; border-radius: 50%; border: 2px solid #ffffff30; border-top-color: #fff; animation: ob-spin 0.8s linear infinite; }
+@keyframes ob-spin { to { transform: rotate(360deg); } }
+:root[data-motion='reduce'] .ob-spin { animation-duration: 2.4s; }
