@@ -45,7 +45,7 @@ function ProvidersCard() {
   const [notchW, setNotchW] = useState(96)
   return (
     <section className="hm-card hm-providers" aria-label="Providers">
-      <div className="hm-notch hm-chips" style={{ width: notchW + 20 }}>
+      <div className="hm-notch hm-chips" style={{ width: notchW }}>
         <CollapsedPill chips={chips} style={style} onWidth={setNotchW} />
       </div>
       <div className="hm-dock">

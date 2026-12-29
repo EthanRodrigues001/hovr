@@ -1299,6 +1299,8 @@ kbd {
 .dict-notch {
   position: absolute;
   inset: 0;
+  overflow: hidden; /* the dither canvas is a rectangle: follow the corners of whatever notch holds it */
+  border-radius: inherit;
   display: flex;
   align-items: center;
   justify-content: center;

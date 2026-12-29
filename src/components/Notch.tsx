@@ -106,13 +106,19 @@ function LogoChip({ chip: { status, remaining } }: { chip: Chip }) {
 export function CollapsedPill({ chips, style, onWidth }: { chips: Chip[]; style: CollapsedStyle; onWidth?: (w: number) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ width: number; xs: number[] }>({ width: 0, xs: [] })
+  // Unchanged readings set nothing: this effect runs after every render, and even a no-op setState there can loop.
+  const seen = useRef('')
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const measure = (): void => {
       const xs = [...el.querySelectorAll<HTMLElement>(':scope > .chip')].map((c) => c.offsetLeft + c.offsetWidth / 2)
-      setSize((old) => (old.width === el.offsetWidth && old.xs.join() === xs.join() ? old : { width: el.offsetWidth, xs }))
-      onWidth?.(el.offsetWidth)
+      const width = el.offsetWidth
+      const key = `${width}|${xs.join()}`
+      if (key === seen.current) return
+      seen.current = key
+      setSize({ width, xs })
+      onWidth?.(width)
     }
     const ro = new ResizeObserver(measure)
     ro.observe(el)

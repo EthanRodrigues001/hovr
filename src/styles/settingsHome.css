@@ -25,7 +25,11 @@
 .hm-notch::before { left: -11px; }
 .hm-notch::after { right: -11px; transform: scaleX(-1); }
 .hm-notch > * { border-radius: 0 0 17px 17px; }
-.hm-chips { height: 44px; border-radius: 0 0 22px 22px; }
+/* the closed notch at its real size: 28 tall, 8px flares */
+.hm .hm-chips, .hm-chips > * { height: 28px; border-radius: 0 0 14px 14px; }
+.hm-chips::before, .hm-chips::after { width: 8px; height: 8px; background: radial-gradient(circle at 0 100%, transparent 8px, #000 8.5px); }
+.hm-chips::before { left: -8px; }
+.hm-chips::after { right: -8px; }
 
 .hm-dock { margin: auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 324px; max-height: 100px; overflow-y: auto; scrollbar-width: none; }
 .hm .hm-logo { width: 46px; height: 46px; border-radius: 15px; background: #000; border: 1px solid #ffffff12; display: grid; place-items: center; }

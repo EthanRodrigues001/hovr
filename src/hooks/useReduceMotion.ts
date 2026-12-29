@@ -6,7 +6,7 @@ const QUERY = '(prefers-reduced-motion: reduce)'
 /** True when either the in-app "Reduce motion" setting or the OS setting asks for less motion. */
 export function useReduceMotion(): boolean {
   const app = useStore((s) => s.settings.reduceMotion)
-  const [os, setOs] = useState(() => window.matchMedia(QUERY).matches)
+  const [os, setOs] = useState(() => typeof window !== 'undefined' && window.matchMedia(QUERY).matches) // the website renders this on its server
   useEffect(() => {
     const mq = window.matchMedia(QUERY)
     const on = (): void => setOs(mq.matches)

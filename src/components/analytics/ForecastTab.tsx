@@ -64,9 +64,8 @@ const pct = (v: number) => `${v > 0 && v < 10 && v % 1 ? v.toFixed(1) : Math.rou
 
 /* ---------------------------------- chart ---------------------------------- */
 
-const W = 686
+const WIDE = 686
 const H = 164
-const x = (share: number) => 36 + (share / 100) * (W - 44)
 const y = (used: number) => 10 + H - (used / 100) * H
 const shareOf = (f: Forecast, t: number) => Math.max(0, Math.min(100, ((t - f.startsAt) / (f.resetsAt - f.startsAt)) * 100))
 
@@ -94,6 +93,16 @@ function valueAt(share: number, points: Array<[number, number]>, end: [number, n
 
 function Chart({ lines, samples, faint, now }: { lines: Array<{ item: Item; color: string }>; samples: Record<string, UsageSample[]>; faint: boolean; now: number }) {
   const [at, setAt] = useState<number | null>(null)
+  // a narrow chart is drawn at its own width, so its labels are not shrunk with it
+  const [svg, setSvg] = useState<SVGSVGElement | null>(null)
+  const [W, setW] = useState(WIDE)
+  useEffect(() => {
+    if (!svg) return
+    const observer = new ResizeObserver(() => setW(svg.clientWidth && svg.clientWidth < 480 ? svg.clientWidth : WIDE))
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [svg])
+  const x = (share: number) => 36 + (share / 100) * (W - 44)
   const drawn = lines
     .filter((l) => l.item.forecast.usedNow > 0)
     .map((l) => ({ ...l, points: usedPoints(l.item.forecast, samples[l.item.key] ?? [], now), end: endPoint(l.item.forecast) }))
@@ -106,7 +115,7 @@ function Chart({ lines, samples, faint, now }: { lines: Array<{ item: Item; colo
 
   return (
     <>
-      <svg className="as-chart" viewBox={`0 0 ${W} 196`} role="img" aria-label="Usage across each window, against even pace" onMouseMove={move} onMouseLeave={() => setAt(null)}>
+      <svg ref={setSvg} className="as-chart" viewBox={`0 0 ${W} 196`} role="img" aria-label="Usage across each window, against even pace" onMouseMove={move} onMouseLeave={() => setAt(null)}>
         <defs>
           {drawn.map((l, i) => (
             <linearGradient key={l.item.key} id={`as-fc-${i}`} x1="0" y1="0" x2="0" y2="1">
