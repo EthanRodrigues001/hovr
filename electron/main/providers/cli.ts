@@ -3,8 +3,20 @@
  * the vendor's program keeps the sign-in and talks to its own service.
  */
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
-import { tmpdir } from 'node:os'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { app } from 'electron'
 import { exists, findOnPath } from './util'
+
+/** Full path: a bare name lets Windows run a planted copy from the working folder. */
+export const system32 = (...path: string[]): string => join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', ...path)
+
+/** Not %TEMP%: a CLI reads project settings from its folder, and `claude -p` runs their hooks untrusted. */
+function cliCwd(): string {
+  const dir = join(app.getPath('userData'), 'cli-cwd')
+  mkdirSync(dir, { recursive: true })
+  return dir
+}
 
 /**
  * PATH first, then the installer's own folder (apps started from the Start menu often have a stale
@@ -24,7 +36,7 @@ export async function findCli(
 
 /** A `.cmd` shim needs the shell. `args` must be fixed strings from this code, never user input. */
 export function spawnCli(bin: string, args: readonly string[], env: NodeJS.ProcessEnv): ChildProcess {
-  const options = { env, cwd: tmpdir(), windowsHide: true } as const
+  const options = { env, cwd: cliCwd(), windowsHide: true } as const
   return /\.(cmd|bat)$/i.test(bin)
     ? spawn(`"${bin}" ${args.join(' ')}`, { ...options, shell: true })
     : spawn(bin, [...args], options)
@@ -33,7 +45,7 @@ export function spawnCli(bin: string, args: readonly string[], env: NodeJS.Proce
 /** Kill the whole tree: ending the shell alone would leave the CLI running. */
 export function killCli(child: ChildProcess): void {
   if (child.exitCode !== null || child.pid === undefined) return
-  if (process.platform === 'win32') execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {})
+  if (process.platform === 'win32') execFile(system32('taskkill.exe'), ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {})
   else child.kill('SIGKILL')
 }
 

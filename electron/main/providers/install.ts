@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { INSTALL_SCRIPTS } from '../../../shared/installers'
 import type { InstallResult, ProviderId } from '../../../shared/usage'
-import { findCli, runCli } from './cli'
+import { findCli, runCli, system32 } from './cli'
 
 export const INSTALLERS: Partial<Record<ProviderId, { bin: string; script: string; dir: (env: NodeJS.ProcessEnv) => string }>> = {
   claude: {
@@ -26,9 +26,12 @@ export const INSTALLERS: Partial<Record<ProviderId, { bin: string; script: strin
   }
 }
 
+/** `id` comes from the renderer: only our own entries count, not `constructor` and friends. */
+const installer = (id: ProviderId) => (Object.hasOwn(INSTALLERS, id) ? INSTALLERS[id] : undefined)
+
 /** True when hovr has an installer for this tool and its program is not on this PC. */
 export async function canInstall(id: ProviderId, env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
-  const tool = INSTALLERS[id]
+  const tool = installer(id)
   if (!tool || process.platform !== 'win32') return false
   return (await findCli(tool.bin, env, [join(tool.dir(env), `${tool.bin}.exe`)])) === undefined
 }
@@ -36,10 +39,10 @@ export async function canInstall(id: ProviderId, env: NodeJS.ProcessEnv = proces
 const running = new Map<ProviderId, Promise<InstallResult>>()
 
 async function run(id: ProviderId): Promise<InstallResult> {
-  const tool = INSTALLERS[id]
+  const tool = installer(id)
   if (!tool || process.platform !== 'win32') return { ok: false, message: 'HOVR cannot install this tool.' }
   const res = await runCli(
-    'powershell.exe',
+    system32('WindowsPowerShell', 'v1.0', 'powershell.exe'),
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `$ErrorActionPreference='Stop'; ${tool.script}`],
     process.env,
     15 * 60_000

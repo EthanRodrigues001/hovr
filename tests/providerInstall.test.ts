@@ -19,5 +19,6 @@ describe.runIf(process.platform === 'win32')('CLI install', () => {
   it('refuses tools it has no installer for', async () => {
     expect(await canInstall('grok', {})).toBe(false)
     expect((await installCli('grok')).ok).toBe(false)
+    expect((await installCli('constructor' as never)).ok).toBe(false)
   })
 })

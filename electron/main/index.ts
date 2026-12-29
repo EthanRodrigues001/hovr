@@ -23,6 +23,7 @@ import { prewarmHistory } from './history/historyService'
 import { startUsageService, stopUsageService } from './usageService'
 import { startAgentWatch } from './agents'
 import * as dictation from './dictation/service'
+import { system32 } from './providers/cli'
 import { loadSettings as readStoredSettings, settingsLoadProblem } from '../store/settings'
 
 function readSmoothAnimation(): boolean {
@@ -88,7 +89,7 @@ function registerToastIdentity(): void {
   if (process.platform !== 'win32') return
   const key = String.raw`HKCU\Software\Classes\AppUserModelId\com.hovr.app`
   const icon = app.isPackaged ? join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'toast.png') : join(app.getAppPath(), 'resources', 'toast.png')
-  const set = (name: string, value: string) => execFile('reg', ['add', key, '/v', name, '/t', 'REG_SZ', '/d', value, '/f'], () => {})
+  const set = (name: string, value: string) => execFile(system32('reg.exe'), ['add', key, '/v', name, '/t', 'REG_SZ', '/d', value, '/f'], () => {})
   set('DisplayName', 'HOVR')
   set('IconUri', icon)
   set('IconBackgroundColor', '0')
