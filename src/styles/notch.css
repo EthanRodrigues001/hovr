@@ -378,9 +378,11 @@
   inset: -4px;
 }
 .pcard-warn {
+  margin: 0 -8px;
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--low) 10%, transparent);
   font-size: 11px;
   color: var(--low);
-  padding-bottom: 10px;
 }
 .attn-row {
   display: flex;
@@ -425,6 +427,9 @@
 }
 .pgroup > * + .wrow {
   border-top: 1px solid #ffffff0f;
+}
+.pgroup > .pcard-warn + .acct {
+  border-top: 0;
 }
 .pgroup > .wrow-out + .wrow {
   border-top: 0;
