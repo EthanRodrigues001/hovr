@@ -1,6 +1,6 @@
 'use client'
 
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { AlignLeft, BatteryFull, ChevronUp, Folder, Globe, LayoutGrid, Search, SquareTerminal, Volume2, Wifi } from 'lucide-react'
 import { Notch } from '@/hovr/src/components/Notch'
@@ -74,13 +74,16 @@ function Desktop({ notepad, voice, phone }: { notepad: boolean; voice: number; p
     return () => window.clearInterval(id)
   }, [mic])
   const box = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(0.5)
+  const stageRef = useRef<HTMLDivElement>(null)
+  // the notch canvases redraw on timers, so they only run while the laptop is near the screen
+  const near = useInView(box, { margin: '200px 0px', initial: true })
   useEffect(() => {
     void useStore.getState().hydrate()
     useStore.setState({ open: false, view: 'usage' })
     const el = box.current
     if (!el) return
-    const fit = () => setScale(el.clientWidth / SW)
+    // written straight to the element: the card resizes on every scroll frame, too often to re-render the desktop
+    const fit = () => { if (stageRef.current) stageRef.current.style.transform = `scale(${el.clientWidth / SW})` }
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
@@ -88,17 +91,17 @@ function Desktop({ notepad, voice, phone }: { notepad: boolean; voice: number; p
   }, [])
   return (
     <div ref={box} className="absolute inset-0 overflow-hidden rounded-[1.1cqw] bg-black">
-      <div className="hovr-stage hero-stage absolute left-0 top-0 origin-top-left" style={{ width: SW, height: SH, transform: `scale(${scale})` }}>
+      <div ref={stageRef} className="hovr-stage hero-stage absolute left-0 top-0 origin-top-left" style={{ width: SW, height: SH, transform: 'scale(0.5)' }}>
         <DitherWallpaper />
         <NotepadWindow show={notepad} caret={notepad} origin={origin} k={NOTE_K} fs={phone ? 22 : 16} text={stage === 'done' ? LINE : ''} />
-        <Notch />
+        {near && <Notch />}
         {/* while you talk the notch grows into the dictation notch */}
-        {notepad && stage !== 'idle' && (
+        {near && notepad && stage !== 'idle' && (
           <div className="absolute left-1/2 top-0 -translate-x-1/2 overflow-hidden rounded-b-[18px] bg-black" style={{ width: 250, height: 34, zoom: PILL_K }}>
             <DictationNotch mode={stage === 'listening' ? 'recording' : stage} look={dictation} reduceMotion={false} />
           </div>
         )}
-        {notepad && stage !== 'idle' && (
+        {near && notepad && stage !== 'idle' && (
           <div className="absolute bottom-[64px] left-1/2 flex -translate-x-1/2 justify-center" style={{ width: 460, minHeight: 34, zoom: PILL_K }}>
             <DictationPill words={stage === 'listening' ? pillWords : []} status={status} layout={dictation.pillLayout} background={dictation.pillBackground} look={dictation} reduceMotion={false} />
           </div>
@@ -242,6 +245,17 @@ export function HeroLaptop() {
   const grow = useSpring(growRaw, { stiffness: 140, damping: 30, mass: 0.4 })
   const zoomRaw = useTransform(scrollYProgress, [0.02, 0.97], [0, 1])
   const zoom = useSpring(zoomRaw, { stiffness: 120, damping: 28, mass: 0.4 })
+  // while the card moves, its layers are composited instead of repainted each frame; off at rest so the zoomed UI is drawn sharp
+  const settle = useRef(0)
+  const moving = () => {
+    const el = section.current
+    if (!el) return
+    el.dataset.moving = ''
+    window.clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => delete el.dataset.moving, 200)
+  }
+  useMotionValueEvent(grow, 'change', moving)
+  useMotionValueEvent(zoom, 'change', moving)
   // a little push-in while the card grows, then the main move once it is pinned
   const [step, setStep] = useState<'idle' | 'usage' | 'notepad'>('idle')
   const [voice, setVoice] = useState(-1)
@@ -253,7 +267,7 @@ export function HeroLaptop() {
     setStep(next)
     setOpen(panel)
     setVoice(next === 'notepad' ? Math.round(clamp01((v - 0.56) / 0.38) * 50) / 50 : -1)
-    useStore.setState({ open: panel })
+    if (useStore.getState().open !== panel) useStore.setState({ open: panel })
   })
   // desktop positions in laptop-width units; the max-md ones put the notes above and below the laptop, at a readable size
   const notes: NoteProps[] = [
@@ -281,14 +295,14 @@ export function HeroLaptop() {
     <section ref={section} className="relative h-[340vh]">
       <motion.div className="sticky top-0 flex h-screen items-start justify-center" style={still || !ready ? { paddingTop: 80, paddingInline: 20 } : { paddingTop: padTop }}>
         <motion.div
-          className="relative aspect-[1.75] overflow-hidden bg-gradient-to-b from-[#f7f7f7] to-[#ffffff] [container-type:inline-size] max-md:aspect-[1/0.95]"
+          className="hero-card relative aspect-[1.75] overflow-hidden bg-gradient-to-b from-[#f7f7f7] to-[#ffffff] [container-type:inline-size] max-md:aspect-[1/0.95]"
           style={
             still || !ready
               ? { width: 'min(1200px, 100%, calc(78vh * 1.75))', borderRadius: 40 }
               : { width, height, borderRadius: radius }
           }
         >
-          <motion.div className="absolute inset-0" style={{ scale: still ? 1 : scale, transformOrigin: PIVOT }}>
+          <motion.div className="hero-zoom absolute inset-0" style={{ scale: still ? 1 : scale, transformOrigin: PIVOT }}>
             <Laptop notepad={step === 'notepad'} voice={voice} phone={phone} />
             <NoteLayer notes={notes} />
           </motion.div>
