@@ -3,12 +3,12 @@
 .hm button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 .hm button:disabled { cursor: default; }
 .hm button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.hm-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 4px 10px; }
+.hm-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 0 8px; }
 .hm-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
 .hm .hm-round { width: 28px; height: 28px; border-radius: 50%; background: #ffffff14; display: grid; place-items: center; }
 .hm .hm-round:hover { background: #fff; color: #000; }
-.hm-grid { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.hm-grid > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hm-grid { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hm-grid > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
 .hm-card { position: relative; flex: none; overflow: hidden; display: flex; flex-direction: column; align-items: center; border-radius: 26px; border: 1px solid #ffffff14; background: radial-gradient(ellipse 75% 60% at 50% 0%, #ffffff1c, transparent 70%), #ffffff06; }
 .hm-providers { height: 210px; }
