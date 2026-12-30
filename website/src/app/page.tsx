@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { ArrowUpRight } from 'lucide-react'
 import { ContourBg } from '@/components/ContourBg'
 import { HeroLaptop } from '@/components/HeroLaptop'
@@ -15,7 +16,10 @@ import { LimitsSection } from '@/components/sections/LimitsSection'
 import { ToolsSection } from '@/components/sections/ToolsSection'
 import { VoiceSection } from '@/components/sections/VoiceSection'
 import { getRelease } from '@/lib/release'
-import { REPO } from '@/lib/site'
+import { REPO, SITE_URL } from '@/lib/site'
+
+// here and not in the layout, or every other route would inherit "/" as its canonical
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 /** v2, built part by part. The previous site lives at /old. */
 const LINKS = [
@@ -38,6 +42,32 @@ export default async function Home() {
             '@context': 'https://schema.org',
             '@type': 'FAQPage',
             mainEntity: FAQ_ITEMS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
+          }).replace(/</g, '\\u003c')
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@graph': [
+              { '@type': 'WebSite', name: 'HOVR', alternateName: 'HOVR for Windows', url: SITE_URL },
+              {
+                '@type': 'SoftwareApplication',
+                name: 'HOVR',
+                description: 'A Windows notch that shows AI coding tool usage limits, with local voice typing.',
+                url: SITE_URL,
+                operatingSystem: 'Windows',
+                applicationCategory: 'DeveloperApplication',
+                softwareVersion: release.version,
+                downloadUrl: release.url,
+                screenshot: `${SITE_URL}/shots/usage.png`,
+                license: 'https://www.apache.org/licenses/LICENSE-2.0',
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+                author: { '@type': 'Person', name: 'Ethan Rodrigues', url: 'https://github.com/EthanRodrigues001' },
+                sameAs: [REPO]
+              }
+            ]
           }).replace(/</g, '\\u003c')
         }}
       />
