@@ -1345,6 +1345,7 @@ kbd {
   height: 100%;
   image-rendering: pixelated;
   pointer-events: none;
+  opacity: 0.55; /* the words sit on top: the pattern stays behind them */
 }
 .dpill-text {
   position: relative;
@@ -1578,7 +1579,7 @@ kbd {
   font-weight: 600;
 }
 .dd {
-  color: #8a8a8a;
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 .pi {
