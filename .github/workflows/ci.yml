@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   check:
-    runs-on: windows-latest
+    # Linux sets up about twice as fast; main still runs on Windows, where the app ships and the win32-only tests run.
+    runs-on: ${{ github.event_name == 'push' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
