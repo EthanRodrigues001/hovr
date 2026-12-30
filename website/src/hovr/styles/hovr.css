@@ -583,20 +583,46 @@
   transition: width 500ms var(--ease-out);
 }
 .bar-tick {
+  --r: 4px;
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  margin-left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  margin-left: -3.5px;
+  background: #000;
+  pointer-events: none;
+}
+.bar-tick i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 2px;
+  right: 2px;
   border-radius: 2px;
   background: #fff;
-  box-shadow: 0 0 0 1.5px #000000b3;
 }
-/* the line is thin to look at; this makes it easier to hover */
+/* the dark gap widens outward where it meets the bar's top and bottom edges */
+.bar-tick::before,
 .bar-tick::after {
   content: '';
   position: absolute;
-  inset: -6px -5px;
+  left: calc(var(--r) * -1);
+  right: calc(var(--r) * -1);
+  height: var(--r);
+}
+.bar-tick::before {
+  top: 0;
+  background:
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left top / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right top / var(--r) var(--r) no-repeat,
+    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+}
+.bar-tick::after {
+  bottom: 0;
+  background:
+    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat,
+    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
 }
 .bar-chip {
   display: inline-flex;

@@ -6,18 +6,17 @@
 .si-mark { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #000; }
 .si-t { flex: 1; min-width: 0; }
 .si-t b, .si .si-t h2 { display: block; margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; }
-.si-t h2 span { color: #ffffff59; }
-.si-t small { display: block; font-size: 11.5px; line-height: 1.4; color: #ffffff73; }
+.si-t h2 span { color: var(--text-tertiary); }
+.si-t small { display: block; font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
 .si .si-btn { flex: none; height: 28px; padding: 0 14px; border: 0; border-radius: 999px; background: #ffffff14; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .si .si-btn:hover:not(:disabled), .si .si-btn.pri { background: #fff; color: #000; }
 .si .si-btn:disabled { color: #ffffff4d; cursor: default; }
-.si button:focus-visible, .si summary:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .si summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
 .si summary::-webkit-details-marker { display: none; }
-.si summary > svg:last-child { flex: none; color: #ffffff59; transition: transform 0.15s; }
+.si summary > svg:last-child { flex: none; color: var(--text-tertiary); transition: transform 0.15s; }
 .si details[open] > summary > svg:last-child { transform: rotate(90deg); }
 
-.si-h { flex: none; margin: 2px 14px -4px; font-size: 12px; font-weight: 600; color: #ffffff73; }
+.si-h { flex: none; margin: 2px 14px -4px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
 .si-log { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .si-log details { border-radius: 15px; }
 .si-log details + details { margin-top: 2px; }
@@ -25,24 +24,24 @@
 .si-log summary { min-height: 36px; padding: 0 10px; border-radius: 15px; }
 .si-log details:not([open]) > summary:hover { background: #161618; }
 .si-ver { flex: none; width: 46px; box-sizing: border-box; font-size: 11px; line-height: 20px; font-weight: 600; text-align: center; border-radius: 999px; background: #ffffff14; font-variant-numeric: tabular-nums; }
-.si-log summary b { font-size: 12.5px; font-weight: 600; }
-.si-log summary em { font-style: normal; font-size: 10.5px; font-weight: 600; color: #6ee7a0; }
-.si-log summary small { margin-left: auto; font-size: 11.5px; color: #ffffff59; }
+.si-log summary b { font-size: 13px; font-weight: 600; }
+.si-log summary em { font-style: normal; font-size: 11px; font-weight: 600; color: #6ee7a0; }
+.si-log summary small { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
 .si-log ul { margin: 0; padding: 0 10px 8px 64px; list-style: disc; }
 .si-log li { font-size: 12px; line-height: 20px; color: #ffffffa6; }
-.si-log li::marker { color: #ffffff4d; }
+.si-log li::marker { color: var(--text-tertiary); }
 
-.si-open { flex: none; font-size: 11.5px; color: #ffffff73; }
+.si-open { flex: none; font-size: 12px; color: var(--text-tertiary); }
 .si kbd { padding: 3px 7px; border-radius: 6px; background: #ffffff14; color: #fff; font: inherit; font-size: 11px; font-weight: 600; }
-.si-rows { font-size: 12.5px; font-weight: 600; }
+.si-rows { font-size: 13px; font-weight: 600; }
 .si-rows p, .si-rows summary { display: flex; align-items: center; gap: 11px; min-height: 36px; margin: 0; padding: 0 10px; }
 .si-rows p + p { border-top: 1px solid #ffffff0f; }
 .si-rows svg { flex: none; color: #ffffffa6; }
 .si-credits summary span { flex: 1; }
 .si-credits ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 7px; list-style: none; border-top: 1px solid #ffffff0f; }
-.si-credits li { padding: 0 10px; border-radius: 999px; background: #161618; font-size: 11.5px; line-height: 22px; font-weight: 400; }
-.si-credits li i { margin-left: 6px; font-style: normal; color: #ffffff59; }
-.si-credits details > small { display: block; padding: 0 10px 8px; font-size: 11px; line-height: 1.5; font-weight: 400; color: #ffffff59; }
+.si-credits li { padding: 0 10px; border-radius: 999px; background: #161618; font-size: 12px; line-height: 22px; font-weight: 400; }
+.si-credits li i { margin-left: 6px; font-style: normal; color: var(--text-tertiary); }
+.si-credits details > small { display: block; padding: 0 10px 8px; font-size: 11px; line-height: 1.5; font-weight: 400; color: var(--text-tertiary); }
 .si .si-quit { align-self: flex-end; }
 :root[data-motion='reduce'] .si summary > svg:last-child { transition: none; }
 .si-welcome { display: flex; align-items: center; gap: 12px; padding: 10px; }

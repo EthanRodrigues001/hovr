@@ -2,10 +2,10 @@
 .vo { height: 100%; display: flex; flex-direction: column; }
 .vo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .vo em, .vo s { font-style: normal; text-decoration: none; }
-.vo h3 { flex: none; margin: 0 14px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: #ffffff73; }
+.vo h3 { flex: none; margin: 0 14px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
 .vo * + h3 { margin-top: 8px; }
-.vo-tx b { display: block; font-size: 12.5px; line-height: 18px; font-weight: 600; }
-.vo-tx small { display: block; font-size: 11.5px; line-height: 1.4; color: #ffffff73; }
+.vo-tx b { display: block; font-size: 13px; line-height: 18px; font-weight: 600; }
+.vo-tx small { display: block; font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
 
 .vo-panel { display: flex; flex-direction: column; gap: 5px; min-height: 0; padding: 5px; border-radius: 19px; background: #0c0c0e; }
 .vo-panel.words { flex: none; height: 234px; }
@@ -36,7 +36,7 @@
 
 /* clipboard: the dictation takes it for a moment, then yours is back */
 .keep .over { position: absolute; inset: 0 58px 0 0; display: flex; align-items: center; padding: 0 14px; background: #000; opacity: 0; animation: vo-ret 4s steps(1, end) infinite; }
-.keep em { margin-left: auto; font-size: 10.5px; font-weight: 600; color: #ffffff59; }
+.keep em { margin-left: auto; font-size: 11px; font-weight: 600; color: #ffffff59; }
 @keyframes vo-ret { 0%, 100% { opacity: 0; } 30% { opacity: 1; } 56% { opacity: 0; } }
 
 /* Win+V: the keys, then the Clipboard panel rises (cut off at the bottom) and the dictation drops in */
