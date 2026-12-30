@@ -319,3 +319,6 @@ svg.ring {
 #limits {
   scroll-margin-top: 4.5rem;
 }
+
+/* hero, only while it is scroll-animating (HeroLaptop sets data-moving) */
+[data-moving] :is(.hero-card, .hero-zoom, .hero-stage) { will-change: transform; }

@@ -1,5 +1,9 @@
 | Date | Change / PR | Test | Type | Result | Proof |
 |---|---|---|---|---|---|
+| 2026-12-30 | fix/website-lag | website typecheck, lint, production build | static, smoke | passed | tsc --noEmit, npm run lint, next build |
+| 2026-12-30 | fix/website-lag | hero canvas calls per 3 s with the hero off screen: 380 before, 0 after (1440); 241 and 0 (390); notch back on return | performance, regression | passed | headless Chrome, next start, both builds |
+| 2026-12-30 | fix/website-lag | hero scroll frame p95, before and after, 1440 and 390; screenshots match at 4 scroll points | performance, visual | passed | headless Chrome, Intel UHD |
+| 2026-12-30 | fix/website-lag | real browser window, a real phone, Firefox, Safari, app tests (app code untouched) | end to end | not run | |
 | 2026-12-29 | feat/stt | typecheck, 403 tests in 47 files, app build (clean checkout) | static, unit, integration, smoke | passed | npm ci, typecheck, test, build |
 | 2026-12-29 | feat/stt | CLI working folder, Windows tool paths, unknown install name | unit | passed | tests/spawnPaths.test.ts, tests/providerInstall.test.ts |
 | 2026-12-29 | feat/stt | website lint (0 errors), build, typecheck (clean checkout) | static, smoke | passed | npm run lint, build |
