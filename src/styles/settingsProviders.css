@@ -15,7 +15,6 @@
 .pv-group { background: #0c0c0e; border-radius: 12px; overflow: hidden; }
 .pv-head { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px 0 12px; min-height: 34px; }
 .pv button.pv-main { flex: none; width: 164px; display: flex; align-items: center; gap: 10px; align-self: stretch; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.pv button:focus-visible, .pv input:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .pv-main svg { flex: none; }
 .pv-head b { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .pv .pv-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
@@ -52,7 +51,6 @@
 @keyframes pv-spin { to { transform: rotate(360deg); } }
 :root[data-motion='reduce'] .pv-spin { animation-duration: 2.4s; }
 .pv .pv-head [role="switch"] { zoom: 0.62; }
-.pv input:focus-visible { outline: 1px solid #ffffff4d; outline-offset: -1px; }
 
 .pv-new input[type=password] { width: 150px; }
 .pv-new input[type=password] ~ .pv-end { gap: 10px; }

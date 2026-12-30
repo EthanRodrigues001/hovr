@@ -11,7 +11,6 @@
 .si .si-btn { flex: none; height: 28px; padding: 0 14px; border: 0; border-radius: 999px; background: #ffffff14; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .si .si-btn:hover:not(:disabled), .si .si-btn.pri { background: #fff; color: #000; }
 .si .si-btn:disabled { color: #ffffff4d; cursor: default; }
-.si button:focus-visible, .si summary:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .si summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
 .si summary::-webkit-details-marker { display: none; }
 .si summary > svg:last-child { flex: none; color: var(--text-tertiary); transition: transform 0.15s; }

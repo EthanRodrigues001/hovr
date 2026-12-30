@@ -30,7 +30,6 @@
 .vt-styles { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .vt .vt-card { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: center; padding: 6px 6px 9px; border: 0; border-radius: 19px; background: #0c0c0e; color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .vt .vt-card:hover { background: #151518; }
-.vt .vt-card:focus-visible, .vt .vt-row:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .vt-art { grid-column: 1 / -1; position: relative; overflow: hidden; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; padding-bottom: 6px; border-radius: 13px; background: #161618; }
 .vt-art em { font-size: 11px; font-weight: 600; color: #ffffff8c; }
 .vt-art .vt-keys { gap: 6px; }

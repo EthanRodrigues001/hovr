@@ -2,7 +2,6 @@
 .gn.lk { overflow-y: auto; scrollbar-width: none; }
 .gn .lk-card { flex: none; min-height: 0; }
 .lk .seg { white-space: nowrap; }
-.lk button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .lk-off { opacity: 0.35; pointer-events: none; }
 .lk .gn-cards { grid-template-columns: 1fr 1fr; }
 /* each shape card shows its own shape, whatever is chosen */

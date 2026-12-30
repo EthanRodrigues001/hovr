@@ -49,3 +49,8 @@
 .sheet.pages .k-prov { padding-left: 14px; padding-right: 10px; }
 .sheet.pages .k-addrow { padding: 10px 12px 0; }
 .sheet.pages .k-scroll { padding: 0 14px 6px; }
+
+/* One focus ring everywhere in Settings. The dropdown list is portalled to <body>, hence its own selector. */
+.hm :focus-visible, .sheet.pages :focus-visible, .sel-list .sel-opt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* large surfaces and rows inside clipping boxes draw it inside */
+.sheet.pages :is(.tab, .gn-card, .vt-card, .vt-row, .pv-main, summary, input, textarea):focus-visible, .sel-list .sel-opt:focus-visible { outline-offset: -2px; }
