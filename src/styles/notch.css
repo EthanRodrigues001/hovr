@@ -1047,6 +1047,9 @@ kbd {
   width: 100%;
   margin-bottom: 8px;
 }
+.empty .btn {
+  border-radius: 999px;
+}
 .empty-tool {
   display: flex;
   flex-direction: column;
@@ -1054,7 +1057,7 @@ kbd {
   gap: 7px;
   padding: 14px 4px 10px;
   border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
+  border-radius: 16px;
   opacity: 0.55;
   font-size: 11px;
   color: var(--text-tertiary);
@@ -1900,7 +1903,7 @@ kbd {
 @keyframes agent-wait { 50% { opacity: 0.4; } }
 
 /* "Needs attention" is a note, not a card: one slim line, no outlines */
-.pcard-attention .pgroup { padding: 0 6px 0 12px; border-radius: 12px; box-shadow: none; }
-.pcard-attention .attn-row { align-items: center; padding: 4px 0; }
-.pcard-attention .attn-act { border: 0; border-radius: 999px; background: #ffffff14; padding: 2px 10px; font-size: 11px; }
+.pcard-attention .pgroup { padding: 4px 8px; box-shadow: none; }
+.pcard-attention .attn-row { align-items: center; padding: 4px 0 4px 8px; }
+.pcard-attention .attn-act { border: 0; border-radius: 999px; background: #ffffff14; padding: 4px 12px; font-size: 11px; }
 .pcard-attention .attn-act:hover:not(:disabled) { background: #ffffff24; }
