@@ -10,7 +10,7 @@
 .vm .vm-top .sel-btn { box-sizing: border-box; width: 100%; height: 30px; border-radius: 10px; background: #0c0c0e; box-shadow: 0 0 0 1px #ffffff17; font-size: 12px; font-weight: 600; }
 .vm .vm-top .sel-btn:hover { box-shadow: 0 0 0 1px #ffffff40; }
 
-.vm .vm-btn, .vm .vm-add { flex: none; height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: #ffffff14; color: #fff; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.vm .vm-btn, .vm .vm-add { flex: none; height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: #ffffff14; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .vm .vm-add { height: 30px; border-radius: 10px; }
 .vm .vm-btn:hover, .vm .vm-add:hover { background: #fff; color: #000; }
 
@@ -21,10 +21,10 @@
 .vm-m.can { cursor: pointer; }
 .vm-m.can:hover { background: #151518; }
 .vm-tx { flex: 1; min-width: 0; }
-.vm-tx b { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 18px; font-weight: 600; }
-.vm-tx small { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.4; color: #ffffff73; }
+.vm-tx b { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 600; }
+.vm-tx small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.4; color: #ffffff73; }
 .vm-tx small.vm-err { color: #ff8a80; }
-.vm-tag { padding: 0 7px; border-radius: 999px; background: #ffffff14; color: #ffffffbf; font-size: 10px; line-height: 16px; }
+.vm-tag { padding: 0 7px; border-radius: 999px; background: #ffffff14; color: #ffffffbf; font-size: 11px; line-height: 16px; }
 .vm-bar { height: 3px; margin: 6px 0 3px; overflow: hidden; border-radius: 2px; background: #ffffff17; }
 .vm-bar i { display: block; height: 100%; background: #fff; transition: width 0.2s linear; }
 

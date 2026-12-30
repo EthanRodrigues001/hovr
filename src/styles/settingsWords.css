@@ -6,7 +6,7 @@
 .mw-stage .dpill { max-width: calc(100% - 24px); }
 .mw-stage .dw-bad { color: #ffa94d; }
 .mw-stage .dw-good { color: #6ee7a0; }
-.mw-cap { font-size: 11.5px; line-height: 16px; color: #ffffff73; }
+.mw-cap { font-size: 12px; line-height: 16px; color: #ffffff73; }
 .mw-cap b, .mw-foot b { color: #fff; }
 
 .mw-top { flex: none; display: flex; gap: 6px; }
@@ -21,10 +21,10 @@
 
 .mw-box { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px; border-radius: 19px; background: #0c0c0e; }
 .mw-grid { flex: none; display: grid; grid-template-columns: 1fr 18px 1fr 52px; align-items: center; gap: 8px; padding: 0 6px 0 10px; }
-.mw-head { padding-top: 6px; padding-bottom: 5px; font-size: 11.5px; font-weight: 600; color: #ffffff73; }
+.mw-head { padding-top: 6px; padding-bottom: 5px; font-size: 12px; font-weight: 600; color: #ffffff73; }
 .mw-head i { font-style: normal; font-weight: 400; color: #ffffff4d; }
 .mw-add { margin: 0; padding: 5px 6px; border-radius: 15px; background: #161618; }
-.mw-add input { min-width: 0; height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: #000; color: #fff; font: inherit; font-size: 12.5px; }
+.mw-add input { min-width: 0; height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: #000; color: #fff; font: inherit; font-size: 13px; }
 .mw-add input:focus { outline: 0; background: #222226; }
 .mw-add input.mw-word { font-weight: 600; }
 .mw-add input::placeholder { color: #ffffff4d; font-weight: 400; }
@@ -33,16 +33,16 @@
 .mw-rows li { min-height: 34px; }
 .mw-rows li + li { border-top: 1px solid #ffffff0f; }
 .mw-heard { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; padding: 4px 0; }
-.mw-heard span { padding: 0 8px; border-radius: 999px; background: #ffffff12; color: #ffffffbf; font-size: 11.5px; line-height: 20px; }
-.mw-heard em { font-style: normal; font-size: 11.5px; color: #ffffff4d; }
-.mw-rows b { padding-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.mw-heard span { padding: 0 8px; border-radius: 999px; background: #ffffff12; color: #ffffffbf; font-size: 12px; line-height: 20px; }
+.mw-heard em { font-style: normal; font-size: 12px; color: #ffffff4d; }
+.mw-rows b { padding-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .mw .mw-del { justify-self: end; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: #ffffff4d; cursor: pointer; }
 .mw .mw-del:hover { background: #ffffff14; color: #fff; }
 .mw-rows li.mw-none { padding: 12px 10px; font-size: 12px; color: #ffffff73; }
 
 .mw-paste { gap: 6px; padding: 6px; }
-.mw-paste p { margin: 2px 4px; font-size: 11.5px; color: #ffffff73; }
-.mw-paste textarea { height: 150px; resize: none; padding: 10px; border: 0; border-radius: 15px; background: #000; color: #fff; font: inherit; font-size: 12.5px; line-height: 1.6; }
+.mw-paste p { margin: 2px 4px; font-size: 12px; color: #ffffff73; }
+.mw-paste textarea { height: 150px; resize: none; padding: 10px; border: 0; border-radius: 15px; background: #000; color: #fff; font: inherit; font-size: 13px; line-height: 1.6; }
 .mw-paste textarea:focus { outline: 0; background: #101012; }
 .mw-paste div { display: flex; justify-content: flex-end; gap: 6px; }
-.mw-foot { flex: none; margin: 0 14px; font-size: 11.5px; line-height: 1.5; color: #ffffff73; }
+.mw-foot { flex: none; margin: 0 14px; font-size: 12px; line-height: 1.5; color: #ffffff73; }

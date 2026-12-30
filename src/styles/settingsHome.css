@@ -39,7 +39,7 @@
 .hm .hm-logo:disabled { border-style: dashed; border-color: #ffffff22; }
 .hm-dim { color: var(--text-tertiary); font-size: 12px; }
 
-.hm .hm-tab { position: relative; display: flex; align-items: center; gap: 8px; background: #000; border-radius: 18px 18px 0 0; padding: 9px 22px 10px; margin-bottom: -1px; font-size: 12.5px; font-weight: 600; color: #ffffffb3; }
+.hm .hm-tab { position: relative; display: flex; align-items: center; gap: 8px; background: #000; border-radius: 18px 18px 0 0; padding: 9px 22px 10px; margin-bottom: -1px; font-size: 13px; font-weight: 600; color: #ffffffb3; }
 .hm-tab::before, .hm-tab::after { content: ''; position: absolute; bottom: 0; width: 12px; height: 12px; background: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px); }
 .hm-tab::before { left: -12px; }
 .hm-tab::after { right: -12px; transform: scaleX(-1); }
@@ -63,16 +63,16 @@
 .hm-keywrap i { font-style: normal; font-size: 22px; font-weight: 300; color: #ffffff59; margin: 0 10px; }
 .hm-keys kbd { font-family: inherit; font-size: 16px; font-weight: 600; height: 62px; min-width: 70px; padding: 0 18px; border-radius: 15px; background: linear-gradient(#313137, #1c1c20); box-shadow: 0 6px 0 #060607, 0 12px 22px #000b; display: grid; place-items: center; }
 .hm-keys:hover kbd { transform: translateY(2px); box-shadow: 0 4px 0 #060607; }
-.hm-problem { margin: 0 14px 6px; color: var(--low); font-size: 11.5px; text-align: center; }
+.hm-problem { margin: 0 14px 6px; color: var(--low); font-size: 12px; text-align: center; }
 .hm-tiles { align-self: stretch; flex: none; display: grid; grid-template-columns: 1fr 1.25fr 52px; gap: 6px; margin: 0 10px 10px; }
 .hm .hm-tiles button { background: #000; border-radius: 16px; height: 52px; padding: 0 13px; text-align: left; white-space: nowrap; overflow: hidden; min-width: 0; }
 .hm .hm-tiles button:hover { background: #16161a; }
 .hm-tiles small { display: block; font-size: 11px; color: #ffffff66; }
-.hm-tiles b { display: block; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.hm-tiles b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .hm .hm-tiles .hm-more { text-align: center; padding: 0; font-size: 18px; color: #ffffff8c; }
 .hm-offv { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
 .hm-offv b { font-size: 17px; letter-spacing: -0.02em; }
-.hm-offv small { font-size: 12.5px; line-height: 1.5; color: #ffffff80; }
+.hm-offv small { font-size: 13px; line-height: 1.5; color: #ffffff80; }
 .hm-wave { display: flex; gap: 3px; align-items: center; height: 40px; mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); }
 .hm-wave u { width: 4px; border-radius: 2px; background: #ffffff59; }
 .hm .hm-turn { align-self: stretch; flex: none; margin: 0 10px 10px; height: 46px; border-radius: 16px; background: #fff; color: #000; font-weight: 600; }
@@ -82,7 +82,7 @@
 .hm-hero b { font-size: 36px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
 .hm-hero b.none { font-size: 28px; color: #ffffff59; }
 .hm-tags { display: flex; gap: 6px; }
-.hm-tags span { background: #ffffff0f; border-radius: 999px; padding: 3px 11px; font-size: 11.5px; color: #ffffffb3; }
+.hm-tags span { background: #ffffff0f; border-radius: 999px; padding: 3px 11px; font-size: 12px; color: #ffffffb3; }
 .hm .hm-open { gap: 12px; padding: 0 14px 0 12px; font-weight: 600; text-align: left; }
 .hm .hm-open:hover { background: #141417; }
 .hm-end { margin-left: auto; color: #ffffff73; flex: none; }
@@ -106,9 +106,9 @@
 .hm-appmain svg { align-self: center; margin-right: 4px; }
 .hm-appmain b { font-size: 34px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
 .hm-appmain small { font-size: 15px; color: #ffffff73; font-variant-numeric: tabular-nums; }
-.hm .hm-update { margin-left: auto; height: 32px; border-radius: 999px; padding: 0 14px; background: #fff; color: #000; font-weight: 600; font-size: 12.5px; }
+.hm .hm-update { margin-left: auto; height: 32px; border-radius: 999px; padding: 0 14px; background: #fff; color: #000; font-weight: 600; font-size: 13px; }
 
-.hm-foot { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 0 10px; font-size: 11.5px; }
+.hm-foot { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 0 10px; font-size: 12px; }
 .hm .hm-quick, .hm .hm-all { display: flex; align-items: center; gap: 8px; height: 26px; border-radius: 999px; background: #161618; font-weight: 600; }
 .hm .hm-quick:hover, .hm .hm-all:hover { background: #222226; }
 .hm .hm-quick { padding: 0 6px 0 11px; color: #ffffffc4; }

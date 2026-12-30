@@ -16,7 +16,7 @@
 .lk-rows .gn-off { justify-self: center; }
 .lk-pill { position: absolute; left: 0; right: 0; bottom: 44px; display: flex; justify-content: center; }
 .lk-states { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 3px; }
-.lk .lk-states button { padding: 3px 9px; border: 0; border-radius: 999px; background: #00000059; color: #ffffff8c; font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+.lk .lk-states button { padding: 3px 9px; border: 0; border-radius: 999px; background: #00000059; color: #ffffff8c; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .lk .lk-states button.on { background: #fff; color: #000; }
 
 /* every small preview of the notch inside the app follows the chosen shape */

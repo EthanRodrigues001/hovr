@@ -2,15 +2,15 @@
 .vt { height: 100%; display: flex; flex-direction: column; gap: 8px; }
 .vt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .vt i, .vt em { font-style: normal; }
-.vt b { display: block; font-size: 12.5px; font-weight: 600; }
-.vt small { display: block; font-size: 11.5px; line-height: 1.4; color: #ffffff73; }
+.vt b { display: block; font-size: 13px; font-weight: 600; }
+.vt small { display: block; font-size: 12px; line-height: 1.4; color: #ffffff73; }
 
 .vt-hero { flex: 1; min-height: 190px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 19px; background: #0c0c0e; }
 .vt-top { display: flex; align-items: center; gap: 10px; padding: 4px 6px 0 7px; }
 .vt-top > span { margin-right: auto; }
 .vt small.warn { color: #ffa94d; }
 .vt-desk { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding-top: 34px; border-radius: 13px; background: #161618; }
-.vt-off { margin-bottom: 34px; font-size: 12.5px; font-weight: 600; color: #ffffff59; }
+.vt-off { margin-bottom: 34px; font-size: 13px; font-weight: 600; color: #ffffff59; }
 .vt-field { box-sizing: border-box; width: 380px; max-width: 90%; min-height: 40px; padding: 10px 14px; border-radius: 12px; background: #0a0a0b; font-size: 13px; }
 .vt-field i { display: inline-block; width: 1.5px; height: 15px; margin-left: 1px; vertical-align: -3px; background: #fff; }
 
