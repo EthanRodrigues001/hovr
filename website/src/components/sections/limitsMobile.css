@@ -9,7 +9,7 @@
 }
 
 /* usage: the bar goes under its name, at full width */
-.limits-phone .wrow { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 0; }
+.limits-phone .wrow { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 0 8px 6px; }
 .limits-phone .wrow-info { display: flex; align-items: baseline; justify-content: space-between; }
 
 /* forecast and spend: side by side becomes top and bottom */

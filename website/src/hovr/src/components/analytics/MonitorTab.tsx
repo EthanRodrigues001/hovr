@@ -269,7 +269,7 @@ export function MonitorTab() {
       <div className="as-switch" role="group" aria-label="Tool">
         <button type="button" aria-pressed={!picked} onClick={() => setOnly(null)}>
           <LayoutGrid size={13} />
-          All<em>{tools.length}</em>
+          All
         </button>
         {tools.map((t) => (
           <button key={t.id} type="button" aria-pressed={picked === t} onClick={() => setOnly(t.id)}>

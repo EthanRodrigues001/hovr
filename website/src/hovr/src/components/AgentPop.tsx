@@ -8,7 +8,7 @@ import type { AgentEvent } from '../../shared/agentState'
 import { PROVIDER_META } from '../lib/providers'
 import { ProviderLogo } from './ProviderLogo'
 
-export const AGENT_SIZE = { width: 300, height: 46 }
+export const AGENT_SIZE = { width: 300, height: 48 }
 export const AGENT_MS = 4500
 
 export function ranFor(seconds: number): string {
@@ -22,13 +22,15 @@ export function AgentPop({ event: { tool, kind, seconds } }: { event: AgentEvent
   const sub = done ? (seconds > 0 ? `Ran for ${ranFor(seconds)}` : 'Your turn') : 'Waiting for your answer'
   return (
     <div className="back agent" style={{ width: AGENT_SIZE.width, height: AGENT_SIZE.height, '--accent': accent } as CSSProperties} role="status" aria-label={`${short} ${done ? 'finished' : 'needs you'}`}>
-      <ProviderLogo id={tool} size={20} />
+      <span className="back-ring">
+        <ProviderLogo id={tool} size={20} />
+      </span>
       <span className="back-text" aria-hidden>
         <b>{done ? `${short} finished` : `${short} needs you`}</b>
         <span>{sub}</span>
       </span>
       <span className={`agent-badge ${done ? '' : 'is-wait'}`} aria-hidden>
-        {done ? <Check size={13} strokeWidth={3} /> : <MessageCircleQuestion size={13} strokeWidth={2.6} />}
+        {done ? <Check size={14} strokeWidth={3} /> : <MessageCircleQuestion size={14} strokeWidth={2.6} />}
       </span>
     </div>
   )

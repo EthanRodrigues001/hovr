@@ -112,8 +112,8 @@ export function WindowRow({ window, now, provider }: { window: UsageWindow; now:
           </>
         )}
       >
-        <div className="bar-fill" style={{ width: `${exact}%` }} />
-        {tick !== null && <div className="bar-tick" style={{ left: `${tick}%` }} {...on(<><b>Even-spend position</b><span>Where you would be if you used it evenly. Fill ending before this means you are burning faster.</span></>)}><i /></div>}
+        <div className="bar-fill" style={{ width: `${exact}%`, minWidth: exact > 0 ? 16 : 0 }} />
+        {tick !== null && <div className="bar-tick" style={{ left: `clamp(8px, ${tick}%, calc(100% - 8px))` }} {...on(<><b>Even-spend position</b><span>Where you would be if you used it evenly. Fill ending before this means you are burning faster.</span></>)} />}
         <div className="bar-chips">
           {(resets || PaceIcon) && (
             <span className="bar-chip">

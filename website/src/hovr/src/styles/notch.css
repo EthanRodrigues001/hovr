@@ -378,9 +378,11 @@
   inset: -4px;
 }
 .pcard-warn {
+  margin: 0 -14px;
+  padding: 4px 14px;
+  background: color-mix(in srgb, var(--low) 10%, transparent);
   font-size: 11px;
   color: var(--low);
-  padding-bottom: 10px;
 }
 .attn-row {
   display: flex;
@@ -418,13 +420,18 @@
 /* ---------- a usage window ---------- */
 .wrow {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 138px 1fr;
   align-items: center;
-  gap: 16px;
-  padding: 3px 0;
+  gap: 12px;
+  /* 8px all round the bar inside the 16px card, so the bar's corner is 8px; text stays at 14px */
+  margin: 0 -6px;
+  padding: 8px 0 8px 6px;
 }
 .pgroup > * + .wrow {
   border-top: 1px solid #ffffff0f;
+}
+.pgroup > .pcard-warn + .acct {
+  border-top: 0;
 }
 .pgroup > .wrow-out + .wrow {
   border-top: 0;
@@ -463,8 +470,8 @@
 .bar {
   --fill: color-mix(in srgb, var(--accent, #888) 62%, #000);
   position: relative;
-  height: 28px;
-  border-radius: 7px;
+  height: 32px;
+  border-radius: 8px;
   overflow: hidden;
   background: repeating-linear-gradient(
     135deg,
@@ -479,54 +486,29 @@
   transition: width 500ms var(--ease-out);
 }
 .bar-tick {
-  --r: 4px;
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 7px;
-  margin-left: -3.5px;
-  background: #000;
-  pointer-events: none;
-}
-.bar-tick i {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 2px;
-  right: 2px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  margin-left: -1px;
   border-radius: 2px;
   background: #fff;
+  box-shadow: 0 0 0 1.5px #000000b3;
 }
-/* the dark gap widens outward where it meets the bar's top and bottom edges */
-.bar-tick::before,
+/* the line is thin to look at; this makes it easier to hover */
 .bar-tick::after {
   content: '';
   position: absolute;
-  left: calc(var(--r) * -1);
-  right: calc(var(--r) * -1);
-  height: var(--r);
-}
-.bar-tick::before {
-  top: 0;
-  background:
-    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left top / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right top / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
-}
-.bar-tick::after {
-  bottom: 0;
-  background:
-    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+  inset: -6px -5px;
 }
 .bar-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(8, 8, 10, 0.88);
+  padding: 0 8px;
+  /* the bar's 8px less the 4px inset; opaque so the tick never shows through */
+  border-radius: 4px;
+  background: #0c0c0e;
   font-size: 11px;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -825,7 +807,7 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   pointer-events: none;
   z-index: 5;
 }
@@ -839,11 +821,19 @@ kbd {
   gap: 8px;
   max-width: 88%;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 12px;
-  background: #1c1c21;
-  border: 1px solid var(--surface-3);
+  text-align: left;
+  background: #1c1c1f;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: background 120ms;
+}
+.toast:hover {
+  background: #2a2a2e;
+}
+.toast:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .toast-error {
   color: var(--critical);
@@ -856,11 +846,10 @@ kbd {
 
 .bar-chips {
   position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
   display: flex;
-  gap: 6px;
 }
 /* a strip under its row, only while that limit is on course to run out */
 .wrow-out {
@@ -883,8 +872,8 @@ kbd {
   height: 24px;
   margin: 0 -14px;
   padding: 0 14px;
-  border-top: 1px solid #ffffff24;
-  background: #1b1b1f;
+  border-top: 1px solid #ffffff0f;
+  background: #ffffff0a;
   font-size: 11.5px;
   white-space: nowrap;
 }
@@ -916,15 +905,15 @@ kbd {
 }
 .acct-more {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 138px 1fr;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: calc(100% + 28px);
   min-height: 30px;
   margin: 0 -14px;
   padding: 4px 14px;
   border: 0;
-  border-top: 1px solid #ffffff24;
+  border-top: 1px solid #ffffff0f;
   background: none;
   color: var(--text-secondary);
   font: inherit;
@@ -1034,6 +1023,9 @@ kbd {
   width: 100%;
   margin-bottom: 8px;
 }
+.empty .btn {
+  border-radius: 999px;
+}
 .empty-tool {
   display: flex;
   flex-direction: column;
@@ -1041,7 +1033,7 @@ kbd {
   gap: 7px;
   padding: 14px 4px 10px;
   border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
+  border-radius: 16px;
   opacity: 0.55;
   font-size: 11px;
   color: var(--text-tertiary);
@@ -1327,16 +1319,16 @@ kbd {
 /* ---------- dictation pill ---------- */
 .dpill {
   position: relative;
-  height: 34px;
-  border-radius: 17px;
+  height: 28px;
+  border-radius: 14px;
   background: #000;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: 8px;
+  padding: 0 12px;
   overflow: hidden;
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
 }
 .pill-bg {
   position: absolute;
@@ -1345,6 +1337,7 @@ kbd {
   height: 100%;
   image-rendering: pixelated;
   pointer-events: none;
+  opacity: 0.55; /* the words sit on top: the pattern stays behind them */
 }
 .dpill-text {
   position: relative;
@@ -1385,15 +1378,6 @@ kbd {
     filter: blur(0);
   }
 }
-.dpill-esc {
-  position: relative;
-  font: 600 10px/1 inherit;
-  color: #9a9aa0;
-  background: #1e1e21;
-  border-radius: 5px;
-  padding: 4px 6px;
-}
-
 /* ---------- settings > appearance ---------- */
 .ap-preview {
   border-radius: 12px;
@@ -1562,13 +1546,19 @@ kbd {
 
 /* ---------- pill statuses (from the 07 prototype) ---------- */
 .dpill {
-  gap: 9px;
   width: max-content;
-  max-width: 440px;
+  max-width: 400px;
   white-space: nowrap;
 }
 .dpill-stream {
-  width: 340px;
+  width: 300px;
+}
+/* an icon or the keycap sits closer to the rounded end than plain text does */
+.dpill:has(> .pi) {
+  padding-left: 8px;
+}
+.dpill:has(> .dpill-esc) {
+  padding-right: 6px;
 }
 .dpill > *:not(.pill-bg) {
   position: relative;
@@ -1578,12 +1568,12 @@ kbd {
   font-weight: 600;
 }
 .dd {
-  color: #8a8a8a;
-  font-size: 12px;
+  color: var(--text-tertiary);
+  font-size: 11px;
 }
 .pi {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex: none;
   fill: none;
 }
@@ -1661,10 +1651,13 @@ kbd {
 }
 .dpill-esc {
   background: #ffffff1a;
-  color: #cfcfcf;
-  border-radius: 5px;
-  padding: 1px 6px;
-  font: 600 10.5px/1.5 system-ui, sans-serif;
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
 }
 
 /* ---------- settings > dictation ---------- */
@@ -1839,12 +1832,11 @@ kbd {
   position: fixed;
   z-index: 2000;
   max-width: 260px;
-  padding: 6px 9px;
+  padding: 8px 12px;
   border-radius: 8px;
-  background: #18181c;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1c1c1f;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: #fff;
   white-space: normal;
@@ -1865,7 +1857,7 @@ kbd {
 .urow-end { margin-left: auto; flex: none; align-items: flex-end; }
 
 /* "It's back" (BackReset.tsx): the ring and the logo fill back up */
-.back { display: flex; align-items: center; gap: 11px; padding: 0 18px 0 10px; white-space: nowrap; font-size: 13px; }
+.back { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 8px; white-space: nowrap; font-size: 13px; }
 .back.is-logo { justify-content: center; gap: 8px; padding: 0; }
 .back.is-logo b { font-weight: 600; }
 .back-ring { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; }
@@ -1881,13 +1873,13 @@ kbd {
 .back-pct { margin-left: auto; font-size: 15px; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
 
 /* "Agent done / waiting" pop: reuses the .back layout */
-.agent { gap: 10px; padding: 0 14px; }
-.agent-badge { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #000; flex: none; }
+.agent { padding-right: 12px; }
+.agent-badge { margin-left: auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #000; flex: none; }
 .agent-badge.is-wait { background: var(--low); animation: agent-wait 1.2s ease-in-out infinite; }
 @keyframes agent-wait { 50% { opacity: 0.4; } }
 
 /* "Needs attention" is a note, not a card: one slim line, no outlines */
-.pcard-attention .pgroup { padding: 0 6px 0 12px; border-radius: 12px; box-shadow: none; }
-.pcard-attention .attn-row { align-items: center; padding: 4px 0; }
-.pcard-attention .attn-act { border: 0; border-radius: 999px; background: #ffffff14; padding: 2px 10px; font-size: 11px; }
+.pcard-attention .pgroup { padding: 4px 8px; box-shadow: none; }
+.pcard-attention .attn-row { align-items: center; padding: 4px 0 4px 8px; }
+.pcard-attention .attn-act { border: 0; border-radius: 999px; background: #ffffff14; padding: 4px 12px; font-size: 11px; }
 .pcard-attention .attn-act:hover:not(:disabled) { background: #ffffff24; }

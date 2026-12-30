@@ -58,7 +58,7 @@ export function BackReset({ back: { provider, from, remaining } }: { back: Limit
       </span>
       <span className="back-text" aria-hidden>
         <b>{short}</b>
-        <span>limit reset</span>
+        <span>Limit reset</span>
       </span>
       <span className="back-pct" aria-hidden>
         {Math.round(pct)}%

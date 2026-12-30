@@ -39,7 +39,7 @@ interface Props {
   reduceMotion: boolean
 }
 
-export const PILL_H = 34
+export const PILL_H = 28 // the closed notch's height (.dpill in notch.css)
 /** Longest status title shown whole; longer engine errors are cut at a word with an ellipsis (full text in the tooltip). */
 const TITLE_MAX = 48
 
@@ -65,20 +65,20 @@ function Icon({ kind }: { kind: PillIcon }): ReactNode {
         <svg className="pi dsp" viewBox="0 0 16 16">
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i * Math.PI) / 4
-            return <circle key={i} cx={8 + 5.3 * Math.sin(a)} cy={8 - 5.3 * Math.cos(a)} r="1.25" fill="#8ab4ff" style={{ animationDelay: `${(-0.9 + i * 0.1125).toFixed(3)}s` }} />
+            return <circle key={i} cx={8 + 5.3 * Math.sin(a)} cy={8 - 5.3 * Math.cos(a)} r="1.25" fill={STATE_HEX.transcribing} style={{ animationDelay: `${(-0.9 + i * 0.1125).toFixed(3)}s` }} />
           })}
         </svg>
       )
     case 'check':
       return (
-        <svg className="pi ckd" viewBox="0 0 16 16" stroke="#6ee7a0" {...S}>
+        <svg className="pi ckd" viewBox="0 0 16 16" stroke={STATE_HEX.done} {...S}>
           <circle cx="8" cy="8" r="6.4" />
           <path className="c" d="M5.2 8.2l2 2 3.6-4" />
         </svg>
       )
     case 'quiet':
       return (
-        <svg className="pi fl" viewBox="0 0 16 16" stroke="#ffc46b" strokeWidth="2" strokeLinecap="round" fill="none">
+        <svg className="pi fl" viewBox="0 0 16 16" stroke={STATE_HEX.warn} strokeWidth="2" strokeLinecap="round" fill="none">
           {[2.5, 5.25, 8, 10.75, 13.5].map((x) => (
             <path key={x} d={`M${x} 8v.01`} />
           ))}
@@ -86,21 +86,21 @@ function Icon({ kind }: { kind: PillIcon }): ReactNode {
       )
     case 'micoff':
       return (
-        <svg className="pi" viewBox="0 0 16 16" stroke="#ff7a7a" {...S}>
+        <svg className="pi" viewBox="0 0 16 16" stroke={STATE_HEX.warn} {...S}>
           <rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" />
           <path d="M3 7.75a5 5 0 008.2 3.8M8 12.75v1.75M2.5 2.5l11 11" />
         </svg>
       )
     case 'x':
       return (
-        <svg className="pi" viewBox="0 0 16 16" stroke="#9a9a9a" {...S}>
+        <svg className="pi" viewBox="0 0 16 16" stroke={STATE_HEX.cancelled} {...S}>
           <circle cx="8" cy="8" r="6.4" />
           <path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" />
         </svg>
       )
     case 'alert':
       return (
-        <svg className="pi" viewBox="0 0 16 16" stroke="#ff7a7a" {...S}>
+        <svg className="pi" viewBox="0 0 16 16" stroke={STATE_HEX.failed} {...S}>
           <circle cx="8" cy="8" r="6.4" />
           <path d="M8 4.8v3.8M8 11.2v.01" />
         </svg>

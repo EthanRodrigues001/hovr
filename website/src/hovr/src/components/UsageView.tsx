@@ -146,9 +146,9 @@ function ProviderCard({
               sub={i === 0 && resets > 0 ? `${sub} · ${resets} ${resets === 1 ? 'reset' : 'resets'}` : sub}
             />
           ))}
+          {stale}
           {accounts.length > 0 && <AccountUsage accounts={accounts} now={now} rings />}
         </div>
-        {stale}
       </section>
     )
   }
@@ -179,9 +179,9 @@ function ProviderCard({
             provider={status.id}
           />
         ))}
+        {stale}
         {accounts.length > 0 && <AccountUsage accounts={accounts} now={now} rings={false} />}
       </div>
-      {stale}
     </section>
   )
 }
