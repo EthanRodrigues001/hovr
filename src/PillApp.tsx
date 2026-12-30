@@ -55,7 +55,7 @@ export default function PillApp() {
             setView((v) => (v.kind === 'text' ? { kind: 'text', words: v.words.map((w) => ({ ...w, final: true })) } : { kind: 'status', status: TRANSCRIBING }))
             break
           case 'no-speech':
-            setView({ kind: 'status', status: { icon: 'quiet', title: "Didn't catch that", detail: 'move closer', shake: true } })
+            setView({ kind: 'status', status: { icon: 'quiet', title: 'Didn’t catch that', detail: 'move closer', shake: true } })
             break
           case 'muted':
             setView({ kind: 'status', status: { icon: 'micoff', title: 'Microphone is muted' } })
