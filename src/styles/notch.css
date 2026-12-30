@@ -487,12 +487,13 @@
 }
 .bar-tick {
   --r: 4px;
+  --gap: #0c0c0e; /* the card behind the bar, so the gap reads as cut through */
   position: absolute;
   top: 0;
   bottom: 0;
   width: 7px;
   margin-left: -3.5px;
-  background: #000;
+  background: var(--gap);
   pointer-events: none;
 }
 .bar-tick i {
@@ -504,7 +505,7 @@
   border-radius: 2px;
   background: #fff;
 }
-/* the dark gap widens outward where it meets the bar's top and bottom edges */
+/* the gap widens outward where it meets the bar's top and bottom edges */
 .bar-tick::before,
 .bar-tick::after {
   content: '';
@@ -516,16 +517,16 @@
 .bar-tick::before {
   top: 0;
   background:
-    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left top / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right top / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) left top / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) right top / var(--r) var(--r) no-repeat,
+    linear-gradient(var(--gap), var(--gap)) center / calc(100% - 2 * var(--r)) 100% no-repeat;
 }
 .bar-tick::after {
   bottom: 0;
   background:
-    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) left bottom / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) right bottom / var(--r) var(--r) no-repeat,
+    linear-gradient(var(--gap), var(--gap)) center / calc(100% - 2 * var(--r)) 100% no-repeat;
 }
 .bar-chip {
   display: inline-flex;
