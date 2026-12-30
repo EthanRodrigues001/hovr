@@ -39,7 +39,7 @@ interface Props {
   reduceMotion: boolean
 }
 
-export const PILL_H = 34
+export const PILL_H = 28 // the closed notch's height (.dpill in notch.css)
 /** Longest status title shown whole; longer engine errors are cut at a word with an ellipsis (full text in the tooltip). */
 const TITLE_MAX = 48
 

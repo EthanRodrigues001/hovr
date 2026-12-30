@@ -1343,16 +1343,16 @@ kbd {
 /* ---------- dictation pill ---------- */
 .dpill {
   position: relative;
-  height: 34px;
-  border-radius: 17px;
+  height: 28px;
+  border-radius: 14px;
   background: #000;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px;
+  padding: 0 12px;
   overflow: hidden;
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
 }
 .pill-bg {
   position: absolute;
@@ -1571,18 +1571,18 @@ kbd {
 /* ---------- pill statuses (from the 07 prototype) ---------- */
 .dpill {
   width: max-content;
-  max-width: 440px;
+  max-width: 400px;
   white-space: nowrap;
 }
 .dpill-stream {
-  width: 340px;
+  width: 300px;
 }
 /* an icon or the keycap sits closer to the rounded end than plain text does */
 .dpill:has(> .pi) {
-  padding-left: 12px;
+  padding-left: 8px;
 }
 .dpill:has(> .dpill-esc) {
-  padding-right: 8px;
+  padding-right: 6px;
 }
 .dpill > *:not(.pill-bg) {
   position: relative;
@@ -1593,11 +1593,11 @@ kbd {
 }
 .dd {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: 11px;
 }
 .pi {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex: none;
   fill: none;
 }
@@ -1677,9 +1677,10 @@ kbd {
   background: #ffffff1a;
   color: var(--text-secondary);
   border-radius: 8px;
-  padding: 2px 8px;
+  padding: 0 6px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 16px;
   font-weight: 600;
 }
 
