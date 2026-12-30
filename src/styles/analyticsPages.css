@@ -765,3 +765,8 @@
   outline: 2px solid #fff;
   outline-offset: 1px;
 }
+
+/* hover for the controls that had none */
+.an .tm :is(.tm-tile:not(:disabled), .tm-dot:is(button), .tm-rp, .tm-jump, .tm-fab button):hover {
+  filter: brightness(1.45);
+}
