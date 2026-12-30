@@ -46,13 +46,13 @@ Your Claude, Codex or Cursor limits live behind a different screen in every tool
 HOVR does not track anything for you, run a server, or send your usage anywhere. It is Windows only, and it does not change your tools' settings or sign-in files.
 
 > [!NOTE]
-> **Status:** actively maintained, currently version 1.0.4. Tested on Windows 11. It asks each tool's own command line where one can report usage; a tool changing its output or endpoint can break that provider until HOVR is updated. HOVR shows a message in that case, not wrong numbers.
+> **Status:** actively maintained, currently version 1.1.0. Tested on Windows 11. It asks each tool's own command line where one can report usage; a tool changing its output or endpoint can break that provider until HOVR is updated. HOVR shows a message in that case, not wrong numbers.
 
 ## Install
 
 HOVR is for **Windows** (x64).
 
-1. Download **`HOVR-Setup-1.0.4.exe`** from the [latest release](https://github.com/EthanRodrigues001/hovr/releases/latest).
+1. Download **`HOVR-Setup-1.1.0.exe`** from the [latest release](https://github.com/EthanRodrigues001/hovr/releases/latest).
 2. Run it and press **Install**. It installs for your account only and needs no admin rights. HOVR opens when it finishes.
 
 Running the setup again on a PC that already has HOVR offers **Reinstall** or **Uninstall**; your settings are kept when you uninstall. HOVR checks for updates every few hours and installs them when you quit, or from the update button in the notch header.

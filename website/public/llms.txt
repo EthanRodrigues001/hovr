@@ -7,7 +7,7 @@ HOVR uses the sign-ins that Claude Code, Codex, Cursor, Antigravity and Grok alr
 - Platform: Windows (x64)
 - Price: free
 - License: Apache-2.0
-- Latest version: 1.0.4
+- Latest version: 1.1.0
 - Author: Ethan Rodrigues
 
 ## Links
