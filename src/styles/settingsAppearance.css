@@ -11,7 +11,8 @@
 .root .lk .gn-card.lk-island .gn-flare { display: none; }
 .lk .ap-swatches { display: flex; gap: 10px; }
 .lk .ap-dot { width: 30px; height: 30px; }
-.lk-rows { min-height: 144px; display: grid; align-content: center; border-radius: 13px; background: #000; }
+.lk-rows { min-height: 144px; padding: 8px; display: grid; align-content: center; border-radius: 13px; background: #000; }
+.lk-rows .pgroup { border-radius: 8px; }
 .lk-rows .gn-off { justify-self: center; }
 .lk-pill { position: absolute; left: 0; right: 0; bottom: 44px; display: flex; justify-content: center; }
 .lk-states { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 3px; }
