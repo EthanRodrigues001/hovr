@@ -770,3 +770,13 @@
 .an .tm :is(.tm-tile:not(:disabled), .tm-dot:is(button), .tm-rp, .tm-jump, .tm-fab button):hover {
   filter: brightness(1.45);
 }
+
+/* every tooltip looks like the Gantt's floating one (.heat-tip.float) */
+.an .tip,
+.an .heat-tip {
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(24, 24, 28, 0.97);
+  font-size: 11px;
+}
