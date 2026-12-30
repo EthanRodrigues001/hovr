@@ -1848,12 +1848,11 @@ kbd {
   position: fixed;
   z-index: 2000;
   max-width: 260px;
-  padding: 6px 9px;
+  padding: 8px 12px;
   border-radius: 8px;
-  background: #18181c;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1c1c1f;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: #fff;
   white-space: normal;
