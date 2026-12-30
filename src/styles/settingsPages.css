@@ -54,3 +54,13 @@
 .hm :focus-visible, .sheet.pages :focus-visible, .sel-list .sel-opt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* large surfaces and rows inside clipping boxes draw it inside */
 .sheet.pages :is(.tab, .gn-card, .vt-card, .vt-row, .pv-main, summary, input, textarea):focus-visible, .sel-list .sel-opt:focus-visible { outline-offset: -2px; }
+/* hover: every control answers the pointer */
+.sheet.pages .tab:not(.on):hover { background: #ffffff0f; color: #fff; }
+.sheet.pages .seg:not(.on):hover { color: #fff; }
+.pv .pv-head:not(.pv-new):hover { background: #ffffff0a; }
+.pv .pv-acts .pv-icon:hover, .pv .pv-acts .pv-add:hover:not(:disabled) { background: #ffffff24; }
+.pv .pv-end button:not(.pv-go, .pv-pill):hover, .pv .pv-acct button:not(.pv-danger):hover { color: #fff; }
+.pv .pv-install:hover, .pv .pv-end button.pv-go:hover:not(:disabled), .mw .mw-go:hover:not(:disabled) { background: #e4e4e7; }
+.lk .ap-dot:hover { transform: scale(1.1); }
+.lk .lk-states button:not(.on):hover { color: #fff; }
+.si-credits summary:hover { color: #fff; background: #ffffff0f; border-radius: 8px; }
