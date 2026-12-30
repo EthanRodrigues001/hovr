@@ -378,8 +378,8 @@
   inset: -4px;
 }
 .pcard-warn {
-  margin: 0 -8px;
-  padding: 8px 16px;
+  margin: 0 -14px;
+  padding: 4px 14px;
   background: color-mix(in srgb, var(--low) 10%, transparent);
   font-size: 11px;
   color: var(--low);
