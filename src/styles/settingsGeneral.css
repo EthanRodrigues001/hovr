@@ -8,7 +8,7 @@
 .gn .gn-card:hover { background: #151518; }
 .gn .gn-card:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .gn-card b { font-size: 13px; padding: 8px 7px 0; }
-.gn-card small { font-size: 12px; color: #ffffff73; padding: 0 7px; }
+.gn-card small { font-size: 12px; color: var(--text-tertiary); padding: 0 7px; }
 .gn-tick { position: absolute; right: 13px; bottom: 15px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #ffffff4d; }
 .gn-card.on .gn-tick { background: #fff; border-color: #fff; }
 .gn-card.on .gn-tick::after { content: ''; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #000; border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -66,7 +66,7 @@
 .gn-row { display: flex; align-items: center; gap: 10px; }
 .gn-row > span:first-child { margin-right: auto; min-width: 0; }
 .gn-row b { display: block; font-size: 13px; font-weight: 600; }
-.gn-row small { display: block; font-size: 12px; color: #ffffff73; }
+.gn-row small { display: block; font-size: 12px; color: var(--text-tertiary); }
 .gn-warn .gn-row { padding: 5px 6px 1px 7px; }
 .gn-desk { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 13px; background: #000; }
 .gn-toasts { width: min(390px, 94%); display: grid; gap: 8px; }
@@ -75,13 +75,13 @@
 .gn-toast div span { margin-left: auto; }
 .gn-toast b { display: block; font-size: 13px; }
 .gn-toast p { margin: 1px 0 0; font-size: 12px; color: #ffffffa6; }
-.gn-off { color: #ffffff59; font-weight: 600; }
+.gn-off { color: var(--text-tertiary); font-weight: 600; }
 @keyframes gn-in { from { transform: translateX(40px); opacity: 0; } }
 
 .gn-list { flex: none; padding: 0 14px; }
 .gn-list .gn-row { min-height: 48px; }
 .gn-list .gn-row + .gn-row { border-top: 1px solid #ffffff0f; }
-.gn-every i { color: #ffffff73; margin-left: 4px; }
+.gn-every i { color: var(--text-tertiary); margin-left: 4px; }
 
 :root[data-motion='reduce'] .gn * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .gn * { animation: none !important; } }

@@ -2,10 +2,10 @@
 .vo { height: 100%; display: flex; flex-direction: column; }
 .vo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .vo em, .vo s { font-style: normal; text-decoration: none; }
-.vo h3 { flex: none; margin: 0 14px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: #ffffff73; }
+.vo h3 { flex: none; margin: 0 14px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
 .vo * + h3 { margin-top: 8px; }
 .vo-tx b { display: block; font-size: 13px; line-height: 18px; font-weight: 600; }
-.vo-tx small { display: block; font-size: 12px; line-height: 1.4; color: #ffffff73; }
+.vo-tx small { display: block; font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
 
 .vo-panel { display: flex; flex-direction: column; gap: 5px; min-height: 0; padding: 5px; border-radius: 19px; background: #0c0c0e; }
 .vo-panel.words { flex: none; height: 234px; }

@@ -16,7 +16,7 @@
 .sheet.pages .k-head { min-height: 0; padding: 0; }
 .sheet.pages .k-head:not(:has(.k-head-r, .k-pill)) { display: contents; }
 .sheet.pages .k-sub, .sheet.pages .tab-head .muted { margin: 0 8px; }
-.sheet.pages .k-sec, .sheet.pages .sgroup, .sheet.pages .about-block h3 { margin: 8px 8px 0; padding: 0; border: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #ffffff73; }
+.sheet.pages .k-sec, .sheet.pages .sgroup, .sheet.pages .about-block h3 { margin: 8px 8px 0; padding: 0; border: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-tertiary); }
 .sheet.pages .sgroup { margin: 18px 8px 6px; }
 
 .sheet.pages .k-card { background: #0e0e10; border: 0; border-radius: 18px; }
@@ -39,7 +39,7 @@
 .sheet.pages .switch-knob { width: 16px; height: 16px; background: #999; }
 .sheet.pages .switch.on .switch-knob { background: #000; }
 .sheet.pages .segmented { background: #000; border: 0; border-radius: 999px; padding: 3px; }
-.sheet.pages .seg { border-radius: 999px; color: #ffffff73; }
+.sheet.pages .seg { border-radius: 999px; color: var(--text-tertiary); }
 .sheet.pages .seg.on { background: #fff; color: #000; }
 
 /* the kit's open, divided rows become filled groups here */
