@@ -420,10 +420,12 @@
 /* ---------- a usage window ---------- */
 .wrow {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 138px 1fr;
   align-items: center;
-  gap: 16px;
-  padding: 3px 0;
+  gap: 12px;
+  /* 8px all round the bar inside the 16px card, so the bar's corner is 8px; text stays at 14px */
+  margin: 0 -6px;
+  padding: 8px 0 8px 6px;
 }
 .pgroup > * + .wrow {
   border-top: 1px solid #ffffff0f;
@@ -468,8 +470,8 @@
 .bar {
   --fill: color-mix(in srgb, var(--accent, #888) 62%, #000);
   position: relative;
-  height: 28px;
-  border-radius: 7px;
+  height: 32px;
+  border-radius: 8px;
   overflow: hidden;
   background: repeating-linear-gradient(
     135deg,
@@ -484,54 +486,29 @@
   transition: width 500ms var(--ease-out);
 }
 .bar-tick {
-  --r: 4px;
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 7px;
-  margin-left: -3.5px;
-  background: #000;
-  pointer-events: none;
-}
-.bar-tick i {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 2px;
-  right: 2px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  margin-left: -1px;
   border-radius: 2px;
   background: #fff;
+  box-shadow: 0 0 0 1.5px #000000b3;
 }
-/* the dark gap widens outward where it meets the bar's top and bottom edges */
-.bar-tick::before,
+/* the line is thin to look at; this makes it easier to hover */
 .bar-tick::after {
   content: '';
   position: absolute;
-  left: calc(var(--r) * -1);
-  right: calc(var(--r) * -1);
-  height: var(--r);
-}
-.bar-tick::before {
-  top: 0;
-  background:
-    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left top / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right top / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
-}
-.bar-tick::after {
-  bottom: 0;
-  background:
-    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+  inset: -6px -5px;
 }
 .bar-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(8, 8, 10, 0.88);
+  padding: 0 8px;
+  /* the bar's 8px less the 4px inset; opaque so the tick never shows through */
+  border-radius: 4px;
+  background: #0c0c0e;
   font-size: 11px;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -869,11 +846,10 @@ kbd {
 
 .bar-chips {
   position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
   display: flex;
-  gap: 6px;
 }
 /* a strip under its row, only while that limit is on course to run out */
 .wrow-out {
@@ -929,9 +905,9 @@ kbd {
 }
 .acct-more {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 138px 1fr;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: calc(100% + 28px);
   min-height: 30px;
   margin: 0 -14px;
