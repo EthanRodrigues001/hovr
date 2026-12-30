@@ -125,14 +125,19 @@ export async function readClaudeEmail(env: NodeJS.ProcessEnv): Promise<string | 
 
 // Skip MCP servers: nothing here needs them, and each poll would start them.
 const ARGS = ['-p', '/usage', '--strict-mcp-config']
+// Without this every poll runs the user's SessionStart hooks. It applies to this one call only.
+const NO_HOOKS = ['--settings', '{"disableAllHooks":true}']
 
 export async function readClaudeUsageViaCli(env: NodeJS.ProcessEnv = process.env): Promise<UsageLimits> {
   const checkedAt = new Date().toISOString()
   const bin = await findClaude(env)
   if (!bin) return makeUnavailableLimits({ checkedAt, reason: 'unsupported', message: 'Claude Code was not found.' })
-  // No session file per poll. Older CLIs do not know the flag, so fall back to without it.
-  let res = await runCli(bin, [...ARGS, '--no-session-persistence'], env)
-  if (!res.ok && /unknown option/i.test(res.stderr)) res = await runCli(bin, ARGS, env)
+  // No hooks and no session file per poll. Older CLIs lack these flags, so drop them one at a time.
+  let res = await runCli(bin, [...ARGS, ...NO_HOOKS, '--no-session-persistence'], env)
+  for (const args of [[...ARGS, ...NO_HOOKS], ARGS]) {
+    if (res.ok || !/unknown option/i.test(res.stderr)) break
+    res = await runCli(bin, args, env)
+  }
   if (!res.ok) return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Claude Code /usage did not answer.' })
   return parseClaudeUsageText(res.stdout, checkedAt)
 }

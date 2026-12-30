@@ -38,7 +38,8 @@ export async function findCli(
 export function spawnCli(bin: string, args: readonly string[], env: NodeJS.ProcessEnv): ChildProcess {
   const options = { env, cwd: cliCwd(), windowsHide: true } as const
   return /\.(cmd|bat)$/i.test(bin)
-    ? spawn(`"${bin}" ${args.join(' ')}`, { ...options, shell: true })
+    ? // cmd strips bare quotes from a JSON argument, so wrap and escape those.
+      spawn(`"${bin}" ${args.map((a) => (a.includes('"') ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ')}`, { ...options, shell: true })
     : spawn(bin, [...args], options)
 }
 

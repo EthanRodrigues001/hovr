@@ -37,4 +37,9 @@ describe('spawned programs', () => {
     await installCli('claude')
     expect(vi.mocked(spawn).mock.lastCall![0]).toMatch(inSystem32)
   })
+
+  it('escapes a JSON argument for a .cmd shim', async () => {
+    await runCli('C:\\a b\\claude.cmd', ['--settings', '{"disableAllHooks":true}'], {})
+    expect(vi.mocked(spawn).mock.lastCall![0]).toBe('"C:\\a b\\claude.cmd" --settings "{\\"disableAllHooks\\":true}"')
+  })
 })
