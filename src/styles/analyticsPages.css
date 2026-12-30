@@ -721,3 +721,40 @@
   font-size: 11px;
   color: rgba(255, 255, 255, 0.4);
 }
+
+/* one secondary switch everywhere: the header capsule, also used inside the views */
+.an .mo-bar .segmented,
+.an .tm .tm-sg,
+.an .tm .tm-nav {
+  align-items: center;
+  height: 26px;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 999px;
+  background: #161618;
+}
+.an .mo-bar .seg,
+.an .tm .tm-sg button,
+.an .tm .tm-nav button {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 22px;
+  color: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+.an .tm .tm-nav button {
+  padding: 0 6px;
+}
+.an .mo-bar .seg:hover,
+.an .tm .tm-sg button:hover,
+.an .tm .tm-nav button:not(:disabled):hover {
+  color: #fff;
+}
+.an .mo-bar .seg.on,
+.an .tm .tm-sg button[aria-pressed='true'] {
+  background: #2a2a2e;
+  color: #fff;
+}
