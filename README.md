@@ -31,10 +31,10 @@
 ---
 
 <p align="center">
-  <img src=".github/assets/demo.webp" alt="HOVR demo: the notch opens into the usage card, then the Forecast, Spend and Timeline analytics and the settings, on a Windows desktop" width="100%" />
+  <img src=".github/assets/demo.webp?v=2" alt="HOVR demo on a Windows desktop: the notch opens into the usage card, then the analytics, a limit alert, voice typing into Notepad, and the settings" width="100%" />
 </p>
 
-<p align="center"><sub>A 73-second tour on a loop: usage card, Forecast, Spend, Timeline, Settings.</sub></p>
+<p align="center"><sub>A 58-second tour on a loop: usage card, analytics, alerts, voice typing, settings.</sub></p>
 
 ## Why HOVR
 

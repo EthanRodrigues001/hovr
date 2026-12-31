@@ -3,6 +3,7 @@
  * App (providers, general, look), Dictation (its own pages) and More (updates, about).
  */
 import { AudioLines, BookText, ChevronLeft, Cpu, Download, FileText, Info, Mic, Palette, PanelTop, Plug, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { closeNotch } from '../hooks/useNotchHover'
 import { type SettingsTab, useStore } from '../store/appStore'
 import { ScrollArea } from './ScrollArea'
@@ -14,6 +15,7 @@ import { DictationOutputTab } from './settings/DictationOutputTab'
 import { DictationTab } from './settings/DictationTab'
 import { DictationVocabTab } from './settings/DictationVocabTab'
 import { GeneralTab } from './settings/GeneralTab'
+import { PreviewRest, restTimer } from './settings/previewRest'
 import { SettingsHome } from './settings/SettingsHome'
 import { ProvidersTab } from './settings/ProvidersTab'
 import { UpdatesTab } from './settings/UpdatesTab'
@@ -32,13 +34,46 @@ const TABS: ReadonlyArray<{ id: SettingsTab; label: string; Icon: LucideIcon }> 
   { id: 'about', label: 'About', Icon: Info }
 ]
 
+const ACTIVITY = ['pointermove', 'pointerdown', 'wheel', 'keydown', 'focusin'] as const
+
+/** True once nothing has happened in Settings for a while: no input, no tab change, no changed setting. */
+function usePreviewRest(): boolean {
+  const [rest, setRest] = useState(false)
+  useEffect(() => {
+    const timer = restTimer(setRest)
+    for (const e of ACTIVITY) window.addEventListener(e, timer.poke, { capture: true, passive: true })
+    const off = useStore.subscribe((s, p) => {
+      if (s.settings !== p.settings || s.settingsTab !== p.settingsTab) timer.poke()
+    })
+    return () => {
+      timer.stop()
+      off()
+      for (const e of ACTIVITY) window.removeEventListener(e, timer.poke, { capture: true })
+    }
+  }, [])
+  // The CSS animations are paused from settingsPages.css.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-preview-rest', rest)
+    return () => document.documentElement.removeAttribute('data-preview-rest')
+  }, [rest])
+  return rest
+}
+
 export function SettingsSheet() {
   const tab = useStore((s) => s.settingsTab)
   const setTab = useStore((s) => s.setSettingsTab)
 
-  if (tab === 'home') return <SettingsHome />
+  const rest = usePreviewRest()
+
+  if (tab === 'home')
+    return (
+      <PreviewRest.Provider value={rest}>
+        <SettingsHome />
+      </PreviewRest.Provider>
+    )
 
   return (
+    <PreviewRest.Provider value={rest}>
     <div className="layer sheet pages">
       <header className="pages-head">
         <button onClick={() => setTab('home')} title="Back" aria-label="Back to settings">
@@ -75,5 +110,6 @@ export function SettingsSheet() {
         </div>
       </div>
     </div>
+    </PreviewRest.Provider>
   )
 }

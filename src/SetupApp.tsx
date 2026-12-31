@@ -227,7 +227,7 @@ export default function SetupApp() {
   const size = row ? bestQuant(row).size : 0
 
   const download = (): void => {
-    if (row) void edge.downloadDictationModel(row.id, bestQuant(row).quant).then(refresh)
+    if (row) void edge.downloadDictationModel(row.id).then(refresh)
   }
   const useModel = (): void => {
     if (!row) return
