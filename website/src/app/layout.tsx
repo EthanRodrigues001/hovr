@@ -13,7 +13,7 @@ const serif = Instrument_Serif({ variable: '--font-serif', subsets: ['latin'], w
 const hand = Caveat({ variable: '--font-hand', subsets: ['latin'], weight: '600', display: 'swap' })
 const fragment = Fragment_Mono({ variable: '--font-fragment', subsets: ['latin'], weight: '400', display: 'swap' })
 
-const TITLE = 'HOVR: Claude Code, Codex & Cursor usage limits in a notch'
+const TITLE = 'HOVR: Claude Code, Codex & Cursor usage limits on Windows'
 // Kept under 160 characters so Google does not cut it off in results.
 const DESCRIPTION =
   'A free, open source Windows notch that shows what is left on Claude Code, Codex, Cursor, Antigravity and Grok, when each limit resets, and which runs out first.'
@@ -52,7 +52,6 @@ export const metadata: Metadata = {
   authors: [{ name: 'Ethan Rodrigues', url: 'https://github.com/EthanRodrigues001' }],
   creator: 'Ethan Rodrigues',
   category: 'developer tools',
-  alternates: { canonical: '/' },
   verification: { google: 'J5b-_iX5_adxPQ4ezZ2A3QN3ImCOzB7H15UpEB14TMc' },
   openGraph: {
     type: 'website',
