@@ -12,12 +12,13 @@
 </p>
 
 <p align="center">
-  <b>HOVR</b> shows how much of your AI coding tools' usage limits you have left, in a small notch at the top of your screen.<br/>
-  Hover it for every limit, when each one resets, and which will run out first. Nothing to set up.
+  <b>HOVR</b> is a free, open source Windows app that shows how much of your Claude Code, Codex and Cursor usage limits are left, in a small notch at the top of your screen.<br/>
+  Hover it for every limit, when each one resets, and which will run out first. Nothing to set up. It also types what you say, on your PC.
 </p>
 
 <p align="center">
   <a href="https://hovr-ten.vercel.app">Website</a> ·
+  <a href="https://hovr-ten.vercel.app/facts">Facts and comparison</a> ·
   <a href="#install">Install</a> ·
   <a href="#features">Features</a> ·
   <a href="#voice-typing">Voice typing</a> ·
@@ -94,10 +95,7 @@ Running the setup again on a PC that already has HOVR offers **Reinstall** or **
 
 ## Voice typing
 
-> [!NOTE]
-> New, and arriving in the next release. It is **off until you turn it on**, so nothing listens or loads until then.
-
-Hold **Ctrl + Space**, say what you want, let go. The words are typed into whatever app has focus.
+HOVR includes free voice dictation for Windows that transcribes on your PC. Hold **Ctrl + Space**, say what you want, let go. The words are typed into whatever app has focus. It is **off until you turn it on**, so nothing listens or loads until then.
 
 <table>
   <tr>
