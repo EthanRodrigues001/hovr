@@ -1,7 +1,7 @@
 /**
  * Small I/O helpers shared by provider drivers. No provider-specific knowledge.
  */
-import { access, readFile } from 'node:fs/promises'
+import { access, readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import type { UsageLimits } from '../../../shared/usage'
@@ -35,6 +35,22 @@ export function expandHome(raw: string): string {
   return raw.startsWith('~/') || raw.startsWith('~\\') ? join(homedir(), raw.slice(2)) : raw
 }
 
+const listings = new Map<string, Promise<Set<string> | null>>()
+
+/** Lower-cased names in a folder, shared by lookups for 2 s. `null`: cannot tell, so probe. */
+function namesIn(dir: string): Promise<Set<string> | null> {
+  let names = listings.get(dir)
+  if (!names) {
+    names = readdir(join(dir)).then(
+      (list) => new Set(list.map((n) => n.toLowerCase())),
+      (e: NodeJS.ErrnoException) => (e.code === 'ENOENT' || e.code === 'ENOTDIR' ? new Set<string>() : null)
+    )
+    listings.set(dir, names)
+    setTimeout(() => listings.delete(dir), 2_000).unref()
+  }
+  return names
+}
+
 /**
  * Looks for an executable on PATH without spawning anything. On Windows it tries
  * each PATHEXT suffix. Returns the first match.
@@ -47,8 +63,11 @@ export async function findOnPath(
   const exts =
     process.platform === 'win32' ? ['', ...(env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)] : ['']
   for (const dir of dirs) {
+    const listed = await namesIn(dir)
     for (const name of names) {
       for (const ext of exts) {
+        // The listing only rules names out (any case); exists() still has the last word.
+        if (listed && !listed.has((name + ext).toLowerCase())) continue
         const candidate = join(dir, name + ext.toLowerCase())
         if (await exists(candidate)) return candidate
       }

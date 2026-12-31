@@ -7,10 +7,11 @@
  *      (macOS `~/.cursor`, Linux `$XDG_CONFIG_HOME/cursor`) - same file T3 reads;
  *   3. the Cursor *IDE* login stored in `User/globalStorage/state.vscdb`.
  *
- * (3) is hovr's own addition. The file is SQLite; Electron's bundled Node has no
- * SQLite binding, so the token is located by scanning the raw bytes for the
- * `cursorAuth/accessToken` key followed by a JWT, then picking the one that
- * expires last. Read-only; the token is only sent to api2.cursor.sh.
+ * (3) is hovr's own addition. The file is SQLite, so the one
+ * `cursorAuth/accessToken` row is queried. When SQLite cannot read it without
+ * touching Cursor's folder (or at all), the raw bytes are scanned for that key
+ * followed by a JWT and the one that expires last wins. Read-only; the token is
+ * only sent to api2.cursor.sh.
  *
  * An explicit `CURSOR_API_KEY` names a different account than the stored login,
  * so it disables limits (as T3 does). macOS Keychain logins are not read.
@@ -18,6 +19,7 @@
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { UsageLimits } from '../../../shared/usage'
 import { makeUnavailableLimits } from '../../../shared/usageMath'
 import { parseCursorUsage } from './cursorParse'
@@ -67,6 +69,26 @@ export function extractCursorIdeToken(db: Buffer): string | undefined {
   return best?.jwt
 }
 
+/** The live row, via SQLite. Throws when that is not possible or safe, so the caller scans. */
+async function queryCursorIdeToken(file: string): Promise<string | undefined> {
+  const wal = await exists(`${file}-wal`)
+  // Opening a WAL database creates whichever sidecar is missing, even read-only.
+  if (wal && !(await exists(`${file}-shm`))) throw new Error('WAL without -shm')
+  const url = pathToFileURL(file)
+  // immutable: no locks and no new files. readonly_shm: never write Cursor's -shm.
+  url.search = wal || (await exists(`${file}-journal`)) ? 'readonly_shm=1' : 'immutable=1'
+  const { DatabaseSync } = await import('node:sqlite')
+  // No busy timeout: this blocks the main thread, and the scan covers a locked file.
+  const db = new DatabaseSync(url.href, { readOnly: true })
+  try {
+    const row = db.prepare('SELECT value FROM ItemTable WHERE key = ?').get(TOKEN_KEY.toString())
+    // No row means signed out; a scan would only dig a dead token out of freed pages.
+    return row && extractCursorIdeToken(Buffer.concat([TOKEN_KEY, Buffer.from((row.value ?? '') as string)]))
+  } finally {
+    db.close()
+  }
+}
+
 type TokenRead = { token: string; source: 'env' | 'cli' | 'ide' } | { apiKeyOnly: true } | { missing: true }
 
 export async function readCursorToken(env: NodeJS.ProcessEnv): Promise<TokenRead> {
@@ -79,7 +101,8 @@ export async function readCursorToken(env: NodeJS.ProcessEnv): Promise<TokenRead
   if (cliToken) return { token: cliToken, source: 'cli' }
 
   try {
-    const ide = extractCursorIdeToken(await readFile(join(appDir(env), 'User', 'globalStorage', 'state.vscdb')))
+    const file = join(appDir(env), 'User', 'globalStorage', 'state.vscdb')
+    const ide = await queryCursorIdeToken(file).catch(async () => extractCursorIdeToken(await readFile(file)))
     if (ide) return { token: ide, source: 'ide' }
   } catch {
     /* no IDE install */

@@ -14,15 +14,21 @@ permissions:
 
 jobs:
   check:
-    runs-on: windows-latest
+    # Linux sets up about twice as fast; main still runs on Windows, where the app ships and the win32-only tests run.
+    runs-on: ${{ github.event_name == 'push' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # No npm cache: restoring it cost more than downloading.
+      - uses: actions/cache@v4
+        id: modules
+        with:
+          path: node_modules
+          key: modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - run: npm ci --no-audit --no-fund
+        if: steps.modules.outputs.cache-hit != 'true'
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

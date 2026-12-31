@@ -2,7 +2,7 @@
  * The three look pages. Appearance: what applies everywhere (shape, colour, dither). Notch: the everyday one.
  * Dictation look: while you talk. One card per setting, with the real thing as its preview.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   CollapsedStyle,
   ResetStyle,
@@ -35,6 +35,7 @@ import { ProviderPicker } from "../ProviderPicker";
 import { Segmented, Switch } from "../ui";
 import { RingRow, WindowRow } from "../WindowRow";
 import { MiniNotch, PicCard } from "./GeneralTab";
+import { useAtRest } from "./previewRest";
 import "../../styles/settingsGeneral.css";
 import "../../styles/settingsAppearance.css";
 
@@ -85,7 +86,9 @@ const SAMPLE =
 
 /** Simulated voice for the preview (only while this tab is open). */
 export function useFakeVoice(): void {
+  const rest = useAtRest();
   useEffect(() => {
+    if (rest) return;
     const id = window.setInterval(() => {
       const t = performance.now() / 1000;
       bus.target = Math.max(
@@ -97,22 +100,26 @@ export function useFakeVoice(): void {
       window.clearInterval(id);
       bus.target = 0;
     };
-  }, []);
+  }, [rest]);
 }
 
 /** Words arrive one by one; each turns white once two more have followed (same idea as the real tracker). */
 export function useReplayWords(replayKey: number): PillWord[] {
   const [n, setN] = useState(0);
+  const rest = useAtRest();
+  const step = useRef(0);
   useEffect(() => {
+    step.current = 0;
     setN(0);
-    let i = 0;
+  }, [replayKey]);
+  useEffect(() => {
+    if (rest) return;
     const id = window.setInterval(() => {
-      i += 1;
-      if (i > SAMPLE.length + 3) i = 0;
-      setN(Math.min(i, SAMPLE.length));
+      step.current = step.current >= SAMPLE.length + 3 ? 0 : step.current + 1;
+      setN(Math.min(step.current, SAMPLE.length));
     }, 330);
     return () => window.clearInterval(id);
-  }, [replayKey]);
+  }, [replayKey, rest]);
   return SAMPLE.slice(0, n)
     .map((text, idx) => ({ text, final: idx < n - 2 || n === SAMPLE.length }))
     .slice(-9);
