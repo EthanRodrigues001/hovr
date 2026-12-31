@@ -20,7 +20,8 @@ export type ContoursProps = Omit<
 };
 
 const CONTOURS_PALETTE = [
-  "--dither-paper",
+  // Paper is left unpainted: even the page's own colour composites a shade off on some GPUs.
+  "transparent",
   "color-mix(in oklch, var(--dither-ink) 40%, var(--dither-paper))",
   "--dither-ink",
 ] as const satisfies DitherPalette;
