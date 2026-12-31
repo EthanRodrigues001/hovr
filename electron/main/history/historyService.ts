@@ -6,7 +6,7 @@
  * files that changed are re-read. Only files touched inside the window are opened.
  */
 import { createReadStream } from 'node:fs'
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -21,6 +21,7 @@ import { parseRateTable, type RateTable } from './pricing'
 
 const PRICE_URL = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json'
 const PRICE_TTL_MS = 24 * 3_600_000
+const PRICE_RETRY_MS = 10 * 60_000
 const DAY_MS = 86_400_000
 export const MAX_HISTORY_DAYS = 90
 
@@ -229,6 +230,32 @@ function trim(doc: unknown): PriceCache['doc'] {
   return out
 }
 
+let downloaded: PriceCache | null = null
+let download: Promise<void> | null = null
+let downloadFailedAt = -Infinity
+
+/** Never rejects: a failure is remembered and the saved table stays in use. */
+async function downloadPrices(): Promise<void> {
+  try {
+    const res = await fetch(PRICE_URL, { signal: AbortSignal.timeout(15_000), redirect: 'follow' })
+    const doc = res.ok ? trim(await res.json()) : {}
+    if (Object.keys(doc).length === 0) throw new Error('no prices')
+    downloaded = { fetchedAt: new Date().toISOString(), doc }
+  } catch {
+    downloadFailedAt = Date.now()
+    return
+  }
+  try {
+    await mkdir(dirname(priceFile()), { recursive: true })
+    // Written aside then renamed, so a cut-off write cannot corrupt the saved table.
+    await writeFile(`${priceFile()}.tmp`, JSON.stringify(downloaded), 'utf8')
+    await rename(`${priceFile()}.tmp`, priceFile())
+  } catch {
+    /* not saved: still used from memory until quit */
+  }
+}
+
+/** A saved table is returned at once, however old; only a first run waits for the download. */
 async function loadPrices(): Promise<{ table: RateTable; fetchedAt: string } | null> {
   let cached: PriceCache | null = null
   try {
@@ -239,20 +266,14 @@ async function loadPrices(): Promise<{ table: RateTable; fetchedAt: string } | n
   } catch {
     /* no cache yet */
   }
+  // The last download wins over the file if it is newer (the save may have failed).
+  if (downloaded && !(cached && Date.parse(cached.fetchedAt) >= Date.parse(downloaded.fetchedAt))) cached = downloaded
   const fresh = cached && Date.now() - Date.parse(cached.fetchedAt) < PRICE_TTL_MS
-  if (!fresh) {
-    try {
-      const res = await fetch(PRICE_URL, { signal: AbortSignal.timeout(15_000), redirect: 'follow' })
-      if (res.ok) {
-        const doc = trim(await res.json())
-        if (Object.keys(doc).length > 0) {
-          cached = { fetchedAt: new Date().toISOString(), doc }
-          await mkdir(dirname(priceFile()), { recursive: true })
-          await writeFile(priceFile(), JSON.stringify(cached), 'utf8')
-        }
-      }
-    } catch {
-      /* offline: fall back to a stale cache below */
+  if (!fresh && (download || Date.now() - downloadFailedAt >= PRICE_RETRY_MS)) {
+    download ??= downloadPrices().finally(() => (download = null))
+    if (!cached) {
+      await download
+      cached = downloaded
     }
   }
   if (!cached) return null
