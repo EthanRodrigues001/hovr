@@ -12,17 +12,10 @@ export interface LogoProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
 }
 
 /**
- * The hovr mark: a screen seen at an angle with a notch (with a progress loader in it) hanging
- * from the top edge. Drawn in `currentColor` with the face cut out, so it takes the
- * surrounding text colour. The shapes come from scripts/make-icons.cjs, which also
- * renders the app icon, so the two never drift apart.
+ * The hovr mark: a screen seen at an angle with a notch hanging from the top edge. Drawn in
+ * `currentColor` with the face cut out, so it takes the surrounding text colour. The shapes come
+ * from scripts/make-icons.cjs, which also renders the app icon, so the two never drift apart.
  */
-/** Arc from 12 o'clock, clockwise, covering `pct` percent of the ring. */
-function arc(cx: number, cy: number, r: number, pct: number): string {
-  const a = (pct / 100) * Math.PI * 2
-  return `M${cx} ${cy - r}A${r} ${r} 0 ${pct > 50 ? 1 : 0} 1 ${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}`
-}
-
 export const Logo = memo(
   forwardRef<SVGSVGElement, LogoProps>(function Logo({ size = 24, title, ...props }, ref) {
     const mask = `logo-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -47,30 +40,6 @@ export const Logo = memo(
             <path d={FACE_PATH} fill="#000" />
             <g transform={`matrix(1 0 ${NOTCH.lean} 1 ${-NOTCH.lean * NOTCH.top} 0)`}>
               <path d={NOTCH.d} fill="#fff" />
-              {NOTCH.items.map(({ cx, cy, pct, text }) => (
-                <g key={cx}>
-                  {pct >= 100 ? (
-                    <circle cx={cx} cy={cy} r={NOTCH.r} fill="none" stroke="#000" strokeWidth={NOTCH.w} />
-                  ) : (
-                    <>
-                      <circle cx={cx} cy={cy} r={NOTCH.r} fill="none" stroke="#000" strokeOpacity={0.35} strokeWidth={NOTCH.w} />
-                      <path d={arc(cx, cy, NOTCH.r, pct)} fill="none" stroke="#000" strokeWidth={NOTCH.w} strokeLinecap="round" />
-                    </>
-                  )}
-                  {[...text].map((ch, i) => (
-                    <path
-                      key={i}
-                      d={NOTCH.glyphs[ch as keyof typeof NOTCH.glyphs]}
-                      transform={`translate(${cx + NOTCH.r + NOTCH.w / 2 + 4 + i * NOTCH.adv * NOTCH.k} ${cy - 3.5 * NOTCH.k}) scale(${NOTCH.k})`}
-                      fill="none"
-                      stroke="#000"
-                      strokeWidth={NOTCH.gw}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  ))}
-                </g>
-              ))}
             </g>
           </mask>
         </defs>
