@@ -1,0 +1,32 @@
+/* Appearance, Notch and Dictation look (components/settings/AppearanceTab.tsx), on top of the General page's parts. */
+.gn.lk { overflow-y: auto; scrollbar-width: none; }
+.gn .lk-card { flex: none; min-height: 0; }
+.lk .seg { white-space: nowrap; }
+.lk-off { opacity: 0.35; pointer-events: none; }
+.lk .gn-cards { grid-template-columns: 1fr 1fr; }
+/* each shape card shows its own shape, whatever is chosen */
+.root .lk .gn-card.lk-notch .gn-notch { top: 0 !important; border-radius: 0 0 14px 14px !important; }
+.root .lk .gn-card.lk-notch .gn-flare { display: block; }
+.root .lk .gn-card.lk-island .gn-notch { top: 10px !important; border-radius: 17px !important; }
+.root .lk .gn-card.lk-island .gn-flare { display: none; }
+.lk .ap-swatches { display: flex; gap: 10px; }
+.lk .ap-dot { width: 30px; height: 30px; }
+.lk-rows { min-height: 144px; padding: 8px; display: grid; align-content: center; border-radius: 13px; background: #000; }
+.lk-rows .pgroup { border-radius: 8px; }
+.lk-rows .gn-off { justify-self: center; }
+.lk-pill { position: absolute; left: 0; right: 0; bottom: 44px; display: flex; justify-content: center; }
+.lk-states { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 3px; }
+.lk .lk-states button { padding: 3px 9px; border: 0; border-radius: 999px; background: #00000059; color: #ffffff8c; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.lk .lk-states button.on { background: #fff; color: #000; }
+
+/* every small preview of the notch inside the app follows the chosen shape */
+.root.island .hm-notch,
+.root.island .hm-notch > *,
+.root.island .gn-notch { border-radius: 22px !important; } /* beats the card's keyframes */
+.root.island .hm-notch,
+.root.island .gn-notch { top: 6px !important; }
+.root.island .hm-notch::before,
+.root.island .hm-notch::after,
+.root.island .gn-notch::before,
+.root.island .gn-notch::after,
+.root.island .gn-flare { display: none; }

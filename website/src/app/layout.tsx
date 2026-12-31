@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Caveat, Fragment_Mono, Inter, Instrument_Serif } from 'next/font/google'
 import Script from 'next/script'
 import { SITE_URL } from '@/lib/site'
 import './globals.css'
@@ -7,7 +7,11 @@ import './globals.css'
 // Google Analytics 4 measurement ID for the website (not the app). Only loaded in production builds.
 const GA_ID = 'G-TGR11QVRX4'
 
-const inter = Inter({ variable: '--font-inter', subsets: ['latin'], display: 'swap' })
+// Inter's optical-size axis gives the large "Display" cut automatically on big headings.
+const inter = Inter({ variable: '--font-inter', subsets: ['latin'], display: 'swap', axes: ['opsz'] })
+const serif = Instrument_Serif({ variable: '--font-serif', subsets: ['latin'], weight: '400', style: 'italic', display: 'swap' })
+const hand = Caveat({ variable: '--font-hand', subsets: ['latin'], weight: '600', display: 'swap' })
+const fragment = Fragment_Mono({ variable: '--font-fragment', subsets: ['latin'], weight: '400', display: 'swap' })
 
 const TITLE = 'HOVR: Claude Code, Codex & Cursor usage limits in a notch'
 // Kept under 160 characters so Google does not cut it off in results.
@@ -76,7 +80,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} dark`}>
+    <html lang="en" className={`${inter.variable} ${serif.variable} ${fragment.variable} ${hand.variable} dark`}>
       <body>
         {children}
         {process.env.NODE_ENV === 'production' && (

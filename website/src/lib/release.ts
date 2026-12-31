@@ -1,5 +1,5 @@
 const REPO = 'EthanRodrigues001/hovr'
-const FALLBACK = '1.0.4'
+const FALLBACK = '1.1.0'
 
 export interface Release {
   version: string

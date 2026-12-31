@@ -1,0 +1,38 @@
+/* Voice model page (components/settings/DictationModelsTab.tsx). One line of tools, then a short list that hugs its rows. */
+.vm { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.vm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.vm-top { flex: none; display: flex; gap: 6px; }
+.vm-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 10px; background: #0c0c0e; box-shadow: 0 0 0 1px #ffffff17; color: var(--text-tertiary); }
+.vm-search:focus-within { box-shadow: 0 0 0 1px #ffffff73; }
+.vm-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 12px; }
+.vm-top .sel { flex: none; width: 150px; }
+.vm .vm-top .sel-btn { box-sizing: border-box; width: 100%; height: 30px; border-radius: 10px; background: #0c0c0e; box-shadow: 0 0 0 1px #ffffff17; font-size: 12px; font-weight: 600; }
+.vm .vm-top .sel-btn:hover { box-shadow: 0 0 0 1px #ffffff40; }
+
+.vm .vm-btn, .vm .vm-add { flex: none; height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: #ffffff14; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.vm .vm-add { height: 30px; border-radius: 10px; }
+.vm .vm-btn:hover, .vm .vm-add:hover { background: #fff; color: #000; }
+
+.vm-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border-radius: 19px; background: #0c0c0e; }
+.vm-m { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 10px; border-radius: 15px; }
+.vm-m + .vm-m { margin-top: 2px; }
+.vm-m.on { background: #1d1d20; }
+.vm-m.can { cursor: pointer; }
+.vm-m.can:hover { background: #151518; }
+.vm-tx { flex: 1; min-width: 0; }
+.vm-tx b { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 600; }
+.vm-tx small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+.vm-tx small.vm-err { color: #ff8a80; }
+.vm-tag { padding: 0 7px; border-radius: 999px; background: #ffffff14; color: #ffffffbf; font-size: 11px; line-height: 16px; }
+.vm-bar { height: 3px; margin: 6px 0 3px; overflow: hidden; border-radius: 2px; background: #ffffff17; }
+.vm-bar i { display: block; height: 100%; background: #fff; transition: width 0.2s linear; }
+
+.vm-tick { flex: none; position: relative; width: 20px; height: 20px; margin: 0 3px; border-radius: 50%; background: #fff; }
+.vm-tick::after { content: ''; position: absolute; left: 7px; top: 4.5px; width: 4px; height: 8px; border: solid #000; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.vm .vm-trash { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-tertiary); cursor: pointer; }
+.vm .vm-trash:hover { background: #ffffff14; color: #fff; }
+
+.vm-none { padding: 12px; font-size: 12px; color: var(--text-tertiary); }
+.vm-foot { flex: none; margin: 0 14px; font-size: 11px; line-height: 1.4; color: var(--text-tertiary); }
+:root[data-motion='reduce'] .vm-bar i { transition: none; }

@@ -1,0 +1,57 @@
+/* Voice typing page (components/settings/DictationTab.tsx): demo, press-style cards, rows. */
+.vt { height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.vt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.vt i, .vt em { font-style: normal; }
+.vt b { display: block; font-size: 13px; font-weight: 600; }
+.vt small { display: block; font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+
+.vt-hero { flex: 1; min-height: 190px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 19px; background: #0c0c0e; }
+.vt-top { display: flex; align-items: center; gap: 10px; padding: 4px 6px 0 7px; }
+.vt-top > span { margin-right: auto; }
+.vt small.warn { color: #ffa94d; }
+.vt-desk { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding-top: 34px; border-radius: 13px; background: #161618; }
+.vt-off { margin-bottom: 34px; font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
+.vt-field { box-sizing: border-box; width: 380px; max-width: 90%; min-height: 40px; padding: 10px 14px; border-radius: 12px; background: #0a0a0b; font-size: 13px; }
+.vt-field i { display: inline-block; width: 1.5px; height: 15px; margin-left: 1px; vertical-align: -3px; background: #fff; }
+
+.vt-keys { display: flex; gap: 8px; }
+.vt-keys kbd { box-sizing: border-box; min-width: 64px; height: 40px; padding: 0 12px; display: grid; place-items: center; border-radius: 12px; background: #222225; color: #ffffffa6; font-family: inherit; font-size: 14px; font-weight: 600; transition: transform 0.1s, background 0.1s; }
+.vt-keys kbd:last-child { min-width: 132px; }
+.vt-keys.down kbd { transform: scale(0.95); background: #fff; color: #000; }
+
+/* the notch: same black shape and corner flares as the real one */
+.vt-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 96px; height: 22px; background: #000; border-radius: 0 0 11px 11px; transition: width 0.3s cubic-bezier(0.3, 1.3, 0.5, 1), height 0.3s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.vt-notch.live { width: 250px; height: 34px; border-radius: 0 0 17px 17px; }
+.vt-flare { position: absolute; top: 0; width: 8px; height: 8px; fill: #000; }
+.vt-flare.l { left: -8px; }
+.vt-flare.r { right: -8px; transform: scaleX(-1); }
+.vt-screen { position: absolute; top: 0; left: 50%; transform: translateX(-50%); overflow: hidden; border-radius: 0 0 17px 17px; }
+
+.vt-styles { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vt .vt-card { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: center; padding: 6px 6px 9px; border: 0; border-radius: 19px; background: #0c0c0e; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.vt .vt-card:hover { background: #151518; }
+.vt-art { grid-column: 1 / -1; position: relative; overflow: hidden; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; padding-bottom: 6px; border-radius: 13px; background: #161618; }
+.vt-art em { font-size: 11px; font-weight: 600; color: #ffffff8c; }
+.vt-art .vt-keys { gap: 6px; }
+.vt-art .vt-keys kbd, .vt-art .vt-keys kbd:last-child { min-width: 38px; height: 28px; padding: 0 9px; border-radius: 8px; font-size: 11px; background: #2c2c30; }
+.vt-art .vt-keys.down kbd { background: #fff; }
+.vt-art .vt-notch { width: 34px; height: 10px; border-radius: 0 0 9px 9px; }
+.vt-art .vt-notch.live { width: 90px; height: 18px; }
+.vt-art .vt-screen { transform: translateX(-50%) scale(0.36, 0.53); transform-origin: top center; }
+.vt-card > b { padding: 6px 7px 0; }
+.vt-card > small { grid-column: 1 / -1; margin-top: 3px; padding: 0 7px; }
+.vt-tick { box-sizing: border-box; width: 20px; height: 20px; margin: 6px 5px 0 0; position: relative; border-radius: 50%; border: 1.5px solid #ffffff4d; }
+.vt-card.on .vt-tick { background: #fff; border-color: #fff; }
+.vt-card.on .vt-tick::after { content: ''; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #000; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+.vt-list { flex: none; padding: 0 14px; border-radius: 19px; background: #0c0c0e; }
+.vt .vt-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 3px 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; }
+.vt .vt-row + .vt-row { border-top: 1px solid #ffffff0f; }
+.vt-row > span { flex: 1; min-width: 0; }
+.vt button.vt-row { cursor: pointer; }
+.vt button.vt-row > svg { color: var(--text-tertiary); transition: transform 0.15s; }
+.vt button.vt-row:hover > svg { color: #fff; transform: translateX(3px); }
+.vt-row .sel { flex: none; width: 190px; }
+.vt .vt-row .sel-btn { height: 30px; border-radius: 10px; background: #000; box-shadow: 0 0 0 1px #ffffff17; font-size: 12px; font-weight: 600; }
+.vt .vt-row .sel-btn:hover { box-shadow: 0 0 0 1px #ffffff40; }
+.vt .vt-row .sel-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

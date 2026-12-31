@@ -51,6 +51,10 @@
   position: absolute;
   inset: 0;
 }
+/* ISLAND_INSET in Notch.tsx: the island is this much wider, the views keep their own width */
+.root.island .notch.is-open .layer-wrap {
+  inset: 0 10px;
+}
 .layer {
   display: flex;
   flex-direction: column;
@@ -90,11 +94,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
+  width: max-content;
   height: 100%;
-  padding: 0 14px;
+  margin: 0 auto;
+  padding: 0 12px;
+  line-height: 1;
   white-space: nowrap;
+  position: relative; /* above the idle background canvas */
+  z-index: 1;
 }
+/* The side gap equals the gap above and below the icon: (28 - icon) / 2. */
+.pill-chips { padding: 0 6px; }
+.pill-mini,
+.pill-edge { padding: 0 7px; }
+.pill-compact { gap: 6px; padding: 0 4px; }
+.pill-compact circle { stroke-width: 2.4; }
+/* A rounded pill end crowds text more than it does a ring or logo, so the text side gets a little more. */
+.root.island .pill-chips,
+.root.island .pill-mini,
+.root.island .pill-edge { padding-right: 10px; }
 .pill-empty {
   gap: 6px;
   font-size: 11px;
@@ -102,16 +121,35 @@
   letter-spacing: 0.1em;
   color: var(--text-tertiary);
 }
+/* "Edge glow" (EdgeGlow.tsx): light and rim behind one equal slot per tool */
+.pill-edge { position: relative; gap: 14px; }
+.pill-edge > canvas, .pill-edge > svg { position: absolute; left: 0; top: 0; }
+.pill-edge > canvas { border-radius: 0 0 14px 14px; }
+.pill-edge > canvas.is-island { border-radius: 14px; }
+.pill-edge > svg { fill: none; stroke-width: 1.5; filter: drop-shadow(0 0 3px #fff6); }
+/* the rim dies out up the sides: no hard line into the screen-edge flares, and no full ring on the pill */
+.pill-edge > svg { mask-image: linear-gradient(transparent 20%, #000 85%); }
+.pill-edge .chip,
+.pill-edge .chip-more { position: relative; }
+.pill-edge .plogo { color: #fff !important; filter: brightness(0) invert(1); }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
+.chip-pct i {
+  font-style: normal;
+  font-size: 0.82em;
+  opacity: 0.65;
+  margin-left: 0.5px;
+}
 .chip-pct {
-  color: rgba(255, 255, 255, 0.92);
+  color: #fff;
   font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  /* a soft dark halo keeps the numbers readable over the pattern */
+  text-shadow: 0 0 6px #000, 0 0 3px #000, 0 0 1px #000;
 }
 .chip-more {
   font-size: 11px;
@@ -133,8 +171,23 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 10px 0 16px;
+  padding: 0 8px 0 18px;
   flex: none;
+}
+.nhead .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+.nhead .head-cap .icon-btn {
+  width: 26px;
+}
+.nhead .icon-btn.head-close {
+  width: 28px;
+  height: 28px;
+}
+.nhead .icon-btn svg {
+  width: 13px;
+  height: 13px;
 }
 .nhead-title {
   font-size: 13px;
@@ -158,6 +211,29 @@
   background: var(--surface-2);
   color: #fff;
 }
+/* header: the three tools share a capsule, close stands alone */
+.head-cap {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #161618;
+}
+.head-cap .icon-btn {
+  width: 32px;
+  border-radius: 999px;
+}
+.head-cap .icon-btn:hover,
+.head-close:hover {
+  background: #2a2a2e;
+}
+.icon-btn.head-close {
+  width: 32px;
+  height: 32px;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: #161618;
+}
 .spin svg,
 .spin-icon {
   animation: spin 0.9s linear infinite;
@@ -175,10 +251,11 @@
 }
 
 /* ---------- provider cards ---------- */
+/* heading outside, one grouped card per tool, rows split by hairlines */
 .usage-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 .pcard {
   padding: 0;
@@ -186,9 +263,30 @@
 .pcard-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 4px 2px 9px;
+  gap: 9px;
+  min-height: 22px;
+  margin: 0 0 3px;
+  padding: 0 14px;
   min-width: 0;
+}
+.pgroup {
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #0c0c0e;
+  box-shadow: inset 0 0 0 1px #ffffff12;
+  overflow: hidden;
+}
+.pcard-resets {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff12;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 .pcard-name {
   font-size: 13px;
@@ -202,7 +300,11 @@
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--text-secondary);
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pcard-account {
   font-size: 11px;
@@ -213,18 +315,74 @@
   min-width: 0;
 }
 .pcard-updated {
-  margin-left: auto;
   font-size: 11px;
   color: var(--text-faint);
   flex: none;
 }
+.pin {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.pin svg {
+  width: 10px;
+  height: 10px;
+}
+.pin:hover {
+  background: #ffffff24;
+  color: #fff;
+}
+.pin[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+.pin[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+/* bar card: far right, after "just now"; ring card: a badge on the ring */
+.pcard-head .pin {
+  margin-right: -4px;
+}
+.urow-mark {
+  position: relative;
+  flex: none;
+}
+.urow-mark .pin {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 15px;
+  height: 15px;
+  background: #26262a;
+  box-shadow: 0 0 0 2px #0c0c0e;
+}
+.urow-mark .pin[aria-pressed='true'] {
+  background: #fff;
+}
+.urow-mark .pin svg {
+  width: 8px;
+  height: 8px;
+}
+/* the badge is small to look at; this makes it easier to hit */
+.urow-mark .pin::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
 .pcard-warn {
+  margin: 0 -14px;
+  padding: 4px 14px;
+  background: color-mix(in srgb, var(--low) 10%, transparent);
   font-size: 11px;
   color: var(--low);
-  padding-bottom: 10px;
-}
-.pcard-attention .pcard-head {
-  margin-bottom: 4px;
 }
 .attn-row {
   display: flex;
@@ -262,54 +420,57 @@
 /* ---------- a usage window ---------- */
 .wrow {
   display: grid;
-  grid-template-columns: 188px 1fr;
+  grid-template-columns: 138px 1fr;
   align-items: center;
-  gap: 18px;
-  padding: 9px 18px;
-  margin-bottom: 6px;
-  border: 1px solid var(--hairline);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.015);
+  gap: 12px;
+  /* 8px all round the bar inside the 16px card, so the bar's corner is 8px; text stays at 14px */
+  margin: 0 -6px;
+  padding: 8px 0 8px 6px;
+}
+.pgroup > * + .wrow {
+  border-top: 1px solid #ffffff0f;
+}
+.pgroup > .pcard-warn + .acct {
+  border-top: 0;
+}
+.pgroup > .wrow-out + .wrow {
+  border-top: 0;
 }
 .wrow-info {
   min-width: 0;
 }
 .wrow-label {
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 550;
+  line-height: 1.2;
   color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .wrow-big {
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  margin-top: 2px;
+  gap: 5px;
+  white-space: nowrap;
 }
 .wrow-pct {
-  font-size: 31px;
+  font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.15;
   color: rgba(255, 255, 255, 0.72);
   font-variant-numeric: tabular-nums;
 }
 .wrow-left {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-faint);
 }
 .wrow-pace {
   display: inline-grid;
   place-items: center;
-  align-self: center;
-  color: var(--text-faint);
 }
 .bar {
   --fill: color-mix(in srgb, var(--accent, #888) 62%, #000);
   position: relative;
-  height: 34px;
+  height: 32px;
   border-radius: 8px;
   overflow: hidden;
   background: repeating-linear-gradient(
@@ -326,12 +487,13 @@
 }
 .bar-tick {
   --r: 4px;
+  --gap: #0c0c0e; /* the card behind the bar, so the gap reads as cut through */
   position: absolute;
   top: 0;
   bottom: 0;
   width: 7px;
   margin-left: -3.5px;
-  background: #000;
+  background: var(--gap);
   pointer-events: none;
 }
 .bar-tick i {
@@ -343,7 +505,7 @@
   border-radius: 2px;
   background: #fff;
 }
-/* the dark gap widens outward where it meets the bar's top and bottom edges */
+/* the gap widens outward where it meets the bar's top and bottom edges */
 .bar-tick::before,
 .bar-tick::after {
   content: '';
@@ -355,31 +517,38 @@
 .bar-tick::before {
   top: 0;
   background:
-    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) left top / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) right top / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) left top / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) right top / var(--r) var(--r) no-repeat,
+    linear-gradient(var(--gap), var(--gap)) center / calc(100% - 2 * var(--r)) 100% no-repeat;
 }
 .bar-tick::after {
   bottom: 0;
   background:
-    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) left bottom / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) right bottom / var(--r) var(--r) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 2 * var(--r)) 100% no-repeat;
+    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) left bottom / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), var(--gap) var(--r)) right bottom / var(--r) var(--r) no-repeat,
+    linear-gradient(var(--gap), var(--gap)) center / calc(100% - 2 * var(--r)) 100% no-repeat;
 }
 .bar-chip {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  /* the bar's 8px less the 4px inset; opaque so the tick never shows through */
+  border-radius: 4px;
+  background: #0c0c0e;
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chip-reset {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(8, 8, 10, 0.88);
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
+}
+.wrow-pace + .chip-reset {
+  padding-left: 6px;
+  border-left: 1px solid #ffffff26;
 }
 .pace-ahead {
   color: var(--low);
@@ -665,7 +834,7 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   pointer-events: none;
   z-index: 5;
 }
@@ -679,67 +848,174 @@ kbd {
   gap: 8px;
   max-width: 88%;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 12px;
-  background: #1c1c21;
-  border: 1px solid var(--surface-3);
+  text-align: left;
+  background: #1c1c1f;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: background 120ms;
+}
+.toast:hover {
+  background: #2a2a2e;
+}
+.toast:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .toast-error {
   color: var(--critical);
 }
 
 /* ---------- card footer ---------- */
-.nfoot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  border-top: 1px solid var(--hairline);
-  font-size: 11.5px;
-  color: var(--text-faint);
-}
-.nfoot-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 6px 4px 8px;
-  border-radius: 7px;
-  color: var(--text-secondary);
-}
-.nfoot-link:hover {
-  background: var(--brand-soft);
-  color: #fff;
-}
 .nbody {
   padding-bottom: 8px;
 }
 
 .bar-chips {
   position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
   display: flex;
-  gap: 6px;
 }
-.bar-chips .bar-chip {
-  position: static;
-  transform: none;
-}
-.bar-chip-warn {
-  color: #fca5a5;
-  background: rgba(60, 12, 12, 0.9);
-}
-
+/* a strip under its row, only while that limit is on course to run out */
 .wrow-out {
+  margin: 0 -14px;
+  padding: 4px 14px;
+  background: #ff6b6b14;
+  font-size: 11.5px;
+  color: #ffb0b0;
+  font-variant-numeric: tabular-nums;
+}
+.wrow-out b {
+  color: #fff;
+  font-weight: 650;
+}
+/* ---------- extra accounts under the main one ---------- */
+.acct {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 3px;
-  font-size: 11px;
-  color: #fca5a5;
+  gap: 7px;
+  height: 24px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  border-top: 1px solid #ffffff0f;
+  background: #ffffff0a;
+  font-size: 11.5px;
   white-space: nowrap;
+}
+.acct span {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.acct .pv-email {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  filter: blur(3.5px);
+}
+.acct .pv-email.shown {
+  filter: none;
+}
+.pgroup > .acct + .wrow,
+.pgroup > .acct + .urow {
+  border-top: 0;
+}
+.acct-note {
+  padding: 5px 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.acct-more {
+  display: grid;
+  grid-template-columns: 138px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 28px);
+  min-height: 30px;
+  margin: 0 -14px;
+  padding: 4px 14px;
+  border: 0;
+  border-top: 1px solid #ffffff0f;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.acct-more:hover {
+  background: #ffffff0a;
+}
+.acct-more.rings {
+  display: flex;
+}
+.acct-lead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.acct-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.acct-pills .pcard-plan.low {
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+}
+/* critical (<=10% left) and exhausted (0% left): red figure, red fill and outline, plus words and an icon */
+.tone-pct-critical {
+  color: var(--critical);
+}
+.wrow-alert {
+  color: var(--critical);
+  align-self: center;
+  flex: none;
+}
+.tone-bar-critical {
+  --fill: color-mix(in srgb, var(--critical) 72%, #000);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--critical) 55%, transparent);
+}
+.wrow-hit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--critical) 16%, transparent);
+  color: var(--critical);
+}
+.wrow-hit b {
+  color: #fff;
+}
+.wrow-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.attn-row {
+  align-items: flex-start;
+}
+.attn-msg {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.attn-act {
+  flex: none;
+  margin-left: auto;
 }
 
 .ring-logo {
@@ -774,6 +1050,9 @@ kbd {
   width: 100%;
   margin-bottom: 8px;
 }
+.empty .btn {
+  border-radius: 999px;
+}
 .empty-tool {
   display: flex;
   flex-direction: column;
@@ -781,7 +1060,7 @@ kbd {
   gap: 7px;
   padding: 14px 4px 10px;
   border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
+  border-radius: 16px;
   opacity: 0.55;
   font-size: 11px;
   color: var(--text-tertiary);
@@ -848,12 +1127,15 @@ kbd {
 }
 .ring-num {
   grid-area: 1 / 1;
-  font-size: 9.5px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: rgba(255, 255, 255, 0.92);
   font-variant-numeric: tabular-nums;
 }
+/* after .chip-pct / .ring-num so the critical red wins the cascade */
+.chip-pct.tone-critical, .ring-num.tone-critical { color: var(--critical); }
+.chip-more.tone-critical { color: var(--critical); }
 
 .pcount {
   margin: 0 0 14px;
@@ -1031,3 +1313,600 @@ kbd {
 .heat-tip.float span {
   color: rgba(255, 255, 255, 0.6);
 }
+
+/* ---------- dictation (notch while speaking) ---------- */
+.dict-notch {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* the dither canvas is a rectangle: follow the corners of whatever notch holds it */
+  border-radius: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dict-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.dict-anim {
+  position: relative;
+  width: 170px;
+  height: 24px;
+  mix-blend-mode: screen;
+  transition: opacity 0.15s;
+}
+.dict-end {
+  position: absolute;
+}
+
+/* ---------- dictation pill ---------- */
+.dpill {
+  position: relative;
+  height: 28px;
+  border-radius: 14px;
+  background: #000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 12px;
+}
+.pill-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  opacity: 0.55; /* the words sit on top: the pattern stays behind them */
+}
+.dpill-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* newest words stay at the right */
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 24px);
+}
+.dpill-run {
+  display: inline-block;
+}
+.dw {
+  transition: color 0.35s ease;
+}
+.dw-tent {
+  color: #8a8a90;
+  animation: dw-in 0.25s steps(4) both;
+}
+.dw-final {
+  color: #fff;
+}
+.dw-hint {
+  color: #8a8a90;
+}
+@keyframes dw-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+/* ---------- settings > appearance ---------- */
+.ap-preview {
+  border-radius: 12px;
+  padding: 0 0 12px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+.ap-notch {
+  position: relative;
+  background: #000;
+  border-radius: 0 0 17px 17px;
+  overflow: hidden;
+  flex: none;
+}
+.ap-pillrow {
+  margin-top: 4px;
+}
+.ap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.ap-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.ap-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+}
+.ap-card.on {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+.ap-canvas {
+  width: 92px;
+  background: #000;
+  border-radius: 6px;
+  display: block;
+}
+.ap-swatches {
+  display: flex;
+  gap: 8px;
+}
+.ap-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.ap-dot.on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(255, 255, 255, 0.85);
+}
+
+.srow.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.srow.stack .srow-ctl {
+  width: 100%;
+}
+.srow.stack .ap-grid {
+  justify-content: flex-start;
+}
+.dpill-run {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.idle-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 320px;
+  height: 34px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  /* Strongest in the corner it grows from, fading out toward the right and the bottom, so it never fights the numbers. */
+  -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.5) 38%, transparent 82%), linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.5) 38%, transparent 82%), linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: idle-bg-in 0.6s ease both;
+}
+@keyframes idle-bg-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-bg {
+    animation: none;
+  }
+}
+.ap-idle {
+  position: relative;
+  background: #000;
+  height: 34px;
+  border-radius: 0 0 17px 17px;
+  overflow: hidden;
+  flex: none;
+}
+.ap-idle .pill {
+  position: relative;
+}
+.ap-mini {
+  position: relative;
+  background: #000;
+  height: 34px;
+  min-width: 150px;
+  border-radius: 17px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ap-mini .pill {
+  gap: 10px;
+  padding: 0 12px;
+  transform: scale(0.9);
+}
+.ap-card.wide {
+  padding: 8px 10px;
+}
+
+.ap-preview {
+  background: #26262a;
+  padding-top: 0;
+}
+.srow.stack .srow-ctl {
+  justify-content: flex-start;
+}
+
+/* ---------- pill window root ---------- */
+.pill-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ---------- pill statuses (from the 07 prototype) ---------- */
+.dpill {
+  width: max-content;
+  max-width: 400px;
+  white-space: nowrap;
+}
+.dpill-stream {
+  width: 300px;
+}
+/* an icon or the keycap sits closer to the rounded end than plain text does */
+.dpill:has(> .pi) {
+  padding-left: 8px;
+}
+.dpill:has(> .dpill-esc) {
+  padding-right: 6px;
+}
+.dpill > *:not(.pill-bg) {
+  position: relative;
+  z-index: 1;
+}
+.dt {
+  font-weight: 600;
+}
+.dd {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+.pi {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+}
+.dsp circle {
+  animation: ds 0.9s linear infinite;
+  opacity: 0.15;
+}
+@keyframes ds {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+.ckd path.c {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: ck 0.45s ease forwards;
+}
+.ckd circle {
+  opacity: 0.35;
+}
+@keyframes ck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.fl path {
+  animation: fl 2.4s ease-in-out infinite;
+}
+.fl path:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.fl path:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.fl path:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.fl path:nth-child(5) {
+  animation-delay: 0.6s;
+}
+@keyframes fl {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.shake {
+  display: inline-block;
+  animation: shk 1.2s ease 1;
+}
+@keyframes shk {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  74% {
+    transform: translateX(-2px);
+  }
+  78% {
+    transform: translateX(2px);
+  }
+  82% {
+    transform: translateX(-2px);
+  }
+  86% {
+    transform: translateX(1px);
+  }
+}
+.dpill-esc {
+  background: #ffffff1a;
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+/* ---------- settings > dictation ---------- */
+.dl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.dl-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.dl-card.on {
+  background: rgba(255, 255, 255, 0.09);
+}
+.dl-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.dl-name {
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dl-desc {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+.dl-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(138, 180, 255, 0.16);
+  color: #8ab4ff;
+}
+.dl-use {
+  background: rgba(110, 231, 160, 0.16);
+  color: #6ee7a0;
+}
+.dl-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.dl-bar {
+  position: relative;
+  margin-top: 9px;
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.dl-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(138, 180, 255, 0.45);
+  transition: width 0.3s;
+}
+.dl-bar span {
+  position: relative;
+  display: block;
+  font-size: 10.5px;
+  line-height: 18px;
+  padding: 0 9px;
+}
+.dl-error {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #ff7a7a;
+}
+.ds-note {
+  font-size: 11.5px;
+  margin: 4px 0 0;
+}
+.ds-select,
+.ds-text {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 8px 10px;
+}
+.ds-select {
+  max-width: 260px;
+}
+.ds-select option {
+  background: #1b1b1d;
+}
+.ds-text {
+  resize: vertical;
+  min-height: 70px;
+}
+
+/* ---------- custom dropdown ---------- */
+.sel {
+  position: relative;
+  min-width: 200px;
+}
+.sel-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 0;
+  border-radius: 9px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.sel-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.sel-list {
+  position: fixed;
+  z-index: 1000;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  max-width: 340px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #161618;
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+.sel-opt {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sel-opt:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+.sel-opt.on {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* A heading that follows the Appearance preview still needs the normal gap (it is the first h3, not the first child). */
+.tab-body > .ap-preview + .sgroup {
+  margin-top: 26px;
+}
+
+/* One tooltip for every [title] / [data-tip] in the app (see GlobalTooltips). */
+.g-tip {
+  position: fixed;
+  z-index: 2000;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #1c1c1f;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  line-height: 1.35;
+  color: #fff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+/* HOVR's own usage rows (Settings > Appearance > Usage rows). */
+.urow { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.pgroup > * + .urow, .pgroup > .wrow-out + .urow { border-top: 1px solid var(--hairline); }
+.urow-ring { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; }
+.urow-ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ffffff24; stroke-width: 4; }
+.urow-ring .urow-arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+.urow-ring .plogo { width: 15px; height: 15px; color: #8e8e93 !important; filter: grayscale(1); }
+.urow-text { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.urow-text b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.urow-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #8e8e93; }
+.urow-end { margin-left: auto; flex: none; align-items: flex-end; }
+
+/* "It's back" (BackReset.tsx): the ring and the logo fill back up */
+.back { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 8px; white-space: nowrap; font-size: 13px; }
+.back.is-logo { justify-content: center; gap: 8px; padding: 0; }
+.back.is-logo b { font-weight: 600; }
+.back-ring { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; }
+.back-ring > .back-arc { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 3; stroke-linecap: round; }
+.back-logo { position: relative; flex: none; width: 18px; height: 18px; }
+.back-logo > span { position: absolute; inset: 0; display: flex; }
+.back-logo > .back-grey { filter: grayscale(1) brightness(0.45); }
+.back-logo.is-done { animation: back-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes back-pop { 40% { transform: scale(1.35); } }
+.back-text { display: flex; flex-direction: column; line-height: 1.25; }
+.back-text b { font-weight: 600; }
+.back-text span { font-size: 11px; color: var(--text-tertiary); }
+.back-pct { margin-left: auto; font-size: 15px; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* "Agent done / waiting" pop: reuses the .back layout */
+.agent { padding-right: 12px; }
+.agent-badge { margin-left: auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #000; flex: none; }
+.agent-badge.is-wait { background: var(--low); animation: agent-wait 1.2s ease-in-out infinite; }
+@keyframes agent-wait { 50% { opacity: 0.4; } }
+
+/* "Needs attention" is a note, not a card: one slim line, no outlines */
+.pcard-attention .pgroup { padding: 4px 8px; box-shadow: none; }
+.pcard-attention .attn-row { align-items: center; padding: 4px 0 4px 8px; }
+.pcard-attention .attn-act { border: 0; border-radius: 999px; background: #ffffff14; padding: 4px 12px; font-size: 11px; }
+.pcard-attention .attn-act:hover:not(:disabled) { background: #ffffff24; }

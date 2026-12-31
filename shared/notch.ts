@@ -12,7 +12,7 @@ export const NOTCH = {
   windowHeight: 760,
   /** Collapsed pill. */
   collapsedWidth: 268,
-  collapsedHeight: 34,
+  collapsedHeight: 28,
   /** Usage card. */
   cardWidth: 640,
   cardMaxHeight: 690,
@@ -20,8 +20,10 @@ export const NOTCH = {
   analyticsWidth: 1040,
   analyticsHeight: 740,
   /** Settings sheet. */
-  settingsWidth: 680,
-  settingsHeight: 640,
+  settingsWidth: 760,
+  settingsHeight: 690,
+  /** Settings home is exactly as tall as its cards and footer. */
+  settingsHomeHeight: 680,
   /** Cursor must be within this many px of the screen top to arm the hover. */
   triggerDepth: 3,
   /** ...and within this horizontal distance of the window centre. */

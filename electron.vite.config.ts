@@ -7,7 +7,11 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'electron/main/index.ts') }
+        input: {
+          index: resolve(__dirname, 'electron/main/index.ts'),
+          // Speech engine worker (utilityProcess entry): out/main/engine.js
+          engine: resolve(__dirname, 'electron/engine/worker.ts')
+        }
       }
     }
   },
@@ -26,6 +30,10 @@ export default defineConfig({
   renderer: {
     // Root must be project root because index.html lives there.
     root: '.',
+    // The root also holds the website and gigabytes of reference repos; watching and scanning them
+    // kept the dev notch blank for 90 seconds.
+    server: { watch: { ignored: ['**/reference/**', '**/website/**', '**/out/**'] } },
+    optimizeDeps: { entries: ['index.html'] },
     resolve: {
       alias: {
         '@renderer': resolve(__dirname, 'src'),

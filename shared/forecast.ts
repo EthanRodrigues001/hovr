@@ -28,7 +28,8 @@ export interface Forecast {
 }
 
 export function forecastOf(window: UsageWindow, now: number): Forecast | null {
-  if (!window.resetsAt || window.windowDurationMins === undefined || window.windowDurationMins <= 0) return null
+  // `!(x > 0)` also rejects a missing or NaN length
+  if (!window.resetsAt || window.windowDurationMins === undefined || !(window.windowDurationMins > 0) || !Number.isFinite(window.usedPercent)) return null
   const resetsAt = Date.parse(window.resetsAt)
   if (!Number.isFinite(resetsAt)) return null
   const length = window.windowDurationMins * MINUTE

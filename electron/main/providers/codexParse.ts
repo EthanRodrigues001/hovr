@@ -1,25 +1,16 @@
 /**
- * Maps ChatGPT's `GET /backend-api/wham/usage` JSON (what Codex's own usage screen
- * reads) to `UsageLimits`. Pure: no I/O.
+ * Maps `codex app-server`'s `account/rateLimits/read` result to `UsageLimits`. Pure: no I/O.
  *
- * `primary_window` / `secondary_window` are positions, not meanings: a paid plan has
- * a 5 hour primary and weekly secondary, Free/Go have a single monthly primary. The
- * window length the server reports decides the kind, with plan-based fallbacks.
+ * `primary` / `secondary` are positions, not meanings: a paid plan has a 5 hour primary and weekly
+ * secondary, Free/Go have a single monthly primary. The reported window length decides the kind.
  */
 import type { UsageLimits, UsageWindow, UsageWindowKind } from '../../../shared/usage'
 import { clampPercent, makeUnavailableLimits, makeUsageLimits } from '../../../shared/usageMath'
+import { isRecord } from './util'
 
 const SESSION_MINS = 5 * 60
 const WEEK_MINS = 7 * 24 * 60
 const MONTH_MINS = 30 * 24 * 60
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
-
-function isoFromEpochSeconds(v: unknown): string | undefined {
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? new Date(v * 1000).toISOString() : undefined
-}
 
 function kindForDuration(mins: number): UsageWindowKind {
   if (mins >= MONTH_MINS) return 'monthly'
@@ -40,40 +31,39 @@ export function codexPlanLabel(plan: unknown): string | undefined {
   return p.charAt(0).toUpperCase() + p.slice(1)
 }
 
-export function parseCodexUsage(body: unknown, checkedAt: string): UsageLimits {
-  if (!isRecord(body)) {
-    return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Unexpected response.' })
-  }
-  const planType = typeof body.plan_type === 'string' ? body.plan_type : undefined
+export function parseCodexRateLimits(result: unknown, account: unknown, checkedAt: string): UsageLimits {
+  const rate = isRecord(result) && isRecord(result.rateLimits) ? result.rateLimits : undefined
+  if (!rate) return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Unexpected response.' })
+  const planType = typeof rate.planType === 'string' ? rate.planType : undefined
   const monthlyPlan = planType === 'free' || planType === 'go'
-  const rate = isRecord(body.rate_limit) ? body.rate_limit : undefined
 
   const windows: UsageWindow[] = []
   const positions = [
-    ['primary', rate?.primary_window, monthlyPlan ? MONTH_MINS : SESSION_MINS],
-    ['secondary', rate?.secondary_window, WEEK_MINS]
+    ['primary', rate.primary, monthlyPlan ? MONTH_MINS : SESSION_MINS],
+    ['secondary', rate.secondary, WEEK_MINS]
   ] as const
   for (const [id, w, fallbackMins] of positions) {
-    if (!isRecord(w) || typeof w.used_percent !== 'number' || !Number.isFinite(w.used_percent)) continue
+    if (!isRecord(w) || typeof w.usedPercent !== 'number' || !Number.isFinite(w.usedPercent)) continue
     const mins =
-      typeof w.limit_window_seconds === 'number' && w.limit_window_seconds > 0
-        ? w.limit_window_seconds / 60
-        : fallbackMins
+      typeof w.windowDurationMins === 'number' && w.windowDurationMins > 0 ? w.windowDurationMins : fallbackMins
     const kind = kindForDuration(mins)
-    const resetsAt = isoFromEpochSeconds(w.reset_at)
+    const resets = typeof w.resetsAt === 'number' && w.resetsAt > 0 ? new Date(w.resetsAt * 1000) : undefined
     windows.push({
       id,
       kind,
       label: LABELS[kind],
-      usedPercent: clampPercent(w.used_percent),
+      usedPercent: clampPercent(w.usedPercent),
       windowDurationMins: mins,
-      ...(resetsAt ? { resetsAt } : {})
+      ...(resets ? { resetsAt: resets.toISOString() } : {})
     })
   }
 
-  const account = typeof body.email === 'string' && body.email ? body.email : undefined
+  const info = isRecord(account) && isRecord(account.account) ? account.account : undefined
+  const email = typeof info?.email === 'string' && info.email ? info.email : undefined
   const plan = codexPlanLabel(planType)
-  const meta = { ...(account ? { account } : {}), ...(plan ? { plan } : {}) }
+  const credits = isRecord(result) && isRecord(result.rateLimitResetCredits) ? result.rateLimitResetCredits.availableCount : undefined
+  const resets = typeof credits === 'number' && credits > 0 ? Math.floor(credits) : undefined
+  const meta = { ...(email ? { account: email } : {}), ...(plan ? { plan } : {}), ...(resets ? { resets } : {}) }
 
   return windows.length > 0
     ? { ...makeUsageLimits({ checkedAt, windows }), ...meta }

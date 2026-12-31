@@ -1,4 +1,8 @@
 import type { UsageWindow } from './usage'
+import { remainingPercent } from './usageMath'
+
+/** "Nearly used up": 10% left or less. */
+export const LOW_AT = 10
 
 /**
  * True when `w` is a different window from the one last seen (`prev`).
@@ -12,4 +16,9 @@ export function isNewWindow(prev: { resetsAt: number; used: number }, w: UsageWi
   const jumped = Number.isFinite(resetsAt) && length > 0 && resetsAt - prev.resetsAt > length * 0.5
   const droppedSharply = prev.used - w.usedPercent > 30
   return jumped || droppedSharply
+}
+
+/** True when a limit that was nearly used up has just reset, which is worth announcing. */
+export function isBack(prev: { resetsAt: number; used: number }, w: UsageWindow): boolean {
+  return 100 - prev.used <= LOW_AT && isNewWindow(prev, w) && remainingPercent(w) > LOW_AT
 }

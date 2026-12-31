@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.png?v=3" alt="HOVR" width="100%" />
+  <img src=".github/assets/banner.png?v=4" alt="HOVR" width="100%" />
 </p>
 
 <p align="center">
@@ -17,8 +17,10 @@
 </p>
 
 <p align="center">
+  <a href="https://hovr-ten.vercel.app">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="#features">Features</a> ·
+  <a href="#voice-typing">Voice typing</a> ·
   <a href="#supported-tools">Supported tools</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#develop">Develop</a> ·
@@ -37,20 +39,20 @@
 
 Your Claude, Codex or Cursor limits live behind a different screen in every tool, and you usually find out you are out when a request fails. HOVR keeps them in one place that is always one hover away, and tells you before you run dry.
 
-- **It finds your tools by itself.** It reads the sign-in files they already keep, so there is no account, key or config to enter.
+- **It finds your tools by itself.** It uses the sign-ins they already keep, so there is no account, key or config to enter.
 - **It shows pace, not just a number.** A white marker on each bar shows where an even spend would be right now, so you can see you are burning too fast while there is still time to slow down.
 - **It stays out of the way.** The notch is a small pill, it hides over fullscreen apps, and it polls gently so it does not trigger rate limits.
 
 HOVR does not track anything for you, run a server, or send your usage anywhere. It is Windows only, and it does not change your tools' settings or sign-in files.
 
 > [!NOTE]
-> **Status:** actively maintained, currently version 1.0.4. Tested on Windows 11. The usage endpoints it reads are private ones each tool's own screen uses, so a tool changing them can break that provider until HOVR is updated. HOVR shows a message in that case, not wrong numbers.
+> **Status:** actively maintained, currently version 1.1.0. Tested on Windows 11. It asks each tool's own command line where one can report usage; a tool changing its output or endpoint can break that provider until HOVR is updated. HOVR shows a message in that case, not wrong numbers.
 
 ## Install
 
 HOVR is for **Windows** (x64).
 
-1. Download **`HOVR-Setup-1.0.4.exe`** from the [latest release](https://github.com/EthanRodrigues001/hovr/releases/latest).
+1. Download **`HOVR-Setup-1.1.0.exe`** from the [latest release](https://github.com/EthanRodrigues001/hovr/releases/latest).
 2. Run it and press **Install**. It installs for your account only and needs no admin rights. HOVR opens when it finishes.
 
 Running the setup again on a PC that already has HOVR offers **Reinstall** or **Uninstall**; your settings are kept when you uninstall. HOVR checks for updates every few hours and installs them when you quit, or from the update button in the notch header.
@@ -62,36 +64,92 @@ Running the setup again on a PC that already has HOVR offers **Reinstall** or **
 
 ## Features
 
-- **At-a-glance pill.** The collapsed notch shows what is left on the limit you will hit first, as a small ring with the number inside. Settings → General → *Tools in the notch* picks which tools appear.
+- **At-a-glance pill.** The collapsed notch shows what is left on the limit you will hit first, as a small ring with the number inside. Settings → Appearance → *Tools in the notch* picks which tools appear.
 - **Every limit in one card.** Session, weekly, monthly and per-model windows, each as a bar of what is **left**, with the reset countdown inside it. Hover any part for the detail.
 - **Forecast.** Which limits will run out before they reset, when, and how long they stay locked.
 - **Spend.** Tokens and estimated API cost per day and per model, read from your tools' local session logs.
-- **Timeline.** Every limit window on one time axis, with the next window shown as a dashed bar and a "resets by when" summary.
+- **Timeline.** Every limit window on a time axis, as a Gantt chart, a calendar of resets or your activity.
+- **Monitor.** One chart per tool: the readings HOVR saved while running, and a dashed line for where the recent pace leads.
 - **Alerts.** A Windows notification when a limit is nearly used up or will run out early. Each alert shows once per window and survives restarts. *Send test* in Settings checks that it reaches you.
+- **Voice typing.** Hold a key, speak, and your words are typed into the app you are in. It runs on your PC. See [Voice typing](#voice-typing).
 - **Smoother animation.** An optional setting that draws with your graphics card. Helps on large screens and while screen recording.
 
 <table>
   <tr>
-    <td width="50%"><img src=".github/assets/usage.png" alt="The usage card: session, weekly and monthly bars with a pace marker on each" /><br/><sub><b>Usage.</b> What is left in each window, and the white marker for an even spend.</sub></td>
+    <td width="50%"><img src=".github/assets/notch.png" alt="Four closed notch styles (Percentages, Compact, Edge glow, and Mini as a Dynamic Island), each with the dictation pill in a different state" /><br/><sub><b>Notch and pill.</b> Four closed styles, and the pill while you dictate.</sub></td>
+    <td width="50%"><img src=".github/assets/settings.png" alt="Settings: tiles for providers, voice typing, dictation look, voice model and my words" /><br/><sub><b>Settings.</b> The things you change most, on one screen.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/assets/usage.png" alt="The usage card: session, weekly and monthly bars with a pace marker on each, and a warning where a limit will run out early" /><br/><sub><b>Usage.</b> What is left in each window, and the white marker for an even spend.</sub></td>
     <td width="50%"><img src=".github/assets/forecast.png" alt="Forecast: which limits run out before they reset" /><br/><sub><b>Forecast.</b> Which limits run out early, and when.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src=".github/assets/spend.png" alt="Spend: daily cost and cost by model" /><br/><sub><b>Spend.</b> Tokens and estimated cost per day and per model.</sub></td>
-    <td width="50%"><img src=".github/assets/timeline.png" alt="Timeline: every limit window on one time axis" /><br/><sub><b>Timeline.</b> Every limit window on one axis.</sub></td>
+    <td width="50%"><img src=".github/assets/timeline.png" alt="Timeline: every limit window on one time axis" /><br/><sub><b>Timeline.</b> Every limit window on a time axis.</sub></td>
   </tr>
 </table>
 
 <p align="center"><sub>Screenshots use sample data.</sub></p>
 
+## Voice typing
+
+> [!NOTE]
+> New, and arriving in the next release. It is **off until you turn it on**, so nothing listens or loads until then.
+
+Hold **Ctrl + Space**, say what you want, let go. The words are typed into whatever app has focus.
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/assets/voice.png" alt="Settings, Voice typing: the on switch, the Hold, Tap and Both press styles, the shortcut and the microphone" /><br/><sub><b>Voice typing.</b> The switch, the press style, the shortcut and the microphone.</sub></td>
+    <td width="50%"><img src=".github/assets/voice-look.png" alt="Settings, Dictation look: the notch while you talk, with live words, and the five voice animations" /><br/><sub><b>Dictation look.</b> The notch while you talk, with the words as you say them.</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots use sample data.</sub></p>
+
+### Turn it on
+
+1. Open Settings → **Voice typing** and switch it on. A two-minute **setup tour** downloads a speech model (once), checks live that your microphone hears you, and lets you try a real dictation.
+2. Pick how the key works. **Both** (the default) means hold for a quick line, or tap once to talk hands-free and tap again to finish. **Hold** and **Tap** do one or the other.
+3. Change the shortcut if Ctrl + Space is taken by another app.
+
+**Esc** cancels a hands-free recording. A key you are holding has no cancel: let go, or just keep what you said.
+
+### Pick a model
+
+| Model | Languages | Size | Notes |
+| --- | --- | --- | --- |
+| Parakeet Unified English | English | 0.45 to 0.7 GB | The default. Works while you speak, so text arrives fast. |
+| Moonshine Streaming Small | English | about 0.2 GB | Smallest, also works while you speak. |
+| Parakeet TDT v3 | 25 European languages | 0.45 to 0.7 GB | A good multilingual pick. |
+| Whisper Small | About 100 languages | 0.16 to 0.26 GB | Small, wide language support. |
+| Whisper Large v3 Turbo | About 100 languages | 0.5 to 0.85 GB | The most accurate, but slow without a GPU. |
+
+Models run on your PC, on a Vulkan graphics card when there is one and on the CPU otherwise; HOVR chooses. You switch models in Settings → **Voice model**. On the CPU a loaded model uses about 1 GB of memory; HOVR unloads it after two idle minutes, which you can change in Voice output.
+
+### Make it yours
+
+Settings → **Voice output** has: skip "um" and "uh" (English only), press Enter after pasting, put your clipboard back after pasting, and show dictations in Win+V history (never synced to the cloud). **My words** teaches it names and spellings. **Dictation look** changes the voice animation, colour and background, and shows the words as you say them.
+
+### Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| The shortcut does nothing | Is Voice typing switched on? Is another app using the same shortcut? Pick a different one. |
+| It listens but nothing is typed | The app you are typing into may be running as administrator. Windows blocks typing into it from a normal app. |
+| It hears the wrong microphone | Settings → Voice typing → Microphone. |
+| It will not start, or says no model | Settings → Voice model: download or pick one. Model downloads come from `huggingface.co`, which a work network may block. |
+| It is slow | Use a smaller model, or one of the Parakeet or Moonshine models, which work while you speak. |
+
 ## Supported tools
 
 | Tool | Live limits | Where HOVR reads them |
 | --- | --- | --- |
-| Claude Code | Session, weekly, per-model weekly, extra-usage spend | `~/.claude/.credentials.json` → `api.anthropic.com` |
-| Codex | Session, weekly or monthly (by plan) | `~/.codex/auth.json` → `chatgpt.com` |
+| Claude Code | Session, weekly, per-model weekly | Claude Code's own `/usage` |
+| Codex | Session, weekly or monthly (by plan) | Codex's own `codex app-server` |
 | Cursor | Overall, Cursor-model and other-model pools | Cursor CLI or IDE login → `api2.cursor.sh` |
-| Antigravity | 5-hour and weekly quotas | An existing Google login from T3 Code or the Gemini CLI → Google Cloud Code |
-| Grok | Credits for the billing period | `~/.grok/auth.json` → `cli-chat-proxy.grok.com` |
+| Antigravity | 5-hour and weekly quotas | `agy usage` |
+| Grok | Credits for the billing period | `grok usage` |
 | OpenCode | Go plan session, weekly and monthly | OpenCode Go key → `opencode.ai` |
 | Muse, Pi, Fx, Devin, Droid, Copilot, Gemini CLI | Detected only (no usage source is known) | PATH or config folder |
 
@@ -99,10 +157,10 @@ Spend history comes from the local session logs of Claude Code, Codex and Antigr
 
 ## Privacy
 
-HOVR reads sign-in files your tools already keep and asks each tool's own service for your usage. It never modifies those files, never writes them anywhere, and never sends them to anyone but the service they belong to.
+For Claude Code, Codex, Antigravity and Grok, HOVR runs the tool's own command-line program and reads the answer, so the tool keeps your sign-in and talks to its own service. For Cursor and OpenCode, which have no such command, HOVR reads their saved sign-in or key and sends it only to that service. It never modifies those files and never copies them anywhere.
 
-- **Expired sign-in:** HOVR does not renew it. It tells you to open that tool once.
-- **Antigravity:** the one exception. HOVR trades your stored Google refresh token for a short-lived access token, keeps it in memory only, and does not rotate or save anything.
+- **Expired sign-in:** HOVR does not renew it itself. The tool may, when HOVR asks it for usage.
+- **Accounts:** HOVR shows limits. It never switches or rotates accounts.
 - **Other network calls:** an update check against GitHub, and an optional daily download of a public price list for the dollar estimates (switch it off in General).
 - **No analytics and no telemetry.**
 

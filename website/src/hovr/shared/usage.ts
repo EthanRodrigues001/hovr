@@ -6,6 +6,8 @@
  * update can be merged into an earlier full read (see usageMath.mergeUsageUpdate).
  */
 
+import type { AccountStatus, PendingAccount } from './accounts'
+
 /** Display rank: session < weekly < monthly < other. */
 export type UsageWindowKind = 'session' | 'weekly' | 'monthly' | 'other'
 
@@ -38,6 +40,8 @@ export interface UsageLimits {
   account?: string
   /** Plan / tier label, e.g. "Pro", "Free". */
   plan?: string
+  /** Saved limit resets the account holds. Shown only; hovr never redeems one. */
+  resets?: number
   unavailable?: { reason: UsageUnavailableReason; message?: string }
 }
 
@@ -75,10 +79,18 @@ export interface ProviderStatus {
   plan?: string
   /** Message from the last failed or unsupported read. */
   lastError?: string
+  /** True when hovr can install this tool's missing command line. */
+  installable?: boolean
   /** True when the last read failed but earlier bars are still being shown. */
   stale?: boolean
   /** ISO time of the last completed read. */
   checkedAt?: string
+}
+
+export interface InstallResult {
+  ok: boolean
+  /** Why it failed. */
+  message?: string
 }
 
 export type LimitPace = 'ahead' | 'on' | 'under'
@@ -87,10 +99,23 @@ export type LimitPace = 'ahead' | 'on' | 'under'
 export interface UsageState {
   usage: Partial<Record<ProviderId, UsageLimits>>
   providers: ProviderStatus[]
+  /** Extra sign-ins added in hovr. */
+  accounts?: AccountStatus[]
+  /** A sign-in that is waiting for the browser. */
+  pendingAccount?: PendingAccount
 }
 
 /** One reading of a window's used %, kept locally to draw real usage curves. */
 export interface UsageSample {
   t: number
   used: number
+}
+
+/** A limit that was nearly empty has reset. */
+export interface LimitBack {
+  provider: ProviderId
+  /** 0-100 that was left before the reset. */
+  from: number
+  /** 0-100 left in the new window. */
+  remaining: number
 }

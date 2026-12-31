@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // copied from the app by scripts/sync-ui.cjs
+    "src/hovr/**",
+    // Node helper scripts, CommonJS on purpose
+    "scripts/**/*.cjs",
   ]),
 ]);
 

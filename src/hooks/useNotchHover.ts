@@ -12,7 +12,7 @@
 import { useEffect } from 'react'
 import { NOTCH } from '../../shared/notch'
 import { edge } from '../lib/edge'
-import { useStore } from '../store/appStore'
+import { useStore, type SettingsTab } from '../store/appStore'
 
 const DWELL_MS = 160
 const CLOSE_DELAY_MS = 280
@@ -126,9 +126,9 @@ export function useNotchHover(): void {
       }
     })
 
-    const offSettings = edge.onOpenSettings(() => {
+    const offSettings = edge.onOpenSettings((tab) => {
       graceUntil = Date.now() + TOGGLE_GRACE_MS
-      useStore.getState().openSettings()
+      useStore.getState().openSettings(tab as SettingsTab | undefined)
       open()
     })
 

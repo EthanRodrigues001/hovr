@@ -1,0 +1,20 @@
+/* Accessibility: OS reduced motion, panel focus, forced colors. */
+.notch:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar { border: 1px solid CanvasText; }
+  .bar-fill, .vm-bar i, .ob-wave path { forced-color-adjust: none; background: Highlight; }
+  .bar-tick { background: CanvasText; }
+  .urow-ring circle { stroke: CanvasText; }
+  .urow-arc { stroke: Highlight; }
+  .seg.on, .switch.on, .tab.on { outline: 2px solid Highlight; outline-offset: -2px; }
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

@@ -1,0 +1,66 @@
+/* "All settings": the home header, a flat sidebar and grouped rows. Scoped to .sheet.pages so the setup tour keeps its own look. */
+.sheet.pages { flex-direction: column; padding: 0 12px 12px; }
+.pages-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 0 8px; }
+.pages-head h2 { margin: 0 auto 0 0; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+.pages-head button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #ffffff14; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.pages-head button:hover { background: #fff; color: #000; }
+.pages-body { flex: 1; min-height: 0; display: flex; gap: 8px; }
+.sheet.pages .sheet-nav { width: 148px; padding: 0; border: 0; gap: 2px; }
+.sheet.pages .tab { flex: none; padding: 9px 10px; gap: 10px; border-radius: 12px; font-weight: 600; color: #ffffff8c; }
+.sheet.pages .tab.on { background: #ffffff14; color: #fff; }
+.sheet.pages .sheet-main { border-left: 0; padding-left: 0; }
+.sheet.pages .sheet-scroll { padding: 0; }
+
+/* the sidebar already says which page this is */
+.sheet.pages .k-head h2, .sheet.pages .tab-head:not(.about-head) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sheet.pages .k-head { min-height: 0; padding: 0; }
+.sheet.pages .k-head:not(:has(.k-head-r, .k-pill)) { display: contents; }
+.sheet.pages .k-sub, .sheet.pages .tab-head .muted { margin: 0 8px; }
+.sheet.pages .k-sec, .sheet.pages .sgroup, .sheet.pages .about-block h3 { margin: 8px 8px 0; padding: 0; border: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-tertiary); }
+.sheet.pages .sgroup { margin: 18px 8px 6px; }
+
+.sheet.pages .k-card { background: #0e0e10; border: 0; border-radius: 18px; }
+.sheet.pages .k-row { min-height: 52px; padding: 8px 14px; border-color: #ffffff0f; }
+.sheet.pages .k-t b, .sheet.pages .srow-title { font-weight: 600; }
+.sheet.pages .srow { background: #0e0e10; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid #ffffff0f; }
+.sheet.pages :not(.srow) + .srow { border-top: 0; border-radius: 18px 18px 0 0; }
+.sheet.pages .srow:not(:has(+ .srow)) { border-radius: 0 0 18px 18px; }
+.sheet.pages :not(.srow) + .srow:not(:has(+ .srow)) { border-radius: 18px; }
+.sheet.pages .about-block:not(.upd-card) h3 { margin: 0 0 6px; }
+.sheet.pages .about-block { background: #0e0e10; border: 0; border-radius: 18px; margin: 10px 0 0; padding: 12px 14px; }
+
+.sheet.pages .btn { border-radius: 999px; background: #ffffff14; }
+.sheet.pages .btn:hover:not(:disabled) { background: #ffffff24; }
+.sheet.pages .btn-primary, .sheet.pages .btn-primary:hover:not(:disabled) { background: #fff; color: #000; }
+.sheet.pages .btn-ghost { background: transparent; }
+
+.sheet.pages .switch { width: 36px; height: 20px; border: 0; border-radius: 10px; background: #2c2c31; }
+.sheet.pages .switch.on { background: #fff; }
+.sheet.pages .switch-knob { width: 16px; height: 16px; background: #999; }
+.sheet.pages .switch.on .switch-knob { background: #000; }
+.sheet.pages .segmented { background: #000; border: 0; border-radius: 999px; padding: 3px; }
+.sheet.pages .seg { border-radius: 999px; color: var(--text-tertiary); }
+.sheet.pages .seg.on { background: #fff; color: #000; }
+
+/* the kit's open, divided rows become filled groups here */
+.sheet.pages .k-card { overflow: hidden; }
+.sheet.pages .k-card > .k-row:last-child { border-bottom: 0; }
+.sheet.pages .k-card.k-stat, .sheet.pages .k-card.k-pad { padding: 12px 14px; border: 0; }
+.sheet.pages .k-prov { padding-left: 14px; padding-right: 10px; }
+.sheet.pages .k-addrow { padding: 10px 12px 0; }
+.sheet.pages .k-scroll { padding: 0 14px 6px; }
+
+/* One focus ring everywhere in Settings. The dropdown list is portalled to <body>, hence its own selector. */
+.hm :focus-visible, .sheet.pages :focus-visible, .sel-list .sel-opt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* large surfaces and rows inside clipping boxes draw it inside */
+.sheet.pages :is(.tab, .gn-card, .vt-card, .vt-row, .pv-main, summary, input, textarea):focus-visible, .sel-list .sel-opt:focus-visible { outline-offset: -2px; }
+/* hover: every control answers the pointer */
+.sheet.pages .tab:not(.on):hover { background: #ffffff0f; color: #fff; }
+.sheet.pages .seg:not(.on):hover { color: #fff; }
+.pv .pv-head:not(.pv-new):hover { background: #ffffff0a; }
+.pv .pv-acts .pv-icon:hover, .pv .pv-acts .pv-add:hover:not(:disabled) { background: #ffffff24; }
+.pv .pv-end button:not(.pv-go, .pv-pill):hover, .pv .pv-acct button:not(.pv-danger):hover { color: #fff; }
+.pv .pv-install:hover, .pv .pv-end button.pv-go:hover:not(:disabled), .mw .mw-go:hover:not(:disabled) { background: #e4e4e7; }
+.lk .ap-dot:hover { transform: scale(1.1); }
+.lk .lk-states button:not(.on):hover { color: #fff; }
+.si-credits summary:hover { color: #fff; background: #ffffff0f; border-radius: 8px; }

@@ -24,13 +24,13 @@ function sampleState(now = Date.now()): UsageState {
   return {
     usage: {
       claude: limits([
-        { id: 'five_hour', kind: 'session', label: 'Session', usedPercent: 73, resetsAt: iso(3 * H), windowDurationMins: 300 },
-        { id: 'seven_day', kind: 'weekly', label: 'Weekly', usedPercent: 30, resetsAt: iso(4.6 * D), windowDurationMins: 10080 }
+        { id: 'five_hour', kind: 'session', label: 'Session', usedPercent: 38, resetsAt: iso(3.2 * H), windowDurationMins: 300 },
+        { id: 'seven_day', kind: 'weekly', label: 'Weekly', usedPercent: 46, resetsAt: iso(4.6 * D), windowDurationMins: 10080 }
       ]),
-      codex: limits([{ id: 'monthly', kind: 'monthly', label: 'Monthly', usedPercent: 52, resetsAt: iso(18.8 * D), windowDurationMins: 31 * 1440 }]),
+      codex: limits([{ id: 'monthly', kind: 'monthly', label: 'Monthly', usedPercent: 31, resetsAt: iso(18.8 * D), windowDurationMins: 31 * 1440 }]),
       antigravity: limits([
-        { id: '3p-5h', kind: 'session', label: 'Claude & GPT (shared) · 5-hour', usedPercent: 0, resetsAt: iso(4.9 * H), windowDurationMins: 300 },
-        { id: '3p-weekly', kind: 'weekly', label: 'Claude & GPT (shared) · Weekly', usedPercent: 0, resetsAt: iso(6.9 * D), windowDurationMins: 10080 }
+        { id: '3p-5h', kind: 'session', label: 'Claude & GPT (shared) · 5-hour', usedPercent: 12, resetsAt: iso(4.9 * H), windowDurationMins: 300 },
+        { id: '3p-weekly', kind: 'weekly', label: 'Claude & GPT (shared) · Weekly', usedPercent: 21, resetsAt: iso(6.9 * D), windowDurationMins: 10080 }
       ])
     },
     providers: [
@@ -42,18 +42,29 @@ function sampleState(now = Date.now()): UsageState {
 }
 
 const none = () => () => undefined
+// Voice typing is on in the demo, with a model "installed", so its cards look like a set-up app.
+const DEMO_SETTINGS = { ...DEFAULT_SETTINGS, dictation: { ...DEFAULT_SETTINGS.dictation, enabled: true } }
 const bridge: EdgeApi = {
-  loadState: async () => ({ settings: { ...DEFAULT_SETTINGS }, version: 'demo' }),
+  loadState: async () => ({ settings: { ...DEMO_SETTINGS }, version: 'demo' }),
   installUpdate: async () => undefined,
   getUpdateStatus: async () => ({ phase: 'idle' as const }),
   checkForUpdates: async () => undefined,
   quitApp: async () => undefined,
-  updateSettings: async (patch) => ({ ...DEFAULT_SETTINGS, ...patch }),
+  updateSettings: async (patch) => ({ ...DEMO_SETTINGS, ...patch }),
   setInteractive: async () => undefined,
   getDisplays: async () => [],
   getUsage: async () => sampleState(),
   refreshUsage: async () => sampleState(),
   testAlert: async () => true,
+  installProvider: async () => ({ ok: true }),
+  addAccount: async () => ({ ok: true }),
+  cancelAccount: async () => undefined,
+  accountCommand: async () => '',
+  updateAccount: async () => undefined,
+  removeAccount: async () => undefined,
+  openMicrophoneSettings: async () => undefined,
+  openSetup: async () => undefined,
+  minimiseSetup: async () => undefined,
   getHistory: async (days) => {
     const DAY = 86_400_000
     const byDay = Array.from({ length: days }, (_, i) => {
@@ -68,7 +79,11 @@ const bridge: EdgeApi = {
         tokens: claude + codex + agy,
         costUsd: claude / 1e6 * 1.1 + codex / 1e6 * 0.4 + agy / 1e6 * 0.15,
         byProvider: { claude, codex, antigravity: agy },
-        costByProvider: { claude: claude / 1e6 * 1.1, codex: codex / 1e6 * 0.4, antigravity: agy / 1e6 * 0.15 }
+        costByProvider: { claude: claude / 1e6 * 1.1, codex: codex / 1e6 * 0.4, antigravity: agy / 1e6 * 0.15 },
+        input: Math.round((claude + codex + agy) * 0.002),
+        output: Math.round((claude + codex + agy) * 0.004),
+        cacheRead: Math.round((claude + codex + agy) * 0.9),
+        savingsUsd: (claude + codex + agy) / 1e6 * 0.8
       }
     })
     const tokens = byDay.reduce((a, d) => a + d.tokens, 0)
@@ -105,7 +120,29 @@ const bridge: EdgeApi = {
   onOpenSettings: none,
   onCursor: none,
   onToast: none,
-  onUpdateStatus: none
+  onUpdateStatus: none,
+  setTextInput: async () => undefined,
+  getDictationModels: async () => [
+    { id: 'parakeet-unified-en-0.6b', name: 'Parakeet Unified (English)', description: 'Fast, accurate, live text', license: 'CC-BY-4.0', languages: ['en'], streaming: true, recommendedQuant: 'Q8_0', quants: [{ quant: 'Q8_0', size: 730e6, install: 'installed', received: 0 }] },
+    { id: 'whisper-small', name: 'Whisper Small', description: 'Small, many languages', license: 'MIT', languages: ['en', 'de', 'fr', 'es', 'hi', 'ja'], streaming: false, recommendedQuant: 'Q5_K_M', quants: [{ quant: 'Q5_K_M', size: 180e6, install: 'missing', received: 0 }] }
+  ],
+  downloadDictationModel: async () => undefined,
+  cancelDictationDownload: async () => undefined,
+  removeDictationModel: async () => undefined,
+  importDictationModel: async () => null,
+  getDictationStatus: async () => ({ enabled: true, engineRunning: true, device: 'GPU', modelId: 'parakeet-unified-en-0.6b', forcedCpu: false, problem: null }),
+  getDictationDevices: async () => [],
+  warmDictation: async () => undefined,
+  onLimitBack: none,
+  onAgentPop: none,
+  onDictationProgress: none,
+  onDictationStatus: none,
+  onDictationUi: none,
+  onCaptureStart: none,
+  onCaptureStop: none,
+  sendDictationChunk: () => undefined,
+  dictationCaptureStopped: () => undefined,
+  dictationCaptureFailed: () => undefined
 }
 
 if (typeof window !== 'undefined' && !window.edge) window.edge = bridge

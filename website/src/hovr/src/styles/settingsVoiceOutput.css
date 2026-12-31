@@ -1,0 +1,71 @@
+/* Voice output page (components/settings/DictationOutputTab.tsx). The loops play whether the setting is on or off. */
+.vo { height: 100%; display: flex; flex-direction: column; }
+.vo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.vo em, .vo s { font-style: normal; text-decoration: none; }
+.vo h3 { flex: none; margin: 0 14px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-tertiary); }
+.vo * + h3 { margin-top: 8px; }
+.vo-tx b { display: block; font-size: 13px; line-height: 18px; font-weight: 600; }
+.vo-tx small { display: block; font-size: 12px; line-height: 1.4; color: var(--text-tertiary); }
+
+.vo-panel { display: flex; flex-direction: column; gap: 5px; min-height: 0; padding: 5px; border-radius: 19px; background: #0c0c0e; }
+.vo-panel.words { flex: none; height: 234px; }
+.vo-panel.clips { flex: 1; min-height: 190px; }
+.vo-strip { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; padding-right: 9px; }
+.vo-strip.ent { flex: 1.45; }
+.vo-strip.keep { flex: 0 0 58px; }
+.vo-strip > .vo-tx { flex: none; width: 174px; }
+.vo-art { flex: 1; min-width: 0; height: 100%; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #161618; }
+
+.vo-field { position: relative; box-sizing: border-box; display: flex; align-items: center; width: calc(100% - 16px); max-width: 340px; height: 34px; padding: 0 14px; border-radius: 17px; background: #000; font-size: 13px; white-space: nowrap; overflow: hidden; }
+.vo-art .dpill { box-sizing: border-box; width: calc(100% - 16px); max-width: 340px; }
+
+.um s { display: inline-block; overflow: hidden; vertical-align: bottom; color: #ffa94d; max-width: 34px; margin-right: 4px; animation: vo-cut 3.6s infinite; }
+@keyframes vo-cut { 0%, 30% { max-width: 34px; opacity: 1; margin-right: 4px; } 50%, 90% { max-width: 0; opacity: 0; margin-right: 0; } 100% { max-width: 34px; opacity: 1; } }
+
+/* type, press Enter, the message rises into the chat and the box empties */
+.vo-chat { display: flex; flex-direction: column; gap: 5px; width: calc(100% - 16px); max-width: 340px; }
+.vo-chat .in, .vo-chat .out { font-size: 11.5px; line-height: 18px; padding: 1px 11px; border-radius: 10px; }
+.vo-chat .in { align-self: flex-start; background: #2a2a2f; color: #ffffffbf; border-bottom-left-radius: 3px; }
+.vo-chat .out { align-self: flex-end; background: #fff; color: #000; font-weight: 600; border-bottom-right-radius: 3px; animation: vo-rise 4s infinite both; }
+.vo-chat .vo-field { width: 100%; max-width: none; height: 32px; margin-top: 3px; padding-right: 5px; justify-content: space-between; }
+.vo-chat kbd { font: inherit; font-size: 11px; line-height: 20px; padding: 0 9px; border-radius: 11px; background: #2c2c30; color: #ffffffa6; animation: vo-enter 4s infinite; }
+.vo-chat .typed { animation: vo-type 4s infinite both; }
+@keyframes vo-type { 0% { opacity: 1; clip-path: inset(0 100% 0 0); } 30%, 44% { opacity: 1; clip-path: inset(0); } 45%, 100% { opacity: 0; clip-path: inset(0); } }
+@keyframes vo-enter { 0%, 37%, 48%, 100% { transform: none; background: #2c2c30; color: #ffffffa6; } 40%, 45% { transform: scale(0.88); background: #fff; color: #000; } }
+@keyframes vo-rise { 0%, 43% { opacity: 0; transform: translateY(24px) scale(0.9); } 52%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+/* clipboard: the dictation takes it for a moment, then yours is back */
+.keep .over { position: absolute; inset: 0 58px 0 0; display: flex; align-items: center; padding: 0 14px; background: #000; opacity: 0; animation: vo-ret 4s steps(1, end) infinite; }
+.keep em { margin-left: auto; font-size: 11px; font-weight: 600; color: #ffffff59; }
+@keyframes vo-ret { 0%, 100% { opacity: 0; } 30% { opacity: 1; } 56% { opacity: 0; } }
+
+/* Win+V: the keys, then the Clipboard panel rises (cut off at the bottom) and the dictation drops in */
+.vo-keys { position: absolute; display: flex; gap: 8px; animation: vo-keys 5s infinite both; }
+.vo-keys kbd { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; animation: vo-press 5s infinite both; }
+.vo-win { width: 14px; height: 14px; fill: currentColor; }
+@keyframes vo-keys { 0%, 18% { opacity: 1; } 22%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes vo-press { 0%, 9%, 23%, 100% { transform: none; background: #2c2c30; color: #fff; box-shadow: 0 3px 0 #0b0b0d; } 12%, 22% { transform: translateY(3px); background: #fff; color: #000; box-shadow: 0 0 0 #0b0b0d; } }
+.vo-board { position: absolute; inset: 14px 14px 0; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; padding: 8px; overflow: hidden; border: 1px solid #ffffff17; border-bottom: 0; border-radius: 12px 12px 0 0; background: #1f1f22; opacity: 0; animation: vo-board 5s cubic-bezier(0.2, 0.9, 0.25, 1) infinite both; }
+@keyframes vo-board { 0%, 19% { opacity: 0; transform: translateY(100%); } 28%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(100%); } }
+.vo-board .head { flex: none; display: flex; justify-content: space-between; align-items: center; height: 20px; padding: 0 2px; }
+.vo-board .head b { font-size: 12px; }
+.vo-board .head span { font-size: 10.5px; font-weight: 600; line-height: 20px; padding: 0 9px; border-radius: 5px; background: #ffffff12; color: #ffffffbf; }
+.vo-clip { flex: 0 0 52px; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 40px 0 11px; overflow: hidden; white-space: nowrap; border: 1px solid #ffffff0f; border-radius: 7px; background: #2b2b2f; }
+.vo-clip > span { font-size: 12px; line-height: 16px; }
+.vo-clip small { font-size: 10px; line-height: 12px; color: #ffffff66; }
+.vo-clip .dots { position: absolute; right: 11px; top: 10px; width: 13px; height: 4px; fill: #ffffffb3; }
+.vo-clip .pin { position: absolute; right: 11px; bottom: 8px; width: 12px; height: 12px; fill: none; stroke: #ffffff8c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(45deg); }
+.vo-clip.fresh { animation: vo-fresh 5s cubic-bezier(0.2, 0.9, 0.25, 1) infinite both; }
+@keyframes vo-fresh { 0%, 34% { opacity: 0; transform: translateY(-12px); } 46% { opacity: 1; transform: none; background: #43434b; } 64%, 100% { opacity: 1; transform: none; background: #2b2b2f; } }
+
+.vo-list { flex: none; padding: 0 14px; border-radius: 19px; background: #0c0c0e; }
+.vo-row { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.vo-row + .vo-row { border-top: 1px solid #ffffff0f; }
+.vo-row .vo-tx { flex: 1; min-width: 0; }
+.vo-row .sel { flex: none; width: 172px; }
+.vo .sel-btn { height: 30px; border-radius: 10px; background: #000; box-shadow: 0 0 0 1px #ffffff17; font-size: 12px; font-weight: 600; }
+.vo .sel-btn:hover { box-shadow: 0 0 0 1px #ffffff40; }
+
+:root[data-motion='reduce'] .vo * { animation: none !important; }
+:root[data-motion='reduce'] .vo-board { opacity: 1; }
+:root[data-motion='reduce'] .vo-keys { display: none; }

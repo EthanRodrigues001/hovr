@@ -1,6 +1,8 @@
 node_modules
 out
 dist
+dist-st*/
+dist-selftest/
 *.log
 .shot_*.png
 drag_debug.txt
@@ -29,3 +31,6 @@ skills-lock.json
 
 .claude/skills/
 skills-lock.json
+
+# Manager board: local only.
+.manager/

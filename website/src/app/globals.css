@@ -4,8 +4,18 @@
 @import "../hovr/styles/hovr.css";
 
 @custom-variant dark (&:is(.dark *));
+/* coloured text and fills are tuned per theme: light:* applies inside .light */
+@custom-variant light (&:is(.light *));
 
+/* white/black utilities read two runtime variables, so any subtree can switch theme (.light, .keep-dark) */
+:root {
+  --ink: #f5f7f9; /* the page's white on dark */
+  --paper: #000;
+}
+/* inline: utilities use var(--ink) where they are applied, not where the theme is declared */
 @theme inline {
+  --color-white: var(--ink);
+  --color-black: var(--paper);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
@@ -95,19 +105,19 @@
 
 .dark {
   --background: #050505;
-  --foreground: #ffffff;
+  --foreground: #f5f7f9;
   --card: #0b0b0c;
-  --card-foreground: #ffffff;
+  --card-foreground: #f5f7f9;
   --popover: #0b0b0c;
-  --popover-foreground: #ffffff;
-  --primary: #ffffff;
+  --popover-foreground: #f5f7f9;
+  --primary: #f5f7f9;
   --primary-foreground: #000000;
   --secondary: rgba(255, 255, 255, 0.08);
-  --secondary-foreground: #ffffff;
+  --secondary-foreground: #f5f7f9;
   --muted: rgba(255, 255, 255, 0.045);
   --muted-foreground: rgba(255, 255, 255, 0.58);
   --accent: rgba(255, 255, 255, 0.08);
-  --accent-foreground: #ffffff;
+  --accent-foreground: #f5f7f9;
   --destructive: #f87171;
   --border: rgba(255, 255, 255, 0.07);
   --input: rgba(255, 255, 255, 0.14);
@@ -183,3 +193,132 @@
 svg.ring {
   box-shadow: none;
 }
+/* v2 type scale, measured from the reference site (px at desktop, tracking -0.05em on display sizes) */
+.t-eyebrow { font-size: 20px; line-height: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.t-h1 { font-size: clamp(48px, 7vw, 80px); line-height: 1; font-weight: 700; letter-spacing: -0.05em; }
+.t-h2 { font-size: clamp(38px, 5vw, 60px); line-height: 1; font-weight: 700; letter-spacing: -0.05em; }
+.t-h3 { font-size: clamp(30px, 4vw, 50px); line-height: 1; font-weight: 700; letter-spacing: -0.05em; }
+.t-body { font-size: 17px; line-height: 1.45; letter-spacing: -0.02em; color: rgba(255, 255, 255, 0.64); }
+.t-nav { font-size: 14px; line-height: 16.8px; font-weight: 500; letter-spacing: -0.02em; }
+.t-serif { font-family: var(--font-serif), serif; font-style: italic; font-weight: 400; }
+.t-label { font-family: var(--font-fragment), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* hand-drawn doodles draw themselves, then the note fades in */
+.doodle-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: doodle-draw 0.9s ease-out forwards; }
+.doodle-note { opacity: 0; color: #fff; text-shadow: 0 1px 8px rgba(0, 20, 80, 0.9), 0 0 2px rgba(0, 20, 80, 0.9); font-size: 26px; line-height: 1; transform: rotate(-4deg); animation: doodle-note 0.5s ease-out forwards; }
+@keyframes doodle-draw { to { stroke-dashoffset: 0; } }
+@keyframes doodle-note { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .doodle-line { animation: none; stroke-dashoffset: 0; } .doodle-note { animation: none; opacity: 1; } }
+
+/* hero stage is drawn at 960px and scaled down, so the notes and shadow are sized for that */
+.hero-stage .doodle-note { font-size: 38px; }
+.hero-stage .notch { box-shadow: 0 40px 90px rgba(0, 0, 30, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06); }
+
+/* The light page (white, #f7f7f7 cards, as supaste.com), as a full shadcn token set: bg-card, text-muted-foreground, border-border etc. all follow it.
+   --ink / --paper (behind white/black) are flipped too, so the white/NN and black/NN utilities in the sections become ink and paper.
+   Real app screenshots (.hovr-stage, .keep-dark) keep the dark palette. */
+.light {
+  --background: #ffffff;
+  --foreground: #0d0f14;
+  --card: #f7f7f7;
+  --card-foreground: #0d0f14;
+  --popover: #ffffff;
+  --popover-foreground: #0d0f14;
+  --primary: #0d0f14;
+  --primary-foreground: #f5f7f9;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #0d0f14;
+  --muted: #f0f0f0;
+  --muted-foreground: #5b6070;
+  --accent: #f0f0f0;
+  --accent-foreground: #0d0f14;
+  --border: #e8e8e8;
+  --input: #e8e8e8;
+  --ring: #9aa1b2;
+  --ink: #0d0f14;
+  --paper: #ffffff;
+  --dither-paper: #ffffff;
+  background: var(--background);
+  color: var(--foreground);
+}
+.light .hovr-stage,
+.light .keep-dark {
+  --ink: #f5f7f9;
+  --paper: #000;
+  color: #f5f7f9;
+}
+/* cards: flat #f7f7f7, no border, no shadow, large radius (supaste.com). Cards nested in a section card turn white. */
+.light [class*="bg-white/[0.0"]:not(.hovr-stage [class]):not(.keep-dark [class]) {
+  background-color: var(--card);
+  border-color: transparent;
+  box-shadow: none;
+}
+.light .sc [class*="bg-white/[0.0"]:not(.hovr-stage [class]):not(.keep-dark [class]) {
+  background-color: #fff;
+}
+
+/* light page: dither and contour backdrops draw in ink on paper, with the full-strength light colour set */
+.light {
+  --dither-ink: #0d0f14;
+  --dither-cell: 3px;
+  --dither-bloom: 0.6;
+  --dither-color-blue: oklch(0.56 0.18 248);
+  --dither-color-purple: oklch(0.53 0.22 302);
+  --dither-color-green: oklch(0.58 0.15 152);
+  --dither-color-pink: oklch(0.58 0.21 355);
+  --dither-color-orange: oklch(0.64 0.17 52);
+  --dither-color-red: oklch(0.55 0.21 27);
+  --dither-color-grey: oklch(0.55 0 0);
+}
+.light ::selection {
+  background: rgb(13 15 20 / 0.85);
+  color: #f5f7f9;
+}
+/* the faintest text tints (25-45%) are too pale on paper */
+.light :is([class*="text-white/2"], [class*="text-white/3"], [class*="text-white/4"]):not(.hovr-stage *):not(.keep-dark *) {
+  color: color-mix(in oklab, var(--ink) 58%, transparent);
+}
+/* light-grey brand marks (Cursor, Grok) would vanish on paper */
+.light .plogo[style*="#e6e6e6"],
+.light .plogo[style*="#f4f4f4"] {
+  color: var(--ink) !important;
+}
+
+@keyframes progress-fill { from { width: 0 } to { width: 100% } }
+.progress-fill { animation: progress-fill linear forwards; }
+
+/* Gate shells: stand-in height per width bracket until the real section height is measured (values set inline as --g0..--g4) */
+.gate { --gh: var(--g0); }
+@media (min-width: 480px) { .gate { --gh: var(--g1); } }
+@media (min-width: 700px) { .gate { --gh: var(--g2); } }
+@media (min-width: 960px) { .gate { --gh: var(--g3); } }
+@media (min-width: 1280px) { .gate { --gh: var(--g4); } }
+.gate-off { min-height: var(--gh); }
+.gate-card { min-height: calc(var(--gh) - 64px); }
+
+/* Hero entrance in CSS so it plays before JavaScript loads (no blank first screen) */
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both; }
+@keyframes nav-drop { from { opacity: 0; transform: translateY(-60px) scale(0.9); } to { opacity: 1; transform: none; } }
+.nav-drop { animation: nav-drop 0.55s cubic-bezier(0.34, 1.3, 0.64, 1) 0.1s both; }
+@media (prefers-reduced-motion: reduce) { .rise, .nav-drop { animation: none; } }
+
+/* Visible keyboard focus everywhere; currentColor keeps it readable on both the dark and the white sections */
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+.skip-link { position: fixed; left: 12px; top: 12px; z-index: 100; transform: translateY(-200%); border-radius: 999px; background: #fff; padding: 10px 16px; font-size: 14px; font-weight: 600; color: #000; }
+.skip-link:focus-visible { transform: none; outline-color: #000; }
+
+/* The notch's own stylesheet sets `.chip-pct` white after `.tone-critical`, so the number never reddens; make it do what the class says. */
+.chip-pct.tone-critical, .ring-num.tone-critical { color: #f87171; }
+
+/* Voice demo: keep live pill words legible over the animated backdrop (website-side only) */
+#voice .dpill .pill-bg { opacity: 0.35; }
+#voice .dpill .dw-tent, #voice .dpill .dw-hint { color: #d4d4d8; }
+
+/* #limits: land the section so the hero note above it is not left half under the fixed nav */
+#limits {
+  scroll-margin-top: 4.5rem;
+}
+
+/* hero, only while it is scroll-animating (HeroLaptop sets data-moving) */
+[data-moving] :is(.hero-card, .hero-zoom, .hero-stage) { will-change: transform; }

@@ -1,0 +1,678 @@
+/**
+ * Analytics modal: forecast, spend and activity. Dark, hairline-bordered panels with
+ * soft gradients (the look of EvilCharts-style area charts and heatmaps).
+ */
+
+.an {
+  background: #000;
+}
+.an-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.an-head .back-btn {
+  margin: 0;
+}
+.an-title {
+  font-size: 15px;
+  font-weight: 650;
+  margin-right: 4px;
+}
+.an-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 22px;
+}
+.an-h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+.an-h3 {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 22px 0 10px;
+}
+.an-empty {
+  padding: 70px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-l {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-bottom: 4px;
+}
+.stat-v {
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.tip {
+  min-width: 140px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(20, 20, 24, 0.96);
+  border: 1px solid var(--hairline);
+  font-size: 12px;
+}
+.tip-h {
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+}
+.tip-r {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+}
+.tip-r i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.tip-r span {
+  flex: 1;
+}
+
+/* ---------- heatmaps ---------- */
+.hm-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.hm-blank {
+  background: transparent;
+}
+.hm-l1 {
+  background: color-mix(in srgb, #d97757 28%, #151517);
+}
+.hm-l2 {
+  background: color-mix(in srgb, #d97757 52%, #151517);
+}
+.hm-l3 {
+  background: color-mix(in srgb, #d97757 76%, #151517);
+}
+.hm-l4 {
+  background: #e8845f;
+}
+.hm-stats {
+  grid-template-columns: repeat(4, 1fr);
+}
+.hm-cal {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.hm-cal-days {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  font-size: 10px;
+  color: var(--text-faint);
+  gap: 3px;
+  padding-top: 0;
+}
+.hm-cal-grid {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.hm-cal-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  max-width: 28px;
+}
+.hm-wh-hours,
+.hm-wh-row {
+  display: grid;
+  grid-template-columns: 34px repeat(24, 1fr);
+  gap: 3px;
+  align-items: center;
+}
+.hm-wh-hours {
+  font-size: 10px;
+  color: var(--text-faint);
+  margin-bottom: 3px;
+}
+.hm-wh-row {
+  margin-bottom: 3px;
+}
+.hm-wh-day {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.hm-key {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.hm-key .hm-cell {
+  width: 12px;
+  height: 12px;
+}
+
+/* heatmap sizing: compact, fixed-height cells */
+.hm-cal-grid {
+  flex: none;
+}
+.hm-cal-col {
+  flex: none;
+  width: 18px;
+  gap: 3px;
+}
+.hm-cal .hm-cell {
+  height: 18px;
+  aspect-ratio: auto;
+}
+.hm-cal-days {
+  grid-template-rows: repeat(7, 18px);
+}
+.hm-cal-days span {
+  line-height: 18px;
+}
+.hm-wh .hm-cell {
+  height: 22px;
+  aspect-ratio: auto;
+}
+.hm {
+  max-width: 100%;
+}
+.hm-cal-col {
+  width: 34px;
+}
+.hm-cal .hm-cell {
+  height: 20px;
+}
+.hm-cal-days {
+  grid-template-rows: repeat(7, 20px);
+}
+.hm-cal-days span {
+  line-height: 20px;
+}
+
+/* ---------- tick bar ---------- */
+.tickbar-bars {
+  display: flex;
+  gap: 3px;
+  height: 22px;
+}
+.tickbar-bars i {
+  flex: 1;
+  border-radius: 2px;
+}
+.tickbar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.tickbar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tickbar-legend i {
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+/* ===== layout pass: panels, dividers, tighter spacing ===== */
+.an-scroll {
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.an-scroll > * {
+  flex: none;
+}
+
+.act {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel {
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 14px 16px;
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.panel-head h3 {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* heatmaps */
+.hm-wrap {
+  position: relative;
+}
+.hm-cal {
+  display: grid;
+  gap: 4px;
+  align-items: center;
+}
+.hm-cal .hm-cell {
+  height: 22px;
+  aspect-ratio: auto;
+  width: auto;
+}
+.hm-month,
+.hm-axis {
+  font-size: 10px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.hm-wh {
+  display: grid;
+  grid-template-columns: 30px repeat(24, 1fr);
+  gap: 4px;
+  align-items: center;
+}
+.hm-wh .hm-cell {
+  height: 24px;
+}
+.hm-hour {
+  text-align: center;
+}
+.hm-key {
+  margin: 0;
+}
+.act-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.act-hours {
+  height: 176px;
+}
+.heat-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(24, 24, 28, 0.97);
+  border: 1px solid var(--hairline);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.heat-tip span {
+  color: var(--text-tertiary);
+}
+.hm-cal {
+  align-content: start;
+  justify-content: start;
+}
+.hm-cal .hm-cell {
+  height: 20px;
+}
+.hm-wh .hm-cell {
+  height: 18px;
+}
+.act-hours {
+  height: 150px;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sec-head h3 {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* ===== thin tick bars ===== */
+.tickbar-bars {
+  display: flex;
+  justify-content: space-between;
+  height: 16px;
+}
+.tickbar-bars i {
+  flex: 0 0 3px;
+  width: 3px;
+  border-radius: 1.5px;
+}
+
+.tone-chip-low i {
+  background: #fbbf24;
+}
+.tone-chip-critical i {
+  background: #f87171;
+}
+
+.stat-s {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* provider filter + pinned window detail */
+.dd {
+  position: relative;
+  flex: none;
+}
+.dd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dd-btn:hover,
+.dd-btn[aria-expanded='true'] {
+  background: var(--surface-2);
+  color: #fff;
+}
+.dd-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: #0d0d10;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+.dd-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.dd-item:hover {
+  background: var(--surface-2);
+  color: #fff;
+}
+.dd-check {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--text-faint);
+  color: #000;
+}
+.dd-check.on {
+  background: #fff;
+  border-color: #fff;
+}
+
+/* run-out warning + progress for narrow windows */
+
+/* lock hatch sits in the lane, positioned from the run-out time to the reset */
+
+/* a narrow window has no room for a bar, so the block itself fills from the bottom */
+
+/* ===== full-bleed layout: every divider runs edge to edge and meets the next ===== */
+.an-scroll:has(.sp),
+.an-scroll:has(.fc) {
+  padding: 0;
+  gap: 0;
+}
+
+/* chart tooltip with cost and token columns */
+.tip-wide {
+  min-width: 190px;
+}
+.tip-r b {
+  min-width: 52px;
+  text-align: right;
+}
+.tip-cols b {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tip-dim {
+  color: var(--text-tertiary);
+  font-weight: 450;
+}
+.tip-total {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+.heat-tip .ht-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #fff;
+}
+.heat-tip .ht-title i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.heat-tip .ht-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  font-size: 11.5px;
+}
+.heat-tip .ht-row b {
+  font-weight: 550;
+  color: var(--text);
+}
+.heat-tip .ht-verdict {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--hairline);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.heat-tip .ht-verdict.bad {
+  color: #f87171;
+}
+
+/* pointer-following tooltip (rings) */
+.heat-tip.follow {
+  transform: translate(16px, 16px);
+}
+.heat-tip.follow.flip {
+  transform: translate(calc(-100% - 16px), 16px);
+}
+
+/* ===== segmented bar: solid rounded segments + "label count" legend ===== */
+.segbar-track {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+.segbar-track i {
+  min-width: 10px;
+  border-radius: 6px;
+  transition: filter 0.15s;
+}
+.segbar-track i:hover {
+  filter: brightness(1.15);
+}
+.segbar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+.segbar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.segbar-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.segbar-legend b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* thinner, squarer, calmer */
+.segbar-track {
+  height: 8px;
+  gap: 2px;
+}
+.segbar-track i {
+  min-width: 6px;
+  border-radius: 2px;
+}
+.segbar-legend {
+  font-size: 12.5px;
+}
+.segbar-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.tip-dim2 {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+/* provider dropdown */
+.dd-btn {
+  gap: 9px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+  transition: background 0.15s, border-color 0.15s;
+}
+.dd-btn:hover,
+.dd-btn[aria-expanded='true'] {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.dd-btn svg {
+  opacity: 0.7;
+  transition: transform 0.18s var(--ease-out);
+}
+.dd-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.dd-stack {
+  display: inline-flex;
+}
+.dd-stack > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: #141418;
+  border: 1.5px solid #000;
+}
+.dd-stack > span:first-child {
+  margin-left: 0;
+}
+.dd-menu {
+  /* portalled to <body> (see ProviderPicker), so it is positioned in the window and must be fully opaque */
+  position: fixed;
+  right: auto;
+  z-index: 1000;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #141418;
+  border-color: rgba(255, 255, 255, 0.12);
+  animation: dd-in 0.14s var(--ease-out);
+}
+@keyframes dd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.dd-label {
+  padding: 6px 9px 7px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.dd-item {
+  padding: 8px 9px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.dd-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+/* next window: dashed outline right after the current one */
+
+/* tooltips on every part: those pieces must receive the pointer */
+
+.heat-tip.float {
+  position: fixed;
+  transform: none;
+  z-index: 1000;
+}

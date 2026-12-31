@@ -1,0 +1,97 @@
+.mo-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.mo-gap {
+  margin-left: auto;
+}
+.mo-row {
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+.mo-cell {
+  flex: 1;
+  min-width: 0;
+}
+.mo-cell + .mo-cell {
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+.mo-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  background: #19191b;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  white-space: nowrap;
+}
+.mo-head > svg {
+  flex: none;
+}
+.mo-head h3 {
+  margin: 0;
+  font-size: 12px;
+}
+.mo-head em {
+  font-style: normal;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+.mo-head strong {
+  margin-left: 4px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.mo-verdict {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.mo-verdict.bad {
+  color: #ff9a94;
+}
+.mo-verdict ~ strong:last-child {
+  margin-right: 0;
+}
+.mo-plot {
+  position: relative;
+}
+.mo-plot svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.mo-plot text {
+  font-size: 11px;
+  fill: rgba(255, 255, 255, 0.4);
+}
+.mo-plot .mo-nowl {
+  fill: rgba(255, 255, 255, 0.7);
+}
+.mo-plot .mo-empty {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #ff9a94;
+}
+.mo-line {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+.mo-line.faint {
+  stroke: rgba(255, 255, 255, 0.05);
+}
+.mo-now {
+  stroke: rgba(255, 255, 255, 0.4);
+}
+.mo-dot {
+  fill: #0b0b0c;
+  stroke: #ff9a94;
+  stroke-width: 2;
+}

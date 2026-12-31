@@ -1,0 +1,67 @@
+/* The real app views, rearranged for a phone. The app is drawn for a 640 to 1040px panel; nothing here changes it on desktop. */
+.limits-phone {
+  background: #000;
+  border-radius: 24px;
+  padding: 10px;
+  overflow: hidden;
+  /* the app's smallest text is 11px: this lifts it to 12px and reflows, unlike a transform */
+  zoom: 1.1;
+}
+
+/* usage: the bar goes under its name, at full width */
+.limits-phone .wrow { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 0 8px 6px; }
+.limits-phone .wrow-info { display: flex; align-items: baseline; justify-content: space-between; }
+
+/* forecast and spend: side by side becomes top and bottom */
+.limits-phone .as-split,
+.limits-phone .as-merged { display: flex; flex-direction: column; }
+.limits-phone :is(.as-side, .as-view, .as-left) { width: 100%; min-width: 0; border-inline: 0; }
+.limits-phone .as-side { order: -1; }
+.limits-phone .as-legend { flex-wrap: wrap; justify-content: flex-start; }
+.limits-phone .as-switch { flex-wrap: wrap; }
+.limits-phone .as-view .as-plot { flex: none; height: 200px; }
+.limits-phone .as-split .as-plot { height: auto; }
+
+.limits-phone .as-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.limits-phone .as-strip > div:last-child { grid-column: 1 / -1; }
+.limits-phone .as-stat-v { flex-wrap: wrap; row-gap: 0; }
+
+/* tables become one block per row */
+.limits-phone .as-table,
+.limits-phone .as-table tbody { display: block; width: 100%; }
+.limits-phone .as-table thead { display: flex; }
+.limits-phone .as-table thead th:not(.as-title) { display: none; }
+.limits-phone .as-table thead tr,
+.limits-phone .as-table thead th.as-title { display: block; width: 100%; }
+.limits-phone .as-table tbody tr { display: grid; align-items: center; gap: 4px 10px; height: auto; padding: 10px; border-top: 1px solid #ffffff14; }
+.limits-phone .as-table tbody td { display: block; width: auto; height: auto; padding: 0; border: 0; text-align: left; }
+
+.limits-phone .as-table:not(.as-limits) tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+.limits-phone .as-table:not(.as-limits) td:nth-child(2) { display: none; }
+.limits-phone .as-table:not(.as-limits) td.as-share { grid-column: 1 / -1; height: 20px; }
+.limits-phone .as-table .as-share > div { height: 20px; }
+
+/* limits: tick and name, verdict, bar, then pace, safe rate and reset with their names */
+.limits-phone .as-limits tbody tr { grid-template-columns: 22px repeat(3, minmax(0, 1fr)); }
+.limits-phone .as-limits td:nth-child(2) { grid-column: 2 / -1; }
+.limits-phone .as-limits td.as-verdict,
+.limits-phone .as-limits td.as-share { grid-column: 2 / -1; }
+.limits-phone .as-limits td.as-share { height: 20px; }
+.limits-phone .as-limits td.as-pace { grid-column: 2; }
+.limits-phone .as-limits :is(td.as-pace, td.as-col-num, td.as-resets)::before { display: block; font-size: 11px; font-weight: 500; color: #ffffff73; }
+.limits-phone .as-limits td.as-pace::before { content: 'Pace'; }
+.limits-phone .as-limits td.as-col-num::before { content: 'Safe to use'; }
+.limits-phone .as-limits td.as-resets::before { content: 'Resets in'; }
+.limits-phone .as-limits td.as-ck { grid-row: 1; }
+
+/* timeline: the calendar above its list; the 24 hour strip is placed in fixed pixels, so it goes */
+.limits-phone .tm .tm-rl { display: none; }
+.limits-phone .tm .tm-split { display: flex; flex-direction: column; }
+.limits-phone .tm .tm-log { border-left: 0; border-top: 1px solid #ffffff14; }
+.limits-phone .tm .tm-tile { height: 46px; border-radius: 10px; }
+.limits-phone .tm .tm-key3 { flex-wrap: wrap; }
+.limits-phone .tm .tm-tile.tm-today > b::after { content: none; }
+.limits-phone .tm .tm-ag { height: auto; padding-block: 7px; }
+.limits-phone .tm .tm-ag > span { flex-wrap: wrap; row-gap: 0; }
+.limits-phone .tm .tm-ag b { white-space: normal; }
+.limits-phone .tm .tm-tile u { top: 4px; right: 4px; }

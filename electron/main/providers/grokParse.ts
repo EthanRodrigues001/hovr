@@ -1,10 +1,5 @@
 /**
- * Maps Grok's `GET cli-chat-proxy.grok.com/v1/billing?format=credits` response to
- * `UsageLimits`. Pure: no I/O. Port of T3's `grokUsageResponseToLimits`.
- *
- * The response describes one subscription period; its type decides the window kind.
- * Grok omits a zero percentage but keeps the period, so a valid period with no
- * percentage means 0% used.
+ * Maps `grok usage --json` to `UsageLimits`. Pure: no I/O.
  */
 import type { UsageLimits, UsageWindow, UsageWindowKind } from '../../../shared/usage'
 import { clampPercent, makeUnavailableLimits, makeUsageLimits } from '../../../shared/usageMath'
@@ -17,32 +12,20 @@ const LABELS: Record<UsageWindowKind, string> = {
   other: 'Subscription'
 }
 
-function parseMs(value: unknown): number {
-  return typeof value === 'string' && value ? Date.parse(value) : Number.NaN
-}
-
 export function parseGrokUsage(body: unknown, checkedAt: string): UsageLimits {
-  if (!isRecord(body)) {
-    return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Unexpected response.' })
-  }
-  const config = isRecord(body.config) ? body.config : undefined
-  const period = config && isRecord(config.currentPeriod) ? config.currentPeriod : undefined
-  const periodType = typeof period?.type === 'string' ? period.type.replace(/^USAGE_PERIOD_TYPE_/, '') : ''
-  const kind: UsageWindowKind = periodType === 'WEEKLY' ? 'weekly' : periodType === 'MONTHLY' ? 'monthly' : 'other'
-
-  let used = typeof config?.creditUsagePercent === 'number' ? config.creditUsagePercent : undefined
-  if (used === undefined && kind !== 'other' && parseMs(period?.start) < parseMs(period?.end)) used = 0
-  if (used === undefined || !Number.isFinite(used)) {
+  if (!isRecord(body)) return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Unexpected response.' })
+  if (typeof body.usedPercent !== 'number' || !Number.isFinite(body.usedPercent)) {
     return makeUnavailableLimits({ checkedAt, reason: 'unsupported', message: 'No Grok limits reported.' })
   }
-
-  const endMs = parseMs(period?.end)
+  const kind: UsageWindowKind = body.period === 'weekly' ? 'weekly' : body.period === 'monthly' ? 'monthly' : 'other'
+  const end = typeof body.resetsAt === 'string' ? Date.parse(body.resetsAt) : NaN
   const window: UsageWindow = {
     id: 'subscription',
     kind,
     label: LABELS[kind],
-    usedPercent: clampPercent(used),
-    ...(Number.isFinite(endMs) ? { resetsAt: new Date(endMs).toISOString() } : {})
+    usedPercent: clampPercent(body.usedPercent),
+    ...(Number.isFinite(end) ? { resetsAt: new Date(end).toISOString() } : {})
   }
-  return makeUsageLimits({ checkedAt, windows: [window] })
+  const plan = typeof body.plan === 'string' && body.plan ? body.plan : undefined
+  return { ...makeUsageLimits({ checkedAt, windows: [window] }), ...(plan ? { plan } : {}) }
 }

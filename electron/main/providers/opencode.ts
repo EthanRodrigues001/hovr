@@ -37,7 +37,7 @@ export async function readOpenCodeUsage(env: NodeJS.ProcessEnv = process.env): P
     return makeUnavailableLimits({
       checkedAt,
       reason: 'unsupported',
-      message: 'No OpenCode Go key found; limits only exist on the Go plan.'
+      message: 'Needs an OpenCode Go key.'
     })
   }
   const res = await requestJson({
