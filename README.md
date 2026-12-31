@@ -166,15 +166,19 @@ These are merged but are not in the 1.1.0 installer. Each figure is a median fro
 | --- | --- | --- |
 | A tool hangs: the others show new numbers ([#48](https://github.com/EthanRodrigues001/hovr/pull/48)) | 93.2 s → about 1.0 s | Stand-in tools, Claude hanging |
 | Analytics opens on a stalled network with day-old prices ([#49](https://github.com/EthanRodrigues001/hovr/pull/49)) | 15.09 s → 19 ms | 10,000 records, local mock server |
+| First open of Settings after launch: voice models listed ([#57](https://github.com/EthanRodrigues001/hovr/pull/57)) | 554 → 31 ms, voice engine memory 360 → 89 MB | Real engine, no model loaded |
 | Finding installed tools, each refresh ([#47](https://github.com/EthanRodrigues001/hovr/pull/47)) | 602 → 46 ms, CPU 1,687 → 63 ms | A real 65-folder PATH |
 | Reading the Cursor app's sign-in, each refresh ([#53](https://github.com/EthanRodrigues001/hovr/pull/53)) | 885 → 11 ms | Synthetic 200 MB database (3 MB: 19 → 8 ms) |
 | Reading saved history for Forecast and Monitor ([#46](https://github.com/EthanRodrigues001/hovr/pull/46)) | 142 → 26 ms | 40 days of samples, in Node rather than the app |
+| Settings open and untouched: CPU used per second ([#52](https://github.com/EthanRodrigues001/hovr/pull/52)) | 743–1,388 → 12–25 ms | Five pages, software drawing, sample data |
+| Analytics after a large log grows ([#51](https://github.com/EthanRodrigues001/hovr/pull/51)) | 1,093 → 34 ms | A 230 MB log with 10 KB added |
+| Saving history after one log changes ([#58](https://github.com/EthanRodrigues001/hovr/pull/58)) | 17.8 MB → 20 KB written | 900 logs, 95,000 records |
 | Spend with a very large history ([#45](https://github.com/EthanRodrigues001/hovr/pull/45)) | failed → loads in 1.7 s | 220,000 synthetic records, first load |
 
 ### What was tested
 
 - **1.1.0, on one Windows PC:** upgrading from 1.0.4 kept settings and history; first-run setup, model download and dictation into another app worked (played speech, scripted keys); uninstalling kept the tools' sign-ins; after an hour running, no tool processes were left over.
-- **Not tested yet:** a real keyboard and voice, a blocked microphone, and 1.0.4 updating itself from the public release. The speed changes above passed type checks, tests and a build, but were not tried in the app window.
+- **Not tested yet:** a real keyboard and voice, a blocked microphone, and 1.0.4 updating itself from the public release. The speed changes above passed type checks, tests and a build, but were not tried by hand in the app.
 
 ## Privacy
 
