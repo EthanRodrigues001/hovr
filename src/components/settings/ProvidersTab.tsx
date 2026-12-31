@@ -107,7 +107,7 @@ function Row({ p, group, enabled, open, onOpen, installer }: { p: ProviderStatus
           <ProviderLogo id={p.id} size={18} />
           <b>{p.label}</b>
         </button>
-        <small className="pv-sub" onClick={onOpen}>
+        <small className="pv-sub">
           {sub}
         </small>
         {installing ? (

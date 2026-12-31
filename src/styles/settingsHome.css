@@ -103,9 +103,11 @@
 
 .hm .hm-appmain { display: flex; align-items: baseline; gap: 12px; padding: 0; }
 .hm-appmain svg { align-self: center; margin-right: 4px; }
+/* the whole About card opens About */
+.hm-appmain::after { content: ''; position: absolute; inset: 0; }
 .hm-appmain b { font-size: 34px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
 .hm-appmain small { font-size: 15px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.hm .hm-update { margin-left: auto; height: 32px; border-radius: 999px; padding: 0 14px; background: #fff; color: #000; font-weight: 600; font-size: 13px; }
+.hm .hm-update { position: relative; margin-left: auto; height: 32px; border-radius: 999px; padding: 0 14px; background: #fff; color: #000; font-weight: 600; font-size: 13px; }
 
 .hm-foot { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 0 10px; font-size: 12px; }
 .hm .hm-quick, .hm .hm-all { display: flex; align-items: center; gap: 8px; height: 26px; border-radius: 999px; background: #161618; font-weight: 600; }
