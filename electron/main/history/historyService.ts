@@ -86,7 +86,7 @@ async function listJsonl(dir: string, minMtime: number): Promise<{ path: string;
   for (const entry of entries) {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) {
-      out.push(...(await listJsonl(path, minMtime)))
+      for (const file of await listJsonl(path, minMtime)) out.push(file)
     } else if (entry.isFile() && entry.name.endsWith('.jsonl')) {
       try {
         const s = await stat(path)
@@ -178,7 +178,7 @@ async function recordsFor(
       fileCache.set(f.path, cached)
       changed = true
     }
-    all.push(...cached.records)
+    for (const r of cached.records) all.push(r) // spreading into push throws on large arrays
   }
   if (changed) saveDiskCacheSoon()
   return all
@@ -275,7 +275,7 @@ export function getHistory(daysRequested: number, env: NodeJS.ProcessEnv = proce
     // A file last modified before the window started cannot hold records inside it.
     const minMtime = now - (days + 1) * DAY_MS
     const scanned: HistoryProvider[] = []
-    const records: UsageRecord[] = []
+    let records: UsageRecord[] = []
 
     for (const [provider, roots] of [
       ['claude', claudeRoots(env)],
@@ -284,7 +284,7 @@ export function getHistory(daysRequested: number, env: NodeJS.ProcessEnv = proce
       const files = (await Promise.all(roots.map((r) => listJsonl(r, minMtime)))).flat()
       if (files.length === 0) continue
       scanned.push(provider)
-      records.push(...(await recordsFor(files, provider)))
+      records = records.concat(await recordsFor(files, provider))
     }
 
     const agyFiles = (await Promise.all((await antigravityDirs()).map((d) => listDbs(d, minMtime)))).flat()
@@ -292,7 +292,7 @@ export function getHistory(daysRequested: number, env: NodeJS.ProcessEnv = proce
       const agy = await recordsFor(agyFiles, 'antigravity')
       if (agy.length > 0) {
         scanned.push('antigravity')
-        records.push(...agy)
+        records = records.concat(agy)
       }
     }
 
