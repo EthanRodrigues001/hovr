@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { ContourBg } from './ContourBg'
+import { Faq } from './Faq'
 import { Footer } from './Footer'
 import { MotionProvider } from './MotionProvider'
 import { NotchNav } from './NotchNav'
@@ -47,6 +48,20 @@ export async function InfoPage({ slug }: { slug: Slug }) {
           }).replace(/</g, '\\u003c')
         }}
       />
+      {page.faq && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              url,
+              dateModified: UPDATED,
+              mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
+            }).replace(/</g, '\\u003c')
+          }}
+        />
+      )}
       <NotchNav downloadUrl={release.url} links={LINKS} />
       <MotionProvider>
         <main id="top">
@@ -98,6 +113,15 @@ export async function InfoPage({ slug }: { slug: Slug }) {
                   )}
                 </section>
               ))}
+
+              {page.faq && (
+                <section className={card}>
+                  <h2 className={h2}>Common questions</h2>
+                  <div className="mt-4">
+                    <Faq items={page.faq} />
+                  </div>
+                </section>
+              )}
 
               <nav aria-label="Related pages" className={card}>
                 <h2 className={h2}>More from HOVR</h2>

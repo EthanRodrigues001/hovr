@@ -6,6 +6,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // lastModified is the real edit date, not the request time: search engines ignore dates that always read "now"
   return [
     { url: SITE_URL, lastModified: UPDATED },
-    ...Object.keys(PAGES).map((slug) => ({ url: `${SITE_URL}/${slug}`, lastModified: UPDATED }))
+    ...['facts', ...Object.keys(PAGES)].map((slug) => ({ url: `${SITE_URL}/${slug}`, lastModified: UPDATED }))
   ]
 }

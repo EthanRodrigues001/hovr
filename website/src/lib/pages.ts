@@ -20,6 +20,7 @@ export interface InfoData {
   shot?: { src: string; width: number; height: number; alt: string }
   other?: string
   sections: InfoSection[]
+  faq?: { q: string; a: string }[]
   sources: [string, string][]
 }
 
@@ -47,9 +48,21 @@ export const PAGES = {
       { h: 'Keep them in view with HOVR', p: ['HOVR reads Claude Code’s own /usage, so your sign-in stays with Claude Code. It shows the session, weekly and per-model weekly windows.'], list: HOVR_GIVES },
       { h: 'Install', p: [GET_HOVR] }
     ],
+    faq: [
+      { q: 'How do I check my Claude Code usage limit on Windows?', a: 'Open PowerShell or Windows Terminal, run claude, and type /usage. On a Pro, Max, Ultra, Team or Enterprise plan it shows your plan usage limits. You can also open Settings > Usage on claude.ai.' },
+      { q: 'When does the Claude 5-hour limit reset?', a: 'Five hours after it starts. The period starts when you send your first message, and the limit then resets in full.' },
+      { q: 'When does the Claude weekly limit reset?', a: 'At a fixed day and time assigned to your account. It does not move with when you start using Claude. Settings > Usage on claude.ai shows your next reset.' },
+      { q: 'Do Claude and Claude Code share the same limit?', a: 'Yes. Activity in claude.ai, Claude Desktop and Claude Code counts against the same usage limit.' },
+      { q: 'What can I do when I hit the limit?', a: 'Wait for the reset, upgrade your plan, or turn on usage credits. Inside Claude Code, /usage-credits opens that setting.' },
+      { q: 'Can I keep my Claude usage visible all the time?', a: 'Yes. A Claude Code status line can show the 5-hour and 7-day percentages for Pro, Max and Ultra subscribers, after the first response in a session. On Windows, a notch app such as HOVR keeps it on screen outside the terminal too.' },
+      { q: 'What does /usage show with an API key?', a: 'The current session’s token use and an estimated cost. Plan usage bars are for subscription plans.' }
+    ],
     sources: [
       ['Anthropic help: Claude Code with Pro or Max', 'https://support.claude.com/en/articles/11145838-using-claude-code-with-your-pro-or-max-plan'],
-      ['Claude Code docs: costs and /usage', 'https://code.claude.com/docs/en/costs']
+      ['Claude Code docs: costs and /usage', 'https://code.claude.com/docs/en/costs'],
+      ['Claude Code commands', 'https://code.claude.com/docs/en/commands'],
+      ['Status line', 'https://code.claude.com/docs/en/statusline'],
+      ['Usage and length limits', 'https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work']
     ]
   },
   'codex-usage': {
@@ -65,7 +78,19 @@ export const PAGES = {
       { h: 'Keep them in view with HOVR', p: ['HOVR asks Codex’s own codex app-server for your limits and shows the session, weekly or monthly windows your plan has.'], list: HOVR_GIVES },
       { h: 'Install', p: [GET_HOVR] }
     ],
-    sources: [['OpenAI help: using Codex with your ChatGPT plan', 'https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan']]
+    faq: [
+      { q: 'How do I check how much Codex usage I have left?', a: 'Type /status during a Codex CLI session to see your remaining limits, or open the usage dashboard at chatgpt.com/codex/settings/usage, which also shows when a limit resets.' },
+      { q: 'What is the difference between /status and /usage in Codex?', a: '/status is where OpenAI says to see your remaining limits during a CLI session. /usage shows your account’s daily, weekly or cumulative token activity, and lets you redeem an earned reset if you have one.' },
+      { q: 'Does Codex still have a 5-hour limit?', a: 'It depends on your plan. OpenAI’s pricing page says Pro plans currently have no five-hour limit, while Plus and Standard Business usage is estimated per five-hour period. Weekly limits may also apply.' },
+      { q: 'Do local messages and cloud chats share a limit?', a: 'Yes. Local messages and cloud chats share your plan’s usage allowance.' },
+      { q: 'What happens when I hit my Codex limit?', a: 'The usage dashboard shows when it resets. On Plus and Pro, eligible requests can use credits you already have, and you can buy more. You can also run extra local chats with an API key, billed at API rates.' },
+      { q: 'Do these limits apply if I use an API key?', a: 'No. With an API key, API pricing applies instead of your ChatGPT limits.' }
+    ],
+    sources: [
+      ['OpenAI help: using Codex with your ChatGPT plan', 'https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan'],
+      ['Codex pricing and limits', 'https://developers.openai.com/codex/pricing'],
+      ['Codex CLI slash commands', 'https://developers.openai.com/codex/cli/slash-commands']
+    ]
   },
   'cursor-usage': {
     label: 'Cursor usage',
@@ -80,7 +105,16 @@ export const PAGES = {
       { h: 'Keep them in view with HOVR', p: ['HOVR uses the sign-in the Cursor CLI or editor already saved and sends it only to Cursor. It shows the overall, Cursor-model and other-model pools, and reads spend history from Cursor’s dashboard. Cursor changes its plans, so if a reading stops working, HOVR shows a message instead of a wrong number.'], list: HOVR_GIVES },
       { h: 'Install', p: [GET_HOVR] }
     ],
-    sources: [['Cursor docs: usage limits', 'https://cursor.com/help/models-and-usage/usage-limits']]
+    faq: [
+      { q: 'How do I check my Cursor usage limit?', a: 'It depends on your plan. On The X Subscription, open Usage at grok.com/dashboard/usage. On a legacy plan such as Pro or Ultra, open Billing at grok.com/dashboard/billing. Cursor’s usage help now lives on docs.grok.com and points to the Grok Dashboard for both.' },
+      { q: 'When does Cursor usage reset?', a: 'On The X Subscription the included pool refreshes weekly. On legacy plans usage resets monthly with your billing cycle. Unused included usage does not roll over on either.' },
+      { q: 'What happens when I hit my Cursor usage limit?', a: 'The editor shows a notification. On The X Subscription you can use prepaid credit, wait for the weekly reset or upgrade. On a legacy plan you can enable on-demand usage or upgrade.' },
+      { q: 'What are the two usage pools on legacy plans?', a: 'A first-party models pool and an Other Models pool for third-party models. The Start plan includes only the first-party pool.' },
+      { q: 'Does my own API key count against my included usage?', a: 'Not on individual plans: your provider bills you directly. Teams and Enterprise requests can still carry a per-token rate.' }
+    ],
+    sources: [
+      ['Cursor docs: usage limits', 'https://cursor.com/help/models-and-usage/usage-limits']
+    ]
   },
   'antigravity-usage': {
     label: 'Antigravity quota',
@@ -162,7 +196,7 @@ export const PAGES = {
       ] },
       { h: 'If you want CodexBar itself', p: ['Win-CodexBar is a separate, MIT-licensed Windows port that runs in the tray and covers many more providers than HOVR. Pick it if your tool is not one HOVR reads. Pick HOVR if you use Claude Code, Codex, Cursor, Antigravity, Grok or OpenCode Go and want a run-out forecast at the top of the screen.'] }
     ],
-    sources: [['CodexBar on GitHub', 'https://github.com/steipete/CodexBar'], ['Win-CodexBar on GitHub', 'https://github.com/Finesssee/Win-CodexBar']]
+    sources: [['CodexBar on GitHub', 'https://github.com/steipete/CodexBar'], ['Win-CodexBar on GitHub', 'https://github.com/nesszer/Win-CodexBar']]
   },
   'alternatives/ccusage': {
     label: 'ccusage with a GUI',
