@@ -10,6 +10,7 @@ import { useStore } from '../../store/appStore'
 import { DictationPill, type PillWord } from '../DictationPill'
 import { useFakeVoice } from './AppearanceTab'
 import { useDictationSettings } from './dictationHooks'
+import { useAtRest } from './previewRest'
 import '../../styles/settingsWords.css'
 
 const lineOf = (term: string, sounds: string): string => {
@@ -33,11 +34,12 @@ function Demo({ pairs }: { pairs: ReadonlyArray<readonly [string, string]> }) {
   const reduceMotion = useStore((s) => s.settings.reduceMotion)
   const [ms, setMs] = useState(0)
   useFakeVoice()
+  const rest = useAtRest()
   useEffect(() => {
-    if (reduceMotion) return
+    if (reduceMotion || rest) return
     const id = window.setInterval(() => setMs((t) => t + STEP_MS), STEP_MS)
     return () => window.clearInterval(id)
-  }, [reduceMotion])
+  }, [reduceMotion, rest])
 
   const now = reduceMotion ? 3000 : ms
   const n = Math.floor(now / LOOP_MS)

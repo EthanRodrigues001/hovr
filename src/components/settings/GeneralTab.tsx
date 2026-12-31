@@ -12,6 +12,7 @@ import { useStore } from '../../store/appStore'
 import { Logo } from '../Logo'
 import { CollapsedPill, useChips } from '../Notch'
 import { Segmented, Switch } from '../ui'
+import { useAtRest } from './previewRest'
 import '../../styles/settingsGeneral.css'
 
 const INTERVALS = [1, 5, 10, 15, 30]
@@ -42,6 +43,8 @@ function Wave({ smooth }: { smooth: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const d = useStore((s) => s.settings.dictation)
   const reduceMotion = useStore((s) => s.settings.reduceMotion)
+  const rest = useAtRest()
+  const at = useRef(1.3) // the moment on screen, kept across rests
   useEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
@@ -52,18 +55,21 @@ function Wave({ smooth }: { smooth: boolean }) {
       anim.draw(ctx, { w: 150, h: 48, t, level: 0.55 + 0.4 * Math.sin(t * 2.1), color, mode: 'recording' })
       applyTaper(ctx, 150, 48)
     }
-    draw(1.3)
-    if (reduceMotion) return
+    draw(at.current)
+    if (reduceMotion || rest) return
     let raf = 0
     let shown = -1
+    let offset: number | undefined
     const loop = (ms: number): void => {
       raf = requestAnimationFrame(loop)
-      const t = smooth ? ms / 1000 : Math.floor((ms / 1000) * 7) / 7
-      if (t !== shown) draw((shown = t))
+      offset ??= at.current - ms / 1000
+      const s = ms / 1000 + offset
+      const t = smooth ? s : Math.floor(s * 7) / 7
+      if (t !== shown) draw((shown = at.current = t))
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [smooth, d.notchAnimation, d.accent, reduceMotion])
+  }, [smooth, d.notchAnimation, d.accent, reduceMotion, rest])
   return <canvas ref={ref} className="gn-wave" width={150} height={48} />
 }
 

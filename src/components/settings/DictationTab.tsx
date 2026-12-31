@@ -10,6 +10,7 @@ import { DICT_NOTCH, DictationNotch } from '../DictationNotch'
 import { Select, Switch } from '../ui'
 import { useFakeVoice } from './AppearanceTab'
 import { useDictationSettings, useMicrophones, useModels, useStatus } from './dictationHooks'
+import { useAtRest } from './previewRest'
 import '../../styles/settingsVoice.css'
 
 const SHORTCUTS: ReadonlyArray<{ value: string; label: string }> = [
@@ -30,12 +31,12 @@ const between = (t: number, a: number, b: number) => t >= a && t < b
 /** Milliseconds since mount, 10 times a second. Stays at one telling frame under reduced motion. */
 function useClock(still: boolean): number {
   const [ms, setMs] = useState(0)
+  const rest = useAtRest()
   useEffect(() => {
-    if (still) return
-    const start = Date.now()
-    const id = window.setInterval(() => setMs(Date.now() - start), 100)
+    if (still || rest) return
+    const id = window.setInterval(() => setMs((t) => t + 100), 100)
     return () => window.clearInterval(id)
-  }, [still])
+  }, [still, rest])
   return still ? 2500 : ms
 }
 

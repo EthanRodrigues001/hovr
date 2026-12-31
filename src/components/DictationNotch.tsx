@@ -8,6 +8,7 @@ import { applySweep, applyTaper, createAnimation } from '../dictation/ui/anim'
 import { createBackground } from '../dictation/ui/background'
 import { stepLevel, type NotchMode } from '../dictation/ui/levelBus'
 import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
+import { useAtRest } from './settings/previewRest'
 
 export const DICT_NOTCH = { width: 250, height: 34 } as const
 const ANIM_W = 170
@@ -24,8 +25,10 @@ interface Props {
 export function DictationNotch({ mode, look, reduceMotion }: Props) {
   const bgRef = useRef<HTMLCanvasElement>(null)
   const animRef = useRef<HTMLCanvasElement>(null)
-  const props = useRef({ mode, look, reduceMotion })
-  props.current = { mode, look, reduceMotion }
+  const rest = useAtRest()
+  const props = useRef({ mode, look, reduceMotion, rest })
+  props.current = { mode, look, reduceMotion, rest }
+  const wake = useRef(() => {})
 
   useEffect(() => {
     const bgCtx = bgRef.current?.getContext('2d')
@@ -37,19 +40,20 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
     let raf = 0
     let last = 0
     let bgLast = 0
-    let start = performance.now()
+    let elapsed = 0 // seconds actually played, so a preview resumes where it stopped
 
     const frame = (now: number): void => {
-      raf = requestAnimationFrame(frame)
+      raf = props.current.rest ? 0 : requestAnimationFrame(frame)
       if (now - last < FRAME_MS) return
-      const dt = Math.min(0.1, (now - last) / 1000)
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
       last = now
+      elapsed += dt
       const { mode: m, look: lk, reduceMotion: rm } = props.current
       if (lk.notchAnimation !== animKind) {
         animKind = lk.notchAnimation
         anim = createAnimation(animKind)
       }
-      const t = rm ? 0 : (now - start) / 1000
+      const t = rm ? 0 : elapsed
       const level = rm ? 0.25 : m === 'recording' ? stepLevel(dt) : 0.2
       const accent = hexToRgb(ACCENT_HEX[lk.accent])
       const stateColor = m === 'transcribing' ? hexToRgb(STATE_HEX.transcribing) : m === 'done' ? hexToRgb(STATE_HEX.done) : m === 'failed' ? hexToRgb(STATE_HEX.failed) : accent
@@ -82,11 +86,19 @@ export function DictationNotch({ mode, look, reduceMotion }: Props) {
       }
     }
     raf = requestAnimationFrame(frame)
+    wake.current = () => {
+      if (raf) return
+      last = 0
+      raf = requestAnimationFrame(frame)
+    }
     return () => {
       cancelAnimationFrame(raf)
       bg.reset()
     }
   }, [])
+  useEffect(() => {
+    if (!rest) wake.current()
+  }, [rest])
 
   const ending = mode === 'done' || mode === 'failed'
   const endLabel = mode === 'failed' ? 'Dictation failed. Open Settings > Voice typing to check the model and microphone.' : 'Dictation done'
