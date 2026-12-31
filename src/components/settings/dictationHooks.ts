@@ -1,6 +1,6 @@
 /** Shared state for the Dictation settings pages. */
 import { useEffect, useState } from 'react'
-import type { DeviceChoice, DictationModelProgress, DictationModelRow, DictationStatus } from '../../../shared/dictation/ipcTypes'
+import type { DictationModelProgress, DictationModelRow, DictationStatus } from '../../../shared/dictation/ipcTypes'
 import type { DictationSettings } from '../../../shared/dictation/settings'
 import { edge } from '../../lib/edge'
 import { useStore } from '../../store/appStore'
@@ -47,11 +47,10 @@ export function useMicrophones(): Array<{ id: string; label: string }> {
   return mics
 }
 
-export function useModels(): { models: DictationModelRow[]; progress: Record<string, DictationModelProgress>; gpus: DeviceChoice[]; refresh: () => void; load: 'loading' | 'ready' | 'error'; retry: () => void } {
+export function useModels(): { models: DictationModelRow[]; progress: Record<string, DictationModelProgress>; refresh: () => void; load: 'loading' | 'ready' | 'error'; retry: () => void } {
   const [models, setModels] = useState<DictationModelRow[]>([])
   const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading')
   const [progress, setProgress] = useState<Record<string, DictationModelProgress>>({})
-  const [gpus, setGpus] = useState<DeviceChoice[]>([])
   const refresh = (): void =>
     void edge
       .getDictationModels()
@@ -68,7 +67,10 @@ export function useModels(): { models: DictationModelRow[]; progress: Record<str
     refresh()
     // a call that never answers must not look like loading forever
     const slow = window.setTimeout(() => setLoad((l) => (l === 'loading' ? 'error' : l)), 10_000)
-    void edge.getDictationDevices().then(setGpus).catch(() => undefined)
+    // The first list assumes a GPU; ask again if the probe, once it ends, says otherwise.
+    void edge.getDictationDevices().then((d) => {
+      if (!d.some((x) => x.id !== 'auto' && x.kind === 'gpu')) refresh()
+    }, refresh)
     const off = edge.onDictationProgress((p) => {
       setProgress((prev) => ({ ...prev, [p.modelId]: p }))
       if (p.phase === 'done' || p.phase === 'failed' || p.phase === 'cancelled') refresh()
@@ -78,5 +80,5 @@ export function useModels(): { models: DictationModelRow[]; progress: Record<str
       off()
     }
   }, [])
-  return { models, progress, gpus, refresh, load, retry }
+  return { models, progress, refresh, load, retry }
 }
