@@ -133,7 +133,7 @@ export function TimelineGantt({ limits, now }: { limits: TLimit[]; now: number }
           ))}
         </div>
       </div>
-      <div className="tm-gt">
+      <div className={`tm-gt${tools.length === 1 ? ' tm-solo' : ''}`}>
         <div className="tm-names">
           <div className="tm-th4">
             <span>Limit</span>
