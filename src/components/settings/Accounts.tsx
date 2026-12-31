@@ -154,7 +154,7 @@ export function AccountRow({ a, tool, open, onOpen }: { a: AccountStatus; tool: 
             {tool} <em className="pv-tag">{a.label}</em>
           </b>
         </button>
-        <small className="pv-sub" onClick={onOpen}>
+        <small className="pv-sub">
           {a.off ? (
             'Turned off'
           ) : !a.signedIn ? (

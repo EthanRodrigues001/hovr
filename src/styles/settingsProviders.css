@@ -16,8 +16,12 @@
 .pv-head { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px 0 12px; min-height: 34px; }
 .pv button.pv-main { flex: none; width: 164px; display: flex; align-items: center; gap: 10px; align-self: stretch; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pv-main svg { flex: none; }
+/* the whole row highlights, so the whole row opens: .pv-main's hit area covers it and the other controls sit on top */
+.pv-head:not(.pv-new) { position: relative; }
+.pv-head:not(.pv-new) .pv-main::after { content: ''; position: absolute; inset: 0; }
+.pv-head:not(.pv-new) :is(.pv-email, .pv-install, [role="switch"]) { position: relative; z-index: 1; }
 .pv-head b { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.pv .pv-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pv .pv-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-tag { max-width: 56px; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; border-radius: 5px; background: #ffffff14; color: #ffffffb3; font-style: normal; font-size: 11px; line-height: 15px; }
 .pv button.pv-email { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; filter: blur(3.5px); user-select: none; }
 .pv button.pv-email.shown { filter: none; user-select: text; }
@@ -33,7 +37,7 @@
 .pv-acct p { flex: 1; min-width: 0; margin: 0; font-size: 11px; color: var(--text-tertiary); }
 .pv .pv-acct button.pv-danger { color: #ff8f8f; }
 .pv-item.pv-missing .pv-main svg { opacity: 0.45; filter: grayscale(1); }
-.pv-chev { flex: none; color: var(--text-tertiary); transition: transform 0.2s; }
+.pv-chev { flex: none; color: var(--text-tertiary); transition: transform 0.2s; pointer-events: none; }
 .pv-item.open .pv-chev { transform: rotate(90deg); }
 .pv-body { padding: 2px 12px 10px 39px; }
 .pv-body p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-tertiary); overflow-wrap: anywhere; }
