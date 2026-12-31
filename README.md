@@ -22,6 +22,7 @@
   <a href="#features">Features</a> ·
   <a href="#voice-typing">Voice typing</a> ·
   <a href="#supported-tools">Supported tools</a> ·
+  <a href="#performance-and-testing">Performance</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#develop">Develop</a> ·
   <a href="#credits-and-licence">Credits</a>
@@ -154,6 +155,26 @@ Settings → **Voice output** has: skip "um" and "uh" (English only), press Ente
 | Muse, Pi, Fx, Devin, Droid, Copilot, Gemini CLI | Detected only (no usage source is known) | PATH or config folder |
 
 Spend history comes from the local session logs of Claude Code, Codex and Antigravity, and from Cursor's dashboard.
+
+## Performance and testing
+
+### Faster in the next release
+
+These are merged but are not in the 1.1.0 installer. Each figure is a median from a test setup on one PC, not from everyday use.
+
+| What | Before → after | Measured on |
+| --- | --- | --- |
+| A tool hangs: the others show new numbers ([#48](https://github.com/EthanRodrigues001/hovr/pull/48)) | 93.2 s → about 1.0 s | Stand-in tools, Claude hanging |
+| Analytics opens on a stalled network with day-old prices ([#49](https://github.com/EthanRodrigues001/hovr/pull/49)) | 15.09 s → 19 ms | 10,000 records, local mock server |
+| Finding installed tools, each refresh ([#47](https://github.com/EthanRodrigues001/hovr/pull/47)) | 602 → 46 ms, CPU 1,687 → 63 ms | A real 65-folder PATH |
+| Reading the Cursor app's sign-in, each refresh ([#53](https://github.com/EthanRodrigues001/hovr/pull/53)) | 885 → 11 ms | Synthetic 200 MB database (3 MB: 19 → 8 ms) |
+| Reading saved history for Forecast and Monitor ([#46](https://github.com/EthanRodrigues001/hovr/pull/46)) | 142 → 26 ms | 40 days of samples, in Node rather than the app |
+| Spend with a very large history ([#45](https://github.com/EthanRodrigues001/hovr/pull/45)) | failed → loads in 1.7 s | 220,000 synthetic records, first load |
+
+### What was tested
+
+- **1.1.0, on one Windows PC:** upgrading from 1.0.4 kept settings and history; first-run setup, model download and dictation into another app worked (played speech, scripted keys); uninstalling kept the tools' sign-ins; after an hour running, no tool processes were left over.
+- **Not tested yet:** a real keyboard and voice, a blocked microphone, and 1.0.4 updating itself from the public release. The speed changes above passed type checks, tests and a build, but were not tried in the app window.
 
 ## Privacy
 
