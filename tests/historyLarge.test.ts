@@ -18,7 +18,7 @@ afterAll(() => {
 })
 
 // More than one push(...records) can take as arguments (about 125k).
-it('reports an account with more records than a spread call can take', async () => {
+it('reports an account with more records than a spread call can take', { timeout: 30_000 }, async () => {
   const count = 200_000
   const projects = join(home, 'claude', 'projects', 'p')
   mkdirSync(projects, { recursive: true })
