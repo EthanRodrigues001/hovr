@@ -40,7 +40,10 @@ function ensureLoaded(): Promise<void> {
       const lines = parse(await readFile(file(), 'utf8'))
       const fresh = lines.filter((l) => l.t >= Date.now() - KEEP_MS)
       for (const l of fresh) last.set(l.k, { t: l.t, used: l.used })
-      if (fresh.length !== lines.length) await writeFile(file(), fresh.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8')
+      if (fresh.length !== lines.length) {
+        await writeFile(file(), fresh.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8')
+        reading = null
+      }
     } catch {
       /* no file yet */
     }
@@ -67,12 +70,19 @@ export async function recordSamples(state: UsageState, now = Date.now()): Promis
   } catch {
     /* history is a nicety; never break the refresh */
   }
+  reading = null // a read that began before this append must not serve later callers
 }
+
+/** One read and parse shared by overlapping calls: a chart asks for every window at once. */
+let reading: Promise<Line[]> | null = null
 
 export async function readSamples(provider: string, windowId: string, since: number): Promise<UsageSample[]> {
   try {
     const key = `${provider}:${windowId}`
-    return parse(await readFile(file(), 'utf8'))
+    reading ??= readFile(file(), 'utf8')
+      .then(parse)
+      .finally(() => (reading = null))
+    return (await reading)
       .filter((l) => l.k === key && l.t >= since)
       .map(({ t, used }) => ({ t, used }))
       .sort((a, b) => a.t - b.t)
