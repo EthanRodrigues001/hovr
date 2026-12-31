@@ -33,7 +33,8 @@ import { ChordTracker, acceleratorToVks, createWindowsKeyReader } from './keys'
 
 let manager: ModelManager | null = null
 let supervisor: EngineSupervisor | null = null
-let devices: DeviceInfo[] | null = null
+let probing: Promise<DeviceInfo[]> | null = null
+let gpu: boolean | null = null // null until a probe has answered
 let problem: string | null = null
 
 const dir = (): string => defaultModelsDir()
@@ -169,24 +170,30 @@ export function status(): DictationStatus {
   }
 }
 
+/** One probe shared by every caller. A failed one is kept for a minute, so it is not repeated on every call. */
+function probeDevices(): Promise<DeviceInfo[]> {
+  if (probing) return probing
+  probing = engine().devices()
+  probing.then(
+    (d) => (gpu = d.some((x) => x.kind === 'gpu')),
+    () => {
+      gpu = false // unknown: assume CPU-only, which picks the smaller model
+      setTimeout(() => (probing = null), 60_000)
+    }
+  )
+  return probing
+}
+
 export async function listDevices(): Promise<DeviceChoice[]> {
-  if (!devices) devices = await engine().devices()
+  const devices = await probeDevices()
   const out: DeviceChoice[] = [{ id: 'auto', label: 'Automatic (best available)', kind: 'gpu' }]
   for (const d of devices) out.push({ id: d.id, label: d.description || d.name, kind: d.kind })
   return out
 }
 
-async function hasGpu(): Promise<boolean> {
-  try {
-    if (!devices) devices = await engine().devices()
-    return devices.some((d) => d.kind === 'gpu')
-  } catch {
-    return false // unknown: assume CPU-only, which picks the smaller model
-  }
-}
-
+/** The list does not wait for the probe: until it answers, sizes are shown for a GPU. downloadModel() does wait. */
 export async function listModels(): Promise<DictationModelRow[]> {
-  const gpu = await hasGpu()
+  void probeDevices()
   const entries = await mgr().list()
   const rows: DictationModelRow[] = catalog.models.map((m) => ({
     id: m.id,
@@ -195,7 +202,7 @@ export async function listModels(): Promise<DictationModelRow[]> {
     license: m.license,
     languages: m.languages,
     streaming: m.capabilities.streaming,
-    recommendedQuant: recommendedQuant(m, gpu),
+    recommendedQuant: recommendedQuant(m, gpu ?? true),
     quants: entries
       .filter((e) => e.modelId === m.id)
       .map((e) => ({
@@ -234,6 +241,9 @@ export async function listModels(): Promise<DictationModelRow[]> {
 
 export async function downloadModel(modelId: string, quant?: Quant): Promise<void> {
   problem = null
+  const model = quant ? undefined : findModel(modelId)
+  // The file is chosen here, on the real answer, never on the list's guess. A failed probe means CPU.
+  if (model) quant = recommendedQuant(model, await probeDevices().then((d) => d.some((x) => x.kind === 'gpu'), () => false))
   await mgr().download(modelId, quant)
 }
 

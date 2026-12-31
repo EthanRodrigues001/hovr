@@ -65,7 +65,7 @@ function ModelRow({ row, inUse, progress, onUse, onChanged }: { row: DictationMo
           Cancel
         </button>
       ) : !installed ? (
-        <button className="vm-btn" onClick={() => void edge.downloadDictationModel(row.id, row.recommendedQuant).then(onChanged)}>
+        <button className="vm-btn" onClick={() => void edge.downloadDictationModel(row.id).then(onChanged)}>
           {progress?.phase === 'failed' ? 'Retry' : q?.install === 'partial' ? 'Resume' : 'Download'}
         </button>
       ) : inUse ? (
