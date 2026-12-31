@@ -71,41 +71,73 @@ export function setTextInput(active: boolean): void {
 /* Cursor polling                                                      */
 /* ------------------------------------------------------------------ */
 
-let cursorPollTimer: ReturnType<typeof setInterval> | null = null
+const MOVING_POLL_MS = 16
+/** A still pointer is read this often, so a sudden flick is not seen late. */
+const STILL_POLL_MS = 48
+/** An unchanged position is repeated to the renderer no more often than this while the notch is closed. */
+const UNCHANGED_SEND_MS = 150
+const STILL_AFTER_MS = 500
+
+let cursorPollTimer: ReturnType<typeof setTimeout> | null = null
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null
 let wasNear = false
 
 /**
- * Poll the OS cursor every ~16 ms and stream its position (relative to the window)
+ * Poll the OS cursor every ~16 ms (slower once it has been still, unless the notch is
+ * open) and stream its position (relative to the window)
  * to the renderer while it is near the notch, while the notch is open, and once more
  * when it leaves. `forward:true` pointer events are unreliable on Windows
  * transparent windows, hence the poll.
+ *
+ * A changed position is sent at once. An unchanged one is still repeated, less often: the
+ * pill can resize, or the renderer reload, under a still pointer and only an event notices.
  */
 export function startCursorPoll(): void {
   if (cursorPollTimer !== null) return
-  cursorPollTimer = setInterval(() => {
-    if (runtime.quitting || !mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return
-    if (loadSettings().suppressInFullscreen && isFullscreenAppActive()) return
+  let lastX = NaN
+  let lastY = NaN
+  let movedAt = 0
+  let sentAt = 0
+  const tick = (): void => {
+    let delay = STILL_POLL_MS
+    try {
+      if (runtime.quitting || !mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return
+      if (loadSettings().suppressInFullscreen && isFullscreenAppActive()) return
 
-    const pt = screen.getCursorScreenPoint()
-    const b = mainWindow.getBounds()
-    const x = pt.x - b.x
-    const y = pt.y - b.y
-    // Windows occasionally reports garbage coordinates.
-    if (Math.abs(x) > 20000 || Math.abs(y) > 20000) return
+      const pt = screen.getCursorScreenPoint()
+      const now = Date.now()
+      const b = mainWindow.getBounds()
+      const x = pt.x - b.x
+      const y = pt.y - b.y
+      // Relative to the window, so a repositioned window counts as a change.
+      const moved = x !== lastX || y !== lastY
+      if (moved) {
+        lastX = x
+        lastY = y
+        movedAt = now
+      }
+      if (interactive || now - movedAt < STILL_AFTER_MS) delay = MOVING_POLL_MS
+      // Windows occasionally reports garbage coordinates.
+      if (Math.abs(x) > 20000 || Math.abs(y) > 20000) return
 
-    const near =
-      x >= -NOTCH.buffer && x <= b.width + NOTCH.buffer && y >= -NOTCH.buffer && y <= b.height + NOTCH.buffer
-    if ((near || interactive || wasNear) && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send('window:cursor', { x, y, width: b.width, height: b.height })
+      const near =
+        x >= -NOTCH.buffer && x <= b.width + NOTCH.buffer && y >= -NOTCH.buffer && y <= b.height + NOTCH.buffer
+      const due = moved || interactive || now - sentAt >= UNCHANGED_SEND_MS
+      if (due && (near || interactive || wasNear) && !mainWindow.webContents.isDestroyed()) {
+        sentAt = now
+        mainWindow.webContents.send('window:cursor', { x, y, width: b.width, height: b.height })
+      }
+      wasNear = near
+    } finally {
+      cursorPollTimer = setTimeout(tick, delay)
     }
-    wasNear = near
-  }, 16)
+  }
+  cursorPollTimer = setTimeout(tick, MOVING_POLL_MS)
 }
 
 export function stopCursorPoll(): void {
   if (cursorPollTimer !== null) {
-    clearInterval(cursorPollTimer)
+    clearTimeout(cursorPollTimer)
     cursorPollTimer = null
   }
 }
