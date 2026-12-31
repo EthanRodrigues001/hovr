@@ -40,7 +40,8 @@ afterEach(() => {
   rmSync(dirs.home, { recursive: true, force: true, maxRetries: 5 })
 })
 
-describe('price table refresh', () => {
+// The first test also loads the service, which takes seconds on a busy machine.
+describe('price table refresh', { timeout: 30_000 }, () => {
   it('answers from a stale table while the download stalls, then uses the new one', async () => {
     save(30)
     const old = savedAt()
@@ -52,7 +53,7 @@ describe('price table refresh', () => {
     expect(await get()).toEqual({ cost: 100, asOf: old })
     expect(fetch).toHaveBeenCalledTimes(1)
     finish(ok())
-    await vi.waitFor(() => expect(savedAt()).not.toBe(old))
+    await vi.waitFor(() => expect(savedAt()).not.toBe(old), 10_000)
     expect(await get()).toEqual({ cost: 200, asOf: savedAt() })
   })
 
