@@ -28,6 +28,9 @@ describe('parseResetText', () => {
   it('rolls into next year for a January date read in December', () => {
     expect(parseResetText('Jan 2, 9am (UTC)', new Date('2026-12-30T00:00:00Z'), 'UTC')).toBe('2027-01-02T09:00:00.000Z')
   })
+  it('reads a date with a year', () => {
+    expect(parseResetText('Jan 5, 2027, 9am (UTC)', new Date('2026-12-30T00:00:00Z'), 'UTC')).toBe('2027-01-05T09:00:00.000Z')
+  })
   it('gives up on junk and unknown zones', () => {
     expect(parseResetText('soon', new Date(AT), 'UTC')).toBeUndefined()
     expect(parseResetText('Nov 26, 3am (Not/AZone)', new Date(AT), 'UTC')).toBeUndefined()
@@ -45,13 +48,20 @@ describe('parseClaudeUsageText', () => {
     expect(out.windows[0].resetsAt).toBe('2026-11-25T21:30:00.000Z')
   })
   it('reads a per-model weekly line', () => {
-    const out = parseClaudeUsageText('Current week (Sonnet only): 40% used · resets Dec 2, 3:30pm (Asia/Kolkata)', AT)
-    expect(out.windows[0]).toMatchObject({ id: 'seven_day_sonnet', label: 'Weekly · Sonnet', usedPercent: 40 })
+    const out = parseClaudeUsageText(
+      'Current session: 1% used\nCurrent week (Sonnet only): 40% used · resets Dec 2, 3:30pm (Asia/Kolkata)',
+      AT
+    )
+    expect(out.windows[1]).toMatchObject({ id: 'seven_day_sonnet', label: 'Weekly · Sonnet', usedPercent: 40 })
   })
   it('keeps a window whose reset text it cannot read', () => {
     const out = parseClaudeUsageText('Current session: 5% used · resets whenever', AT)
     expect(out.windows[0].usedPercent).toBe(5)
     expect(out.windows[0].resetsAt).toBeUndefined()
+  })
+  it('rejects half-read output', () => {
+    expect(parseClaudeUsageText('Current session: 17% used\nCurrent week (all models): 3', AT).unavailable).toBeTruthy()
+    expect(parseClaudeUsageText('Current week (all models): 3% used', AT).unavailable).toBeTruthy()
   })
   it('reports unavailable for output without limits', () => {
     expect(parseClaudeUsageText('Not logged in · Please run /login', AT).unavailable).toBeTruthy()

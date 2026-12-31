@@ -41,7 +41,7 @@ function wallToUtc(tz: string, y: number, mo: number, d: number, h: number, mi: 
 
 /** "Nov 26, 3am (Asia/Kolkata)" / "3:30pm (UTC)" / "Dec 2, 3:30pm" -> ISO string, or undefined. */
 export function parseResetText(raw: string, now: Date, localTz: string): string | undefined {
-  const m = raw.trim().match(/^(?:([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:\(([^)]+)\))?$/i)
+  const m = raw.trim().replace(/\b20\d\d,\s*/, '').match(/^(?:([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:\(([^)]+)\))?$/i)
   if (!m) return undefined
   const tz = m[6]?.trim() || localTz
   try {
@@ -99,7 +99,9 @@ export function parseClaudeUsageText(text: string, checkedAt: string): UsageLimi
     })
   }
 
-  if (windows.length === 0) {
+  // A half-read output must fail, not silently drop limit rows.
+  const limitLines = text.match(/^\s*Current\s+(session|week)\b/gim)?.length ?? 0
+  if (!seen.has('five_hour') || windows.length < limitLines) {
     return makeUnavailableLimits({ checkedAt, reason: 'probeFailed', message: 'Could not read /usage output.' })
   }
   return makeUsageLimits({ checkedAt, windows })
