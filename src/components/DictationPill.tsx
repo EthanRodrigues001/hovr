@@ -9,6 +9,7 @@ import { truncateAtWord } from '../dictation/errorText'
 import { createBackground } from '../dictation/ui/background'
 import { bus, stepLevel } from '../dictation/ui/levelBus'
 import { ACCENT_HEX, STATE_HEX, hexToRgb } from '../dictation/ui/palette'
+import { useAtRest } from './settings/previewRest'
 
 export interface PillWord {
   text: string
@@ -47,11 +48,12 @@ const GLYPHS = '▒░▓#%@&*+=?/<>'.split('')
 
 function Scramble({ text, still }: { text: string; still: boolean }) {
   const [, tick] = useState(0)
+  const rest = useAtRest()
   useEffect(() => {
-    if (still) return
+    if (still || rest) return
     const id = window.setInterval(() => tick((n) => n + 1), 70)
     return () => window.clearInterval(id)
-  }, [still])
+  }, [still, rest])
   const p = still ? 1 : Math.min(1, ((performance.now() / 1000) % 3) / 1.5)
   return <>{[...text].map((c, i) => (i < p * text.length ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('')}</>
 }
@@ -130,8 +132,10 @@ function stateColor(icon: PillIcon | undefined): string | null {
 
 function PillBackground({ host, background, look, reduceMotion, color }: Pick<Props, 'background' | 'look' | 'reduceMotion'> & { host: React.RefObject<HTMLDivElement | null>; color: string | null }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const cfg = useRef({ background, look, reduceMotion, color })
-  cfg.current = { background, look, reduceMotion, color }
+  const rest = useAtRest()
+  const cfg = useRef({ background, look, reduceMotion, color, rest })
+  cfg.current = { background, look, reduceMotion, color, rest }
+  const wake = useRef(() => {})
   useEffect(() => {
     const cv = ref.current
     const ctx = cv?.getContext('2d')
@@ -139,13 +143,14 @@ function PillBackground({ host, background, look, reduceMotion, color }: Pick<Pr
     const bg = createBackground()
     let raf = 0
     let last = 0
-    const start = performance.now()
+    let elapsed = 0
     const frame = (now: number): void => {
-      raf = requestAnimationFrame(frame)
+      raf = cfg.current.rest ? 0 : requestAnimationFrame(frame)
       // The pattern drifts slowly and is drawn pixel by pixel on the CPU, so 30 fps looks the same and costs half.
       if (now - last < 32) return
-      const dt = Math.min(0.1, (now - last) / 1000)
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
       last = now
+      elapsed += dt
       stepLevel(dt)
       const w = Math.round(host.current?.offsetWidth ?? 0)
       if (w < 20) return
@@ -157,7 +162,7 @@ function PillBackground({ host, background, look, reduceMotion, color }: Pick<Pr
       bg.draw(ctx, {
         w,
         h: PILL_H,
-        t: c.reduceMotion ? 0 : (now - start) / 1000,
+        t: c.reduceMotion ? 0 : elapsed,
         level: c.reduceMotion ? 0.2 : Math.max(0.2, bus.level),
         color: hexToRgb(c.color ?? ACCENT_HEX[c.look.accent]),
         intensity: 0.9,
@@ -168,8 +173,16 @@ function PillBackground({ host, background, look, reduceMotion, color }: Pick<Pr
       })
     }
     raf = requestAnimationFrame(frame)
+    wake.current = () => {
+      if (raf) return
+      last = 0
+      raf = requestAnimationFrame(frame)
+    }
     return () => cancelAnimationFrame(raf)
   }, [host])
+  useEffect(() => {
+    if (!rest) wake.current()
+  }, [rest])
   return <canvas ref={ref} className="pill-bg" width={360} height={PILL_H} />
 }
 

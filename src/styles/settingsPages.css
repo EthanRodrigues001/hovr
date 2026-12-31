@@ -64,3 +64,6 @@
 .lk .ap-dot:hover { transform: scale(1.1); }
 .lk .lk-states button:not(.on):hover { color: #fff; }
 .si-credits summary:hover { color: #fff; background: #ffffff0f; border-radius: 8px; }
+
+/* Previews hold still once Settings has been left alone (previewRest.ts). Spinners and loaders are outside these wrappers. */
+:root[data-preview-rest] :is(.hm-wall, .gn-art, .vo-art, .dpill) * { animation-play-state: paused !important; }
