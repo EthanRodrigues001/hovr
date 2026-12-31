@@ -1,5 +1,6 @@
 | Date | Change / PR | Test | Type | Result | Proof |
 |---|---|---|---|---|---|
+| 2026-12-31 | test/purge (#44) | 404 tests 10 times locally, typecheck; CI job 4 times before and after (median 58.5 s to 44.5 s) | static, unit, integration | passed | PR #44 |
 | 2026-12-30 | fix/website-lag | website typecheck, lint, production build | static, smoke | passed | tsc --noEmit, npm run lint, next build |
 | 2026-12-30 | fix/website-lag | hero canvas calls per 3 s with the hero off screen: 380 before, 0 after (1440); 241 and 0 (390); notch back on return | performance, regression | passed | headless Chrome, next start, both builds |
 | 2026-12-30 | fix/website-lag | hero scroll frame p95, before and after, 1440 and 390; screenshots match at 4 scroll points | performance, visual | passed | headless Chrome, Intel UHD |
