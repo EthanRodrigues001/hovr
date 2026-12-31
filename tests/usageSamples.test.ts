@@ -6,6 +6,10 @@ import type { UsageState } from '../shared/usage'
 
 let dir = ''
 vi.mock('../electron/store/paths', () => ({ PATHS: { root: () => dir } }))
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>()
+  return { ...real, readFile: vi.fn(real.readFile) }
+})
 
 const state = (used: number, provider = 'claude', id = '5h'): UsageState =>
   ({ usage: { [provider]: { windows: [{ id, usedPercent: used }] } }, providers: [] }) as unknown as UsageState
@@ -100,5 +104,44 @@ describe('usage samples', () => {
     await expect(m.recordSamples(state(NaN))).resolves.toBeUndefined()
     const got = await m.readSamples('claude', '5h', 0)
     for (const s of got) expect(Number.isFinite(s.used)).toBe(true)
+  })
+
+  it('shows a sample recorded after an earlier read', async () => {
+    const m = await fresh()
+    await m.recordSamples(state(10), 1_000_000)
+    expect(await m.readSamples('claude', '5h', 0)).toHaveLength(1)
+    await m.recordSamples(state(20), 1_000_000 + 10 * 60_000)
+    expect(await m.readSamples('claude', '5h', 0)).toHaveLength(2)
+  })
+
+  it('reads the file once for many parallel calls, and gives each its own copy', async () => {
+    const m = await fresh()
+    await m.recordSamples(state(10), 1_000_000)
+    const { readFile } = await import('node:fs/promises')
+    vi.mocked(readFile).mockClear()
+    const [a, b] = await Promise.all(Array.from({ length: 8 }, () => m.readSamples('claude', '5h', 0)))
+    expect(readFile).toHaveBeenCalledTimes(1)
+    a[0].used = 99
+    expect(b[0].used).toBe(10)
+  })
+
+  it('does not join a read that began before an append', async () => {
+    const m = await fresh()
+    await m.recordSamples(state(10), 1_000_000)
+    const { readFile } = await import('node:fs/promises')
+    let release = (_raw: string): void => {}
+    vi.mocked(readFile).mockImplementationOnce(() => new Promise<string>((r) => (release = r)))
+    const early = m.readSamples('claude', '5h', 0)
+    await m.recordSamples(state(20), 1_000_000 + 10 * 60_000)
+    expect(await m.readSamples('claude', '5h', 0)).toHaveLength(2)
+    release('')
+    expect(await early).toEqual([])
+  })
+
+  it('does not remember a failed read: missing file, then created', async () => {
+    const m = await fresh()
+    expect(await m.readSamples('claude', '5h', 0)).toEqual([])
+    writeFileSync(file(), JSON.stringify({ k: 'claude:5h', t: 1, used: 3 }) + '\n')
+    expect(await m.readSamples('claude', '5h', 0)).toEqual([{ t: 1, used: 3 }])
   })
 })

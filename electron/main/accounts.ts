@@ -75,8 +75,9 @@ async function readAccount(a: Account, manual: boolean): Promise<void> {
   seen.set(a.id, { at: Date.now(), signedIn, limits: next ? { ...next, account: next.account ?? hit?.limits?.account } : hit?.limits })
 }
 
-export async function refreshAccounts(manual: boolean): Promise<void> {
-  await Promise.all(loadSettings().accounts.map((a) => readAccount(a, manual).catch(() => {})))
+export async function refreshAccounts(manual: boolean, wanted: (provider: string) => boolean, onRead: () => void): Promise<void> {
+  const accounts = loadSettings().accounts.filter((a) => wanted(a.provider))
+  await Promise.all(accounts.map((a) => readAccount(a, manual).then(onRead).catch(() => {})))
 }
 
 /** Checks a pasted OpenCode Go key with one read, then saves it encrypted. */
