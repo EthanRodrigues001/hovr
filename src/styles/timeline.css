@@ -328,3 +328,6 @@
 .tm .tm-fab.tm-high { top: 38px; bottom: auto; }
 .tm .tm-win:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .tm .tm-nowl { pointer-events: none; }
+/* one tool: the chart ends at its last row, with nothing floating over it */
+.tm .tm-gt.tm-solo { min-height: 0; }
+.tm .tm-solo .tm-fab { display: none; }
