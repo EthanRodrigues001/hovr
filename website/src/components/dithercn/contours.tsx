@@ -15,10 +15,13 @@ export type ContoursProps = Omit<
   index?: number;
   /** How strongly the slopes facing away from the light are shaded, 0 to 1. Default 0.5. */
   relief?: number;
+  /** Thins the drawing out towards the bottom edge. */
+  dissolve?: boolean;
 };
 
 const CONTOURS_PALETTE = [
-  "--dither-paper",
+  // Paper is left unpainted: even the page's own colour composites a shade off on some GPUs.
+  "transparent",
   "color-mix(in oklch, var(--dither-ink) 40%, var(--dither-paper))",
   "--dither-ink",
 ] as const satisfies DitherPalette;
@@ -63,7 +66,9 @@ float field(vec2 uv, vec2 res, float t) {
   vec3 n = normalize(vec3(-grad * 0.9, 1.0));
   float lit = dot(n, normalize(vec3(-0.6, 0.6, 0.6)));
   float shade = contoursRelief * 0.28 * smoothstep(0.6, 0.15, lit);
-  return max(tone, shade);
+  // Thin the dots out towards the bottom: a CSS mask alone ends them all on one visible row.
+  float tail = 1.0 - contoursDissolve * smoothstep(0.4, 0.85, 1.0 - uv.y);
+  return max(tone, shade) * tail;
 }
 `;
 
@@ -86,6 +91,7 @@ export const Contours = ({
   relief = 0.5,
   palette = CONTOURS_PALETTE,
   stillTime = 6,
+  dissolve = false,
   ...props
 }: ContoursProps) => (
   <DitherShader
@@ -94,6 +100,7 @@ export const Contours = ({
     palette={palette}
     stillTime={stillTime}
     uniforms={{
+      contoursDissolve: dissolve ? 1 : 0,
       contoursIndex: Math.max(0, Math.round(index)),
       contoursLines: Math.min(32, Math.max(4, lines)),
       contoursRelief: Math.min(1, Math.max(0, relief)),
