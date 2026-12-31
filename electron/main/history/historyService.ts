@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { mkdir, open, readFile, readdir, rename, stat, writeFile, type FileHandle } from 'node:fs/promises'
+import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile, type FileHandle } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -139,38 +139,124 @@ interface CachedFile {
 const fileCache = new Map<string, CachedFile>()
 
 /*
- * The per-file results are also kept on disk, so a fresh launch does not re-parse every log.
+ * The per-file results are also kept on disk, so a fresh launch does not re-parse every log:
+ * one `[version, path, entry]` line per changed log is appended, the last line for a path wins,
+ * and the file is rewritten once most of it is dead.
  * Bump the version when a parser changes: resumed files keep their earlier records.
  */
 const CACHE_VERSION = 1
-const cacheFile = () => join(PATHS.root(), 'history-cache.json')
-let diskLoaded = false
+/** Rewrite once the file passes 1.5 times the live text plus this: more dead text slows the load. */
+const COMPACT_SLACK = 1 << 20
+const cacheFile = () => join(PATHS.root(), 'history-cache.jsonl')
+/** The single-document cache of earlier versions: read once, then removed. */
+const oldCacheFile = () => join(PATHS.root(), 'history-cache.json')
+/** Paths whose entry is not on disk yet. */
+const dirty = new Set<string>()
+/** Length of each path's latest line, and of the whole file, to tell how much of it is dead. */
+const lineLengths = new Map<string, number>()
+let fileLength = 0
+let diskLoad: Promise<void> | undefined
 let saveTimer: NodeJS.Timeout | undefined
+/** Saves run one after another: an append must never race a rewrite. */
+let saving = Promise.resolve()
 
-async function loadDiskCache(): Promise<void> {
-  if (diskLoaded) return
-  diskLoaded = true
+/** Logs last modified before this are outside every range that can be asked for. */
+const expired = (mtimeMs: number): boolean => mtimeMs < Date.now() - (MAX_HISTORY_DAYS + 1) * DAY_MS
+
+function keep(path: string, entry: CachedFile, length: number): void {
+  if (entry && Array.isArray(entry.records) && typeof entry.mtimeMs === 'number' && typeof entry.size === 'number') {
+    if (expired(entry.mtimeMs)) return
+    fileCache.set(path, entry)
+    lineLengths.set(path, length)
+  }
+}
+
+async function readDiskCache(): Promise<void> {
   try {
-    const parsed = JSON.parse(await readFile(cacheFile(), 'utf8')) as { v?: number; files?: Record<string, CachedFile> }
-    if (parsed.v !== CACHE_VERSION || typeof parsed.files !== 'object' || parsed.files === null) return
-    for (const [path, entry] of Object.entries(parsed.files)) {
-      if (entry && Array.isArray(entry.records) && typeof entry.mtimeMs === 'number' && typeof entry.size === 'number') {
-        fileCache.set(path, entry)
+    const text = await readFile(cacheFile(), 'utf8')
+    fileLength = text.length
+    // Only each path's last line is parsed, so superseded ones cost next to nothing.
+    const latest = new Map<string, string>()
+    for (const line of text.split('\n')) if (line) latest.set(line.slice(0, line.indexOf(',{"mtimeMs":')), line)
+    for (const line of latest.values()) {
+      try {
+        const [v, path, entry] = JSON.parse(line) as [number, string, CachedFile]
+        if (v === CACHE_VERSION && typeof path === 'string') keep(path, entry, line.length)
+      } catch {
+        /* cut off or damaged: that log is parsed again */
       }
     }
+    return
   } catch {
-    /* no cache yet, or unreadable: start fresh */
+    /* no cache yet, or unreadable */
+  }
+  try {
+    const parsed = JSON.parse(await readFile(oldCacheFile(), 'utf8')) as { v?: number; files?: Record<string, CachedFile> }
+    if (parsed.v === CACHE_VERSION && typeof parsed.files === 'object' && parsed.files !== null) {
+      for (const [path, entry] of Object.entries(parsed.files)) keep(path, entry, 0)
+    }
+    fileLength = Infinity // forces a rewrite in the new format
+    saveDiskCacheSoon()
+  } catch {
+    /* no old cache either: start fresh */
+  }
+}
+
+function loadDiskCache(): Promise<void> {
+  return (diskLoad ??= readDiskCache())
+}
+
+/** Appends the changed entries, or rewrites the file aside without the dead ones. */
+async function saveDiskCache(): Promise<void> {
+  let live = 0
+  for (const length of lineLengths.values()) live += length
+  const compact = fileLength > 1.5 * live + COMPACT_SLACK
+  const changed = [...dirty]
+  dirty.clear()
+  const file = cacheFile()
+  const target = compact ? `${file}.tmp` : file
+  try {
+    await mkdir(dirname(file), { recursive: true })
+    const fh = await open(target, compact ? 'w' : 'a')
+    let written = 0
+    try {
+      // The leading newline ends a line that a quit may have cut off.
+      let chunk = compact ? '' : '\n'
+      for (const path of compact ? fileCache.keys() : changed) {
+        const gone = compact && (await stat(path).then(() => false, (e: NodeJS.ErrnoException) => e.code === 'ENOENT'))
+        const entry = fileCache.get(path)
+        if (!entry || gone || (compact && expired(entry.mtimeMs))) {
+          fileCache.delete(path)
+          lineLengths.delete(path)
+          continue
+        }
+        const line = JSON.stringify([CACHE_VERSION, path, entry])
+        lineLengths.set(path, line.length)
+        chunk += line + '\n'
+        // Written in pieces so serialising a large cache never blocks for long.
+        if (chunk.length >= 1 << 20) {
+          await fh.writeFile(chunk)
+          written += chunk.length
+          chunk = ''
+        }
+      }
+      await fh.writeFile(chunk)
+      written += chunk.length
+    } finally {
+      await fh.close()
+    }
+    if (compact) await rename(target, file)
+    fileLength = compact ? written : fileLength + written
+    await rm(oldCacheFile(), { force: true })
+  } catch {
+    for (const path of changed) dirty.add(path) // try again with the next save
   }
 }
 
 function saveDiskCacheSoon(): void {
   clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
-    const files: Record<string, CachedFile> = {}
-    for (const [path, entry] of fileCache) files[path] = entry
-    void mkdir(dirname(cacheFile()), { recursive: true })
-      .then(() => writeFile(cacheFile(), JSON.stringify({ v: CACHE_VERSION, files }), 'utf8'))
-      .catch(() => undefined)
+    saving = saving.then(saveDiskCache)
   }, 3000)
 }
 
@@ -298,6 +384,7 @@ async function recordsFor(
         continue // unreadable / locked: skip, never fail the whole report
       }
       fileCache.set(f.path, cached)
+      dirty.add(f.path)
       changed = true
     }
     for (const r of cached.records) all.push(r) // spreading into push throws on large arrays
