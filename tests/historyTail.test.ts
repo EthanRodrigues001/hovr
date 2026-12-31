@@ -62,6 +62,16 @@ async function check(label: string): Promise<void> {
   expect(incremental, label).toEqual(await report(await load()))
 }
 
+/** Writes the disk cache from a fresh service. Saves still pending from earlier ones would write the same file at once. */
+async function saveCache(): Promise<void> {
+  vi.clearAllTimers()
+  rmSync(diskCache, { force: true })
+  service = await load()
+  await report(service)
+  vi.advanceTimersByTime(3000)
+  await vi.waitFor(() => expect(JSON.stringify(JSON.parse(readFileSync(diskCache, 'utf8')))).toContain('"resume"'))
+}
+
 beforeAll(async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
   vi.useFakeTimers({ toFake: ['setTimeout'] }) // the cache is written only when a test asks for it
@@ -117,10 +127,7 @@ it('resumes from the disk cache, reading only what was appended', async () => {
   const lines = Array.from({ length: 20 }, (_, i) => claudeLine(400 + i * 2))
   write(claude, lines.join('\n') + '\n')
   await check('before saving')
-  service = await load()
-  await report(service)
-  vi.advanceTimersByTime(3000)
-  await vi.waitFor(() => expect(readFileSync(diskCache, 'utf8')).toContain('"resume"'))
+  await saveCache()
   service = await load()
   // The documented blind spot doubles as proof that the old bytes are not read again.
   const before = (await report(service)) as { totals: unknown }
@@ -138,10 +145,7 @@ it('resumes from the disk cache, reading only what was appended', async () => {
 })
 
 it('loads a cache without resume points, and survives overlapping ranges', async () => {
-  service = await load()
-  await report(service)
-  vi.advanceTimersByTime(3000)
-  await vi.waitFor(() => expect(readFileSync(diskCache, 'utf8')).toContain('"resume"'))
+  await saveCache()
   const old = JSON.parse(readFileSync(diskCache, 'utf8'))
   for (const entry of Object.values(old.files as Record<string, { resume?: unknown }>)) delete entry.resume
   writeFileSync(diskCache, J(old))
