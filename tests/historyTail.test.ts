@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
@@ -14,7 +14,8 @@ vi.mock('electron', () => ({ app: { getPath: () => home, getAppPath: () => home 
 const env = { CLAUDE_CONFIG_DIR: join(home, 'claude'), CODEX_HOME: join(home, 'codex') }
 const claude = join(env.CLAUDE_CONFIG_DIR, 'projects', 'p', 'a.jsonl')
 const codex = join(env.CODEX_HOME, 'sessions', 'b.jsonl')
-const diskCache = join(home, 'history-cache.json')
+const diskCache = join(home, 'history-cache.jsonl')
+const oldCache = join(home, 'history-cache.json')
 const start = Date.now() - 86_400_000
 const at = (i: number): string => new Date(start + i * 2000).toISOString()
 const J = JSON.stringify
@@ -59,6 +60,7 @@ async function check(label: string): Promise<void> {
   for (const path of [claude, codex]) utimesSync(path, time, time)
   const incremental = await report(service)
   rmSync(diskCache, { force: true })
+  rmSync(oldCache, { force: true })
   expect(incremental, label).toEqual(await report(await load()))
 }
 
@@ -69,7 +71,29 @@ async function saveCache(): Promise<void> {
   service = await load()
   await report(service)
   vi.advanceTimersByTime(3000)
-  await vi.waitFor(() => expect(JSON.stringify(JSON.parse(readFileSync(diskCache, 'utf8')))).toContain('"resume"'))
+  await vi.waitFor(() => expect(cached().some(([, , entry]) => entry.resume) && cached().length >= 2).toBe(true), { timeout: 15_000 })
+}
+
+type Line = [number, string, { mtimeMs: number; records: unknown[]; resume?: unknown }]
+/** Every readable line of the disk cache. */
+function cached(): Line[] {
+  return readFileSync(diskCache, 'utf8').split('\n').flatMap((line) => {
+    try {
+      return [JSON.parse(line) as Line]
+    } catch {
+      return []
+    }
+  })
+}
+const paths = (): string[] => cached().map(([, path]) => path)
+/** Runs the pending save and waits for it to show up on disk. */
+async function save(done: () => void): Promise<void> {
+  vi.advanceTimersByTime(3000)
+  await vi.waitFor(done, { timeout: 15_000 })
+}
+const touch = (path: string): void => {
+  const time = new Date(Date.now() + ++tick * 1000)
+  utimesSync(path, time, time)
 }
 
 beforeAll(async () => {
@@ -144,16 +168,77 @@ it('resumes from the disk cache, reading only what was appended', async () => {
   await check('shrunk below the resume size')
 })
 
-it('loads a cache without resume points, and survives overlapping ranges', async () => {
+it('takes over the old cache format once, and survives overlapping ranges', async () => {
   await saveCache()
-  const old = JSON.parse(readFileSync(diskCache, 'utf8'))
-  for (const entry of Object.values(old.files as Record<string, { resume?: unknown }>)) delete entry.resume
-  writeFileSync(diskCache, J(old))
+  const files = Object.fromEntries(cached().map(([, path, { resume: _, ...entry }]) => [path, entry]))
+  rmSync(diskCache)
+  writeFileSync(oldCache, J({ v: 1, files }))
   service = await load()
   await report(service)
+  await save(() => {
+    expect(paths().sort()).toEqual([claude, codex].sort())
+    expect(existsSync(oldCache)).toBe(false)
+  })
   appendFileSync(claude, claudeLine(600) + '\n')
   await check('old cache')
   appendFileSync(claude, claudeLine(602) + '\n')
   await Promise.all([service.getHistory(7, env), service.getHistory(30, env)])
   await check('overlapping scans')
 })
+
+it('appends only the changed log, and the last line for a path wins', async () => {
+  await saveCache()
+  const before = readFileSync(diskCache, 'utf8')
+  appendFileSync(claude, claudeLine(800) + '\n')
+  touch(claude)
+  const expected = await report(service)
+  await save(() => expect(paths()).toHaveLength(3))
+  expect(readFileSync(diskCache, 'utf8').startsWith(before)).toBe(true)
+  expect(paths()[2]).toBe(claude)
+
+  const text = readFileSync(diskCache, 'utf8')
+  service = await load()
+  expect(await report(service)).toEqual(expected)
+  vi.advanceTimersByTime(3000)
+  expect(readFileSync(diskCache, 'utf8')).toBe(text) // nothing to parse again
+})
+
+it('parses a torn log again without losing the next append', async () => {
+  await saveCache()
+  const lines = readFileSync(diskCache, 'utf8').split('\n').filter(Boolean)
+  writeFileSync(diskCache, '\n' + lines[0] + '\n' + lines[1].slice(0, 100))
+  service = await load()
+  const incremental = await report(service)
+  await save(() => expect(paths().sort()).toEqual([claude, codex].sort()))
+  rmSync(diskCache)
+  expect(incremental).toEqual(await report(await load()))
+})
+
+it('keeps a save requested while another is running', async () => {
+  await saveCache()
+  appendFileSync(claude, claudeLine(802) + '\n')
+  touch(claude)
+  await report(service)
+  vi.advanceTimersByTime(3000) // still writing when the next one is requested
+  appendFileSync(codex, tokenCount(100, 5000, 900) + '\n')
+  touch(codex)
+  await report(service)
+  await save(() => expect(paths()).toEqual([expect.any(String), expect.any(String), claude, codex]))
+})
+
+it('rewrites a mostly dead file, keeping logs that exist inside the window', async () => {
+  const gone = join(claude, '..', 'gone.jsonl')
+  writeFileSync(gone, claudeLine(900) + '\n')
+  await saveCache()
+  await vi.waitFor(() => expect(paths()).toHaveLength(3), { timeout: 15_000 })
+  rmSync(gone)
+  appendFileSync(diskCache, J([1, join(home, 'ancient.jsonl'), { mtimeMs: 0, size: 1, records: [] }]) + '\n' + 'x'.repeat(2 << 20) + '\n')
+  service = await load()
+  appendFileSync(claude, claudeLine(902) + '\n')
+  touch(claude)
+  // A short range must not drop what a longer one still needs.
+  await service.getHistory(1, env)
+  await save(() => expect(paths().sort()).toEqual([claude, codex].sort()))
+  expect(existsSync(diskCache + '.tmp')).toBe(false)
+  await check('after the rewrite')
+}, 30_000)
