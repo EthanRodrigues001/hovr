@@ -173,8 +173,7 @@ describe('downloadModelFile', () => {
     mode = 'stall'
     const dir = tmp()
     const ac = new AbortController()
-    const p = downloadModelFile(spec(), { dir, ...fast, stallTimeoutMs: 5000, signal: ac.signal })
-    setTimeout(() => ac.abort(), 150)
+    const p = downloadModelFile(spec(), { dir, ...fast, stallTimeoutMs: 5000, signal: ac.signal, onProgress: () => ac.abort() })
     await expect(p).rejects.toMatchObject({ kind: 'cancelled' })
     expect(existsSync(partialPath(dir, 'm.gguf'))).toBe(true)
   })

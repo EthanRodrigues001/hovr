@@ -63,7 +63,7 @@ describe('removeFillers', () => {
   it('removes um/uh and their commas', () => {
     expect(removeFillers('So, um, I think uh we should go')).toBe('So, I think we should go')
     expect(removeFillers('Uh, hello there')).toBe('Hello there')
-    expect(removeFillers('well umm... okay')).toBe('well umm... okay'.replace('umm...', 'umm...')) // ellipsis form is left alone
+    expect(removeFillers('well umm... okay')).toBe('well umm... okay') // ellipsis form is left alone
   })
 
   it('does not touch real words that merely contain those letters', () => {
