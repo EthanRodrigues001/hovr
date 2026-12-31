@@ -72,8 +72,10 @@ export function setTextInput(active: boolean): void {
 /* ------------------------------------------------------------------ */
 
 const MOVING_POLL_MS = 16
-/** A still pointer is polled this slowly; the most a sudden flick can be seen late. */
-const STILL_POLL_MS = 150
+/** A still pointer is read this often, so a sudden flick is not seen late. */
+const STILL_POLL_MS = 48
+/** An unchanged position is repeated to the renderer no more often than this while the notch is closed. */
+const UNCHANGED_SEND_MS = 150
 const STILL_AFTER_MS = 500
 
 let cursorPollTimer: ReturnType<typeof setTimeout> | null = null
@@ -87,14 +89,15 @@ let wasNear = false
  * when it leaves. `forward:true` pointer events are unreliable on Windows
  * transparent windows, hence the poll.
  *
- * An unchanged position is still sent on every (slower) tick: the pill can resize, or
- * the renderer reload, under a still pointer and only the next event notices.
+ * A changed position is sent at once. An unchanged one is still repeated, less often: the
+ * pill can resize, or the renderer reload, under a still pointer and only an event notices.
  */
 export function startCursorPoll(): void {
   if (cursorPollTimer !== null) return
   let lastX = NaN
   let lastY = NaN
   let movedAt = 0
+  let sentAt = 0
   const tick = (): void => {
     let delay = STILL_POLL_MS
     try {
@@ -103,21 +106,25 @@ export function startCursorPoll(): void {
 
       const pt = screen.getCursorScreenPoint()
       const now = Date.now()
-      if (pt.x !== lastX || pt.y !== lastY) {
-        lastX = pt.x
-        lastY = pt.y
-        movedAt = now
-      }
-      if (interactive || now - movedAt < STILL_AFTER_MS) delay = MOVING_POLL_MS
       const b = mainWindow.getBounds()
       const x = pt.x - b.x
       const y = pt.y - b.y
+      // Relative to the window, so a repositioned window counts as a change.
+      const moved = x !== lastX || y !== lastY
+      if (moved) {
+        lastX = x
+        lastY = y
+        movedAt = now
+      }
+      if (interactive || now - movedAt < STILL_AFTER_MS) delay = MOVING_POLL_MS
       // Windows occasionally reports garbage coordinates.
       if (Math.abs(x) > 20000 || Math.abs(y) > 20000) return
 
       const near =
         x >= -NOTCH.buffer && x <= b.width + NOTCH.buffer && y >= -NOTCH.buffer && y <= b.height + NOTCH.buffer
-      if ((near || interactive || wasNear) && !mainWindow.webContents.isDestroyed()) {
+      const due = moved || interactive || now - sentAt >= UNCHANGED_SEND_MS
+      if (due && (near || interactive || wasNear) && !mainWindow.webContents.isDestroyed()) {
+        sentAt = now
         mainWindow.webContents.send('window:cursor', { x, y, width: b.width, height: b.height })
       }
       wasNear = near

@@ -55,18 +55,22 @@ describe('cursor poll', () => {
     vi.useRealTimers()
   })
 
-  it('slows when still but keeps sending the position', () => {
+  it('reads a still pointer every 48 ms and repeats it only every fourth read', () => {
     run(1000)
-    const { reads, sends } = run(1500)
-    expect(reads).toBe(10)
-    expect(sends).toBe(10)
+    expect(run(1920)).toEqual({ reads: 40, sends: 10 })
   })
 
-  it('returns to 16 ms as soon as the pointer moves', () => {
+  it('sends a changed position on the very next read and returns to 16 ms', () => {
     run(1000)
+    for (let i = 0; i < 4; i++) {
+      h.pt.x++
+      // one read in this stretch, and it sends
+      expect(run(48).sends).toBeGreaterThan(0)
+      run(1000)
+    }
     h.pt.x++
-    run(150)
-    expect(run(160).reads).toBe(10)
+    run(48)
+    expect(run(160)).toEqual({ reads: 10, sends: 1 })
   })
 
   it('stays at 16 ms while the notch is open, including opening under a still pointer', () => {
@@ -76,7 +80,7 @@ describe('cursor poll', () => {
     expect(run(1600)).toEqual({ reads: 100, sends: 100 })
     setInteractive(false)
     run(16)
-    expect(run(1500).reads).toBe(10)
+    expect(run(1440).reads).toBe(30)
   })
 
   it('reports a leaving pointer once, then nothing', () => {
@@ -91,7 +95,7 @@ describe('cursor poll', () => {
     h.visible = false
     expect(run(1000).sends).toBe(0)
     h.visible = true
-    expect(run(150).sends).toBe(1)
+    expect(run(48).sends).toBe(1)
     stopCursorPoll()
     expect(run(1000).reads).toBe(0)
     startCursorPoll()
@@ -102,6 +106,6 @@ describe('cursor poll', () => {
     h.pt = { x: -100000, y: 5 }
     expect(run(1000).sends).toBe(0)
     h.pt = { x: 540, y: 10 }
-    expect(run(150).sends).toBeGreaterThan(0)
+    expect(run(48).sends).toBeGreaterThan(0)
   })
 })
